@@ -14,16 +14,6 @@
 # MEV Sovereign Perimeter
 **Repository:** jehovahsays/JehovahsaysNetworth
 
-# 🌐 JehovahsaysNetworth
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Version: 1.2.6](https://img.shields.io/badge/Version-1.2.6--PerimeterFinal-green.svg)](./CHANGELOG.md)
-[![Sovereignty: Localhost](https://img.shields.io/badge/Sovereignty-Localhost-blue.svg)](./MOTIVATION.md)
-[![pages-build-deployment](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/pages/pages-build-deployment)
-[![Deploy static content to Pages](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/static.yml/badge.svg)](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/static.yml)
-[![Dependency Review](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/dependency-review-action.yml/badge.svg)](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/dependency-review-action.yml)
-[![CodeQL Security Scan](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/codeql.yml/badge.svg)](https://github.com/jehovahsays/JehovahsaysNetworth/actions/workflows/codeql.yml)
-
 ---
 
 ## 🚀 Overview & Architecture

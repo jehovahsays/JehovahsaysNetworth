@@ -58,14 +58,88 @@
             justify-content: center;
         }
 
-        /* Camera & Zoom Control Overlay UI */
-        #camera-controls-ui {
+        /* Settings Toggle Button & Collapsible HUD Drawer */
+        #settings-toggle-btn {
             position: fixed;
-            bottom: 180px;
-            left: 50px;
+            top: 125px;
+            left: 66px;
+            width: 42px;
+            height: 42px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #38bdf8;
+            border-radius: 8px;
+            color: white;
+            font-size: 20px;
             display: flex;
-            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1002;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+            user-select: none;
+        }
+
+        #settings-panel {
+            display: none;
+            position: fixed;
+            top: 175px;
+            left: 15px;
+            width: 310px;
+            max-width: 86vw;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: rgba(10, 15, 28, 0.92);
+            border: 1px solid #38bdf8;
+            border-radius: 10px;
+            padding: 12px;
+            z-index: 1001;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+        }
+
+        #settings-panel.open {
+            display: block;
+        }
+
+        #camera-controls-ui {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        #top-right-cam-ui {
+            position: fixed;
+            bottom: 265px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
             z-index: 15;
+        }
+
+        #box-quick-ui {
+            position: fixed;
+            bottom: 118px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: center;
+            z-index: 16;
+        }
+
+        #drive-quick-ui,
+        #heli-quick-ui,
+        #police-quick-ui {
+            position: fixed;
+            bottom: 68px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: calc(100vw - 320px);
+            gap: 8px;
+            z-index: 16;
         }
 
         .cam-btn {
@@ -97,7 +171,7 @@
         /* Clock Menu Toggle Button */
         #clock-menu-btn {
             position: fixed;
-            top: 15px;
+            top: 125px;
             left: 15px;
             width: 42px;
             height: 42px;
@@ -118,7 +192,7 @@
         #time-container {
             display: none;
             position: fixed;
-            top: 65px;
+            top: 175px;
             left: 15px;
             background: rgba(0, 0, 0, 0.9);
             color: #0f0;
@@ -199,23 +273,26 @@
         errorDiv.style.top = '0';
         errorDiv.style.left = '0';
         errorDiv.style.width = '100%';
-        errorDiv.style.backgroundColor = '#ff4c4c';
+        errorDiv.style.backgroundColor = '#dc2626';
         errorDiv.style.color = 'white';
         errorDiv.style.fontFamily = 'Arial, sans-serif';
-        errorDiv.style.padding = '15px';
+        errorDiv.style.padding = '12px 40px 12px 15px';
         errorDiv.style.zIndex = '9999';
         errorDiv.style.textAlign = 'center';
+        errorDiv.style.boxSizing = 'border-box';
         errorDiv.textContent = msg;
+        const closeBtn = document.createElement('button');
+        closeBtn.textContent = '✕';
+        closeBtn.style.cssText = 'position:absolute;right:12px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:white;font-size:18px;cursor:pointer;';
+        closeBtn.onclick = () => errorDiv.remove();
+        errorDiv.appendChild(closeBtn);
         document.body.appendChild(errorDiv);
       }
 
       const canvas = document.createElement('canvas');
-      const webgl = !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+      const webgl = !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl') || canvas.getContext('webgl2')));
       if (!webgl) {
-        document.addEventListener('DOMContentLoaded', () => showError('WebGL not supported.'));
-      }
-      if (!navigator.gpu) {
-        document.addEventListener('DOMContentLoaded', () => showError('WebGPU not supported.'));
+        document.addEventListener('DOMContentLoaded', () => showError('WebGL is disabled or unsupported in this browser. Enable hardware acceleration to play.'));
       }
     })();
 	
@@ -248,29 +325,78 @@
   <canvas id="minimap-ui" width="120" height="120"></canvas>
 
     <div id="info"></div>
-    <div id="orbit-controls-info">
-        <a href="./map.html" target="_blank" rel="noopener"><button class="infobox">Exit</button></a>
-    </div>
+
         
     <div id="joystick-left" class="joystick-container"><div id="handle-left" class="handle"></div></div>
     <div id="joystick-right" class="joystick-container"><div id="handle-right" class="handle"></div></div>
     <button id="fire-button">FIRE</button>
 
-    <!-- Camera View Mode & Zoom UI Controls -->
-    <div id="camera-controls-ui">
+    <!-- Settings Gear Button & Collapsible Controls Drawer -->
+    <button id="settings-toggle-btn" title="Settings & Controls">⚙️</button>
+    <div id="settings-panel">
+        <div style="color:#38bdf8; font-family:Arial,sans-serif; font-weight:bold; font-size:13px; margin-bottom:8px; letter-spacing:0.05em;">GAME SETTINGS & CONTROLS</div>
+        <div id="camera-controls-ui">
+            <button id="weather-btn" class="cam-btn" style="background: rgba(23, 162, 184, 0.85);">WEATHER: CLEAR</button>
+            <button id="cuff-btn" class="cam-btn" style="background: rgba(220, 53, 69, 0.85);">CUFF (R)</button>
+            <button id="zombies-btn" class="cam-btn" style="background: rgba(74, 124, 68, 0.9);">ZOMBIES: OFF</button>
+            <button id="fps-btn" class="cam-btn" style="background: rgba(16, 185, 129, 0.85);">FPS: OFF</button>
+            <button id="gfx-btn" class="cam-btn" style="background: rgba(139, 92, 246, 0.88);">GFX: HIGH</button>
+            <button id="sfx-btn" class="cam-btn" style="background: rgba(108, 117, 125, 0.85);">SFX: ON</button>
+            <a href="./map.html" target="_blank" rel="noopener" style="text-decoration:none;"><button class="cam-btn" style="background: rgba(71, 85, 105, 0.9);">EXIT TO MAP</button></a>
+        </div>
+        <div id="controller-selector" style="margin-top: 10px; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 6px; color: white; font-family: Arial; font-size: 12px;">
+            <label>Controller Mode: </label>
+            <select id="inputModeSelect" style="background: #222; color: #fff; padding: 4px; border-radius: 4px; width: 100%; margin-top: 4px;">
+                <option value="auto">Auto-Detect / Multi-Input</option>
+                <option value="touch">Touchscreen Joysticks</option>
+                <option value="keyboard">Keyboard & Mouse (WASD)</option>
+                <option value="gamepad">Bluetooth Gamepad</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Always-Visible Camera Controls Above FIRE Button -->
+    <div id="top-right-cam-ui">
         <button id="zoom-toggle-btn" class="cam-btn">ZOOM: OFF</button>
         <button id="camera-mode-btn" class="cam-btn">CAM: 3RD</button>
+        <button id="map-view-btn" class="cam-btn">MAP: OFF</button>
+    </div>
+
+    <!-- Proximity Mystery Box Button (Appears near Mystery Box, disappears when walking away) -->
+    <div id="box-quick-ui" style="display: none;">
+        <button id="box-btn" class="cam-btn" style="background: rgba(184, 134, 11, 0.92);">BOX (B)</button>
+    </div>
+
+    <!-- Proximity Drive Button (Appears near cars, disappears when walking away) -->
+    <div id="drive-quick-ui" style="display: none;">
+        <button id="drive-btn" class="cam-btn" style="background: rgba(40, 167, 69, 0.9);">DRIVE (F)</button>
+    </div>
+
+    <!-- Death / Respawn Overlay -->
+    <div id="death-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 2500; align-items: center; justify-content: center; flex-direction: column; font-family: Arial, sans-serif; color: white; text-align: center;">
+        <h1 style="font-size: 52px; margin: 0 0 12px 0; color: #ef4444; letter-spacing: 0.08em; text-shadow: 0 0 18px rgba(239,68,68,0.6);">YOU DIED</h1>
+        <p id="death-stats" style="font-size: 16px; color: #cbd5e1; margin: 0 0 24px 0;"></p>
+        <button id="respawn-btn" class="cam-btn" style="background: #16a34a; font-size: 18px; padding: 14px 28px;">CLICK TO RESPAWN</button>
+    </div>
+
+    <div id="heli-quick-ui">
+        <button id="tour-btn" class="cam-btn" style="display: none; background: rgba(15, 118, 110, 0.92);">TOUR: OFF</button>
+        <button id="heli-up-btn" class="cam-btn" style="display: none; background: rgba(37, 99, 235, 0.88);">UP (Q)</button>
+        <button id="heli-down-btn" class="cam-btn" style="display: none; background: rgba(37, 99, 235, 0.88);">DOWN (X)</button>
+    </div>
+
+    <div id="police-quick-ui" style="display: none;">
+        <button id="police-exit-btn" class="cam-btn" style="background: rgba(40, 167, 69, 0.9);">EXIT CAR (F)</button>
+        <button id="police-cuff-btn" class="cam-btn" style="background: rgba(220, 53, 69, 0.9);">CUFF SUSPECT (R)</button>
+        <button id="police-siren-btn" class="cam-btn" style="background: rgba(37, 99, 235, 0.9);">SIREN: ON</button>
+    </div>
+
+    <div id="tour-caption" style="display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1200; max-width: 640px; width: 88%; background: rgba(10, 15, 28, 0.86); border: 1px solid rgba(20, 184, 166, 0.7); border-radius: 10px; padding: 12px 18px; color: #f8fafc; font-family: Arial, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.45); pointer-events: none;">
+        <div id="tour-caption-title" style="font-size: 13px; font-weight: bold; color: #2dd4bf; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">AI Aerial Tour</div>
+        <div id="tour-caption-text" style="font-size: 14px; line-height: 1.4;"></div>
     </div>
 	
-    <div id="controller-selector" style="position: fixed; top: 55px; left: 125px; z-index: 1000; background: rgba(0,0,0,0.7); padding: 8px; border-radius: 5px; color: white; font-family: Arial;">
-        <label>Controller Mode: </label>
-        <select id="inputModeSelect" style="background: #222; color: #fff; padding: 4px; border-radius: 4px;">
-            <option value="auto">Auto-Detect / Multi-Input</option>
-            <option value="touch">Touchscreen Joysticks</option>
-            <option value="keyboard">Keyboard & Mouse (WASD)</option>
-            <option value="gamepad">Bluetooth Gamepad</option>
-        </select>
-    </div>
+
 
     <script type="importmap">
         {
@@ -291,12 +417,13 @@
         // --- MULTI-CONTROLLER INPUT STATE ---
         const inputConfig = {
             mode: 'auto',
-            keys: { KeyW: false, KeyS: false, KeyA: false, KeyD: false },
+            keys: { KeyW: false, KeyS: false, KeyA: false, KeyD: false, KeyQ: false, KeyX: false, ArrowUp: false, ArrowDown: false, ShiftLeft: false },
             mouseLookActive: false
         };
 
         // Camera State Controls
         let isZoomed = false;
+        let isMapView = false;
         let cameraModeIndex = 0; // 0: 3rd Person, 1: 1st Person, 2: Top-Down
         const cameraModes = ['3RD', '1ST', 'TOP'];
 
@@ -311,6 +438,14 @@
         clockBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             timeContainer.classList.toggle('open');
+        });
+
+        // Toggle Settings Drawer on ⚙️ click
+        const settingsBtn = document.getElementById('settings-toggle-btn');
+        const settingsPanel = document.getElementById('settings-panel');
+        settingsBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsPanel?.classList.toggle('open');
         });
 
         // Initialize input date time value
@@ -340,8 +475,15 @@
             if (btn) btn.textContent = `CAM: ${cameraModes[cameraModeIndex]}`;
         }
 
+        function toggleMapView() {
+            isMapView = !isMapView;
+            const btn = document.getElementById('map-view-btn');
+            if (btn) btn.textContent = `MAP: ${isMapView ? 'ON' : 'OFF'}`;
+        }
+
         document.getElementById('zoom-toggle-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleZoom(); });
         document.getElementById('camera-mode-btn')?.addEventListener('click', (e) => { e.preventDefault(); cycleCameraMode(); });
+        document.getElementById('map-view-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleMapView(); });
 
         // A. Keyboard & Mouse Controller Logic
         window.addEventListener('keydown', (e) => {
@@ -350,6 +492,11 @@
             if (e.code === 'Space') handlePlayerShoot();
             if (e.code === 'KeyZ') toggleZoom();
             if (e.code === 'KeyC') cycleCameraMode();
+            if (e.code === 'KeyM') toggleMapView();
+            if (e.code === 'KeyF' || e.code === 'KeyE') toggleDriveVehicle();
+            if (e.code === 'KeyR') handlePoliceCuffAction();
+            if (e.code === 'KeyB') activateMysteryBox();
+            if (e.code === 'KeyT') toggleHelicopterTour();
         });
 
         window.addEventListener('keyup', (e) => {
@@ -358,7 +505,7 @@
 
         window.addEventListener('mousedown', (e) => {
             if (inputConfig.mode === 'touch') return;
-            if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('.lil-gui') && !e.target.closest('#camera-controls-ui')) {
+            if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('.lil-gui') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) {
                 renderer.domElement.requestPointerLock();
                 inputConfig.mouseLookActive = true;
             }
@@ -388,6 +535,10 @@
                 let rightAxisX = gp.axes[2];
                 if (Math.abs(rightAxisX) > deadzone) {
                     lookX = rightAxisX * 0.5;
+                }
+                let rightAxisY = gp.axes[3];
+                if (Math.abs(rightAxisY) > deadzone) {
+                    lookY = rightAxisY;
                 }
 
                 if (gp.buttons[0] && gp.buttons[0].pressed) {
@@ -421,7 +572,7 @@
             }
         }
 
-        let container, clock, gui, mixer, actions, activeAction, previousAction, camera, scene, renderer, model;
+        let container, clock, stats = null, statsEnabled = false, gui, mixer, actions, activeAction, previousAction, camera, scene, renderer, model;
         let moveX = 0, moveZ = 0, lookX = 0, lookY = 0, characterRotationY = 0; 
         let orbitControls, orbitMode = false;
         let playerScore = 0, playerHealth = 10, playerSize = 1.0;
@@ -437,9 +588,49 @@
 
         const api = { state: 'Walking' };
 
-        function loadout() {
-            window.location.href = './map.html';
+        function triggerPlayerDeath() {
+            if (!gameActive) return;
+            gameActive = false;
+            playerHealth = 0;
+            if (activeVehicle) {
+                if (activeVehicle.userData.label) activeVehicle.userData.label.visible = true;
+                if (activeVehicle.userData.isHelicopter) {
+                    stopHelicopterTour();
+                    setHelicopterHUD(false);
+                }
+                activeVehicle = null;
+            }
+            onPoliceDuty = false;
+            policeSirenActive = false;
+            setPoliceHUD(false);
+            const driveUi = document.getElementById('drive-quick-ui');
+            if (driveUi) driveUi.style.display = 'none';
+            const statsEl = document.getElementById('death-stats');
+            if (statsEl) statsEl.textContent = `Score: ${playerScore} | Round: ${currentRound}`;
+            const overlay = document.getElementById('death-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            if (document.pointerLockElement) document.exitPointerLock();
         }
+
+        function respawnPlayer() {
+            const overlay = document.getElementById('death-overlay');
+            if (overlay) overlay.style.display = 'none';
+            playerHealth = 10;
+            isJailed = false;
+            playerWantedLevel = 0;
+            playerWantedTimer = 0;
+            gameActive = true;
+            if (model) {
+                model.visible = true;
+                model.position.set(0, 0, 0);
+            }
+            showNotification('Respawned at Downtown Atlanta!');
+        }
+
+        document.getElementById('respawn-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            respawnPlayer();
+        });
 
         function createUsername(text, color) {
             const canvas = document.createElement('canvas');
@@ -539,8 +730,8 @@
         }
 
         function createBullet(position, direction) {
-            const geometry = new THREE.SphereGeometry(0.5, 8, 8);
-            const material = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+            const geometry = new THREE.SphereGeometry(zombiePowerUp.bigBullets ? 1.25 : 0.5, 8, 8);
+            const material = new THREE.MeshBasicMaterial({ color: zombiePowerUp.bigBullets ? 0xffd700 : 0x00ffff });
             const bullet = new THREE.Mesh(geometry, material);
             bullet.position.set(position.x, position.y + 2, position.z);
             bullet.direction = direction.normalize();
@@ -574,6 +765,29 @@
                 }
                 
                 if (bullet.isPlayerBullet) {
+                    let hitZombie = false;
+                    for (let z = zombies.length - 1; z >= 0; z--) {
+                        const targetZ = zombies[z];
+                        if (bullet.position.distanceTo(targetZ.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0))) < (zombiePowerUp.bigBullets ? 3.0 : 2.1)) {
+                            targetZ.hp -= (zombiePowerUp.bigBullets ? 3 : 1);
+                            scene.remove(bullet); bullets.splice(i, 1); hitZombie = true;
+                            if (targetZ.hp <= 0) {
+                                if (Math.random() < 0.2) spawnHealthPackage(targetZ.mesh.position);
+                                scene.remove(targetZ.mesh); zombies.splice(z, 1); playerScore += 5; playZombieSfx('down');
+                            } else playZombieSfx('hit');
+                            break;
+                        }
+                    }
+                    if (hitZombie) continue;
+                    if (!onPoliceDuty) {
+                        let hitCop = false;
+                        for (let p = 0; p < patrolCruisers.length; p++) {
+                            if (bullet.position.distanceTo(patrolCruisers[p].mesh.position) < 3.5) {
+                                raisePlayerWanted('shooting directly at an Atlanta Police patrol cruiser'); scene.remove(bullet); bullets.splice(i, 1); hitCop = true; break;
+                            }
+                        }
+                        if (hitCop) continue;
+                    }
                     for (let b = bosses.length - 1; b >= 0; b--) {
                         const targetBoss = bosses[b];
                         if (bullet.position.distanceTo(targetBoss.mesh.position) < 3) {
@@ -600,13 +814,12 @@
                         }
                     }
                 } else {
-                    if (model && bullet.position.distanceTo(model.position) < 2) {
+                    if (!tourModeActive && !isJailed && model && bullet.position.distanceTo(model.position) < 2) {
                         playerHealth--;
                         scene.remove(bullet);
                         bullets.splice(i, 1);
                         if (playerHealth <= 0) {
-                            gameActive = false;
-                            loadout(); 
+                            triggerPlayerDeath();
                         }
                     }
                 }
@@ -623,7 +836,7 @@
                 
                 boss.attackTimer += deltaTime;
                 if (boss.attackTimer > 2.5) { 
-                    createBossBullet(boss.mesh);
+                    if (!tourModeActive && !isJailed) createBossBullet(boss.mesh);
                     boss.attackTimer = 0;
                 }
             }
@@ -675,6 +888,40 @@
                 minimapCtx.fill();
             });
 
+            minimapCtx.fillStyle = '#00e5ff';
+            drivableCars.forEach(car => {
+                if (car === activeVehicle) return;
+                const mx = Math.max(-54, Math.min(54, (car.position.x - model.position.x) * scale));
+                const mz = Math.max(-54, Math.min(54, (car.position.z - model.position.z) * scale));
+                minimapCtx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+            });
+            const jx = Math.max(-52, Math.min(52, (jailZonePos.x - model.position.x) * scale));
+            const jz = Math.max(-52, Math.min(52, (jailZonePos.z - model.position.z) * scale));
+            minimapCtx.fillStyle = '#0088ff'; minimapCtx.fillRect(jx - 5, jz - 5, 10, 10);
+            minimapCtx.fillStyle = '#ffffff'; minimapCtx.font = 'bold 8px Arial'; minimapCtx.textAlign = 'center'; minimapCtx.textBaseline = 'middle';
+            minimapCtx.fillText('J', jx, jz + 0.5);
+            if (activeSuspect) {
+                const sx = Math.max(-54, Math.min(54, (activeSuspect.mesh.position.x - model.position.x) * scale));
+                const sz = Math.max(-54, Math.min(54, (activeSuspect.mesh.position.z - model.position.z) * scale));
+                minimapCtx.fillStyle = activeSuspect.cuffed ? '#00bfff' : '#ff3333';
+                minimapCtx.beginPath(); minimapCtx.arc(sx, sz, 4.5, 0, Math.PI * 2); minimapCtx.fill();
+            }
+            minimapCtx.fillStyle = '#ff9900';
+            zombies.forEach(z => {
+                const mx = Math.max(-54, Math.min(54, (z.mesh.position.x - model.position.x) * scale));
+                const mz = Math.max(-54, Math.min(54, (z.mesh.position.z - model.position.z) * scale));
+                minimapCtx.beginPath(); minimapCtx.arc(mx, mz, 2.2, 0, Math.PI * 2); minimapCtx.fill();
+            });
+            const bx = Math.max(-52, Math.min(52, (mysteryBoxPos.x - model.position.x) * scale));
+            const bz = Math.max(-52, Math.min(52, (mysteryBoxPos.z - model.position.z) * scale));
+            minimapCtx.fillStyle = '#ffd700'; minimapCtx.font = 'bold 10px Arial'; minimapCtx.textAlign = 'center'; minimapCtx.textBaseline = 'middle';
+            minimapCtx.fillText('?', bx, bz);
+            easterEggs.forEach(egg => {
+                if (egg.found) return;
+                const mx = Math.max(-54, Math.min(54, (egg.mesh.position.x - model.position.x) * scale));
+                const mz = Math.max(-54, Math.min(54, (egg.mesh.position.z - model.position.z) * scale));
+                minimapCtx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+            });
             minimapCtx.fillStyle = '#00ff00';
             minimapCtx.beginPath();
             minimapCtx.moveTo(0, -7);
@@ -710,20 +957,71 @@
         }
 
         function updateUI() {
-            document.getElementById('scoreDisplay').textContent = `Score: ${playerScore} (Round ${currentRound})`;
-            document.getElementById('healthDisplay').textContent = `Health: ${playerHealth}`;
+            const wantedStr = (!onPoliceDuty && playerWantedLevel > 0) ? ' | ' + '★'.repeat(playerWantedLevel) : '';
+            const jailStr = isJailed ? ` | JAIL: ${Math.ceil(jailTimeRemaining)}s` : '';
+            const waveStr = zombiesEnabled ? ` / W${zombieWave}` : '';
+            document.getElementById('scoreDisplay').textContent = `Score: ${playerScore} (R${currentRound}${waveStr})${wantedStr}${jailStr}`;
+            const heliAltStr = (activeVehicle && activeVehicle.userData.isHelicopter) ? ` | ALT: ${Math.round(activeVehicle.position.y)}m` : '';
+            document.getElementById('healthDisplay').textContent = `Health: ${playerHealth}${onPoliceDuty ? ' | APD DUTY' : ''}${heliAltStr}`;
+
+            const driveUi = document.getElementById('drive-quick-ui');
+            const driveBtn = document.getElementById('drive-btn');
+            if (driveUi && driveBtn && model && gameActive && !isJailed) {
+                if (activeVehicle) {
+                    if (activeVehicle.userData.isPolice || activeVehicle.userData.isHelicopter) {
+                        driveUi.style.display = 'none';
+                    } else {
+                        driveBtn.textContent = 'EXIT CAR (F)';
+                        driveUi.style.display = 'flex';
+                    }
+                } else {
+                    let nearAny = false;
+                    for (let i = 0; i < drivableCars.length; i++) {
+                        if (model.position.distanceTo(drivableCars[i].position) < 8.5) {
+                            nearAny = true;
+                            break;
+                        }
+                    }
+                    if (nearAny) {
+                        driveBtn.textContent = 'DRIVE (F)';
+                        driveUi.style.display = 'flex';
+                    } else {
+                        driveUi.style.display = 'none';
+                    }
+                }
+            } else if (driveUi) {
+                driveUi.style.display = 'none';
+            }
+
+            const boxUi = document.getElementById('box-quick-ui');
+            if (boxUi && model && gameActive && !isJailed && mysteryBoxPos) {
+                const pPos = activeVehicle ? activeVehicle.position : model.position;
+                boxUi.style.display = pPos.distanceTo(mysteryBoxPos) <= 8.5 ? 'flex' : 'none';
+            } else if (boxUi) {
+                boxUi.style.display = 'none';
+            }
         }
 
         function showNotification(message) {
             const el = document.getElementById('notification');
+            if (!el) return;
             el.textContent = message; el.style.display = 'block';
             setTimeout(() => el.style.display = 'none', 3000);
         }
 
         function handlePlayerShoot() {
-            if (gameActive && model) {
+            if (gameActive && model && !isJailed) {
+                if (playerShootCooldown > 0 && !zombiePowerUp.rapidFire) return;
+                playerShootCooldown = zombiePowerUp.rapidFire ? 0.07 : 0.16;
                 const direction = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
                 createBullet(model.position.clone(), direction);
+                playZombieSfx('shoot');
+                if (!onPoliceDuty) {
+                    const pPos = activeVehicle ? activeVehicle.position : model.position;
+                    for (let i = 0; i < patrolCruisers.length; i++) {
+                        if (pPos.distanceTo(patrolCruisers[i].mesh.position) < 95) { raisePlayerWanted('firing a weapon in public near Atlanta Police patrol units'); break; }
+                    }
+                }
             }
         }
 
@@ -806,6 +1104,1405 @@
             scene.add(floor);
         }
 
+
+        // ============================================================
+        // UNIFIED SYSTEMS: MAP.HTML SKY/CITY/WEATHER + GEORGIA ROADS +
+        // TRAFFIC + DRIVING + POLICE RP + ZOMBIES + SKY/TRAIN/EGGS
+        // ============================================================
+
+        // --- A. MAP.HTML PROCEDURAL CITY, SUN/MOON/STARS, WEATHER & FIREWORKS ---
+        let proceduralCityMesh = null;
+        let visibleSun = null, visibleMoon = null, sunLightRef = null, skyStars = null;
+        let weatherParticles = null;
+        let weatherMode = 'clear'; // 'clear' | 'rain' | 'snow'
+        let fireworks = [];
+        const daySkyColor = new THREE.Color(0xb0e0e6);
+        const nightSkyColor = new THREE.Color(0x050814);
+        const stormSkyColor = new THREE.Color(0x4a5568);
+        let currentNightFactor = 0;
+
+        class Firework {
+            constructor(targetScene, isFinale = false) {
+                this.scene = targetScene;
+                this.done = false;
+                this.dest = new THREE.Vector3(
+                    (Math.random() - 0.5) * 600,
+                    Math.random() * 130 + 45,
+                    (Math.random() - 0.5) * 600
+                );
+                const count = isFinale ? 400 : 120;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(count * 3);
+                const velocities = new Float32Array(count * 3);
+                const particleColor = new THREE.Color().setHSL(Math.random(), 1, 0.6);
+
+                for (let i = 0; i < count * 3; i += 3) {
+                    positions[i] = this.dest.x;
+                    positions[i + 1] = this.dest.y;
+                    positions[i + 2] = this.dest.z;
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const speed = (Math.random() * 0.9 + 0.3) * (isFinale ? 2.2 : 1);
+                    velocities[i] = Math.sin(phi) * Math.cos(theta) * speed;
+                    velocities[i + 1] = Math.sin(phi) * Math.sin(theta) * speed;
+                    velocities[i + 2] = Math.cos(phi) * speed;
+                }
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                this.particles = new THREE.Points(geometry, new THREE.PointsMaterial({
+                    color: particleColor,
+                    size: isFinale ? 1.2 : 0.7,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                }));
+                this.scene.add(this.particles);
+                this.velocities = velocities;
+                this.life = 1.0;
+            }
+            update() {
+                this.life -= 0.015;
+                const positions = this.particles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i] += this.velocities[i];
+                    positions[i + 1] += this.velocities[i + 1] - 0.01;
+                    positions[i + 2] += this.velocities[i + 2];
+                }
+                this.particles.geometry.attributes.position.needsUpdate = true;
+                this.particles.material.opacity = this.life;
+                if (this.life <= 0) {
+                    this.scene.remove(this.particles);
+                    this.done = true;
+                }
+            }
+        }
+
+        function createProceduralCityAndSky(dirLight) {
+            sunLightRef = dirLight;
+
+            // 1. Procedural City (InstancedMesh of 2,500 buildings around outer metro)
+            const buildGeo = new THREE.BoxGeometry(1, 1, 1);
+            const buildMat = new THREE.MeshPhongMaterial({ color: 0xd0dee7, emissive: 0x112244, emissiveIntensity: 0.25 });
+            proceduralCityMesh = new THREE.InstancedMesh(buildGeo, buildMat, 2500);
+            const dummy = new THREE.Object3D();
+            const instColor = new THREE.Color();
+
+            for (let i = 0; i < 2500; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 55 + Math.random() * 345;
+                dummy.position.x = Math.cos(angle) * rad;
+                dummy.position.z = Math.sin(angle) * rad;
+                const scaleY = Math.random() * 9 + 1.5;
+                const d = Math.max(dummy.position.length() * 0.012, 1);
+                dummy.position.y = 0.5 * scaleY * d;
+                dummy.scale.set(Math.random() * 3 + 0.8, scaleY * d, Math.random() * 3 + 0.8);
+                dummy.updateMatrix();
+                proceduralCityMesh.setMatrixAt(i, dummy.matrix);
+                instColor.setHSL(0.58, 0.15, 0.55 + Math.random() * 0.3);
+                proceduralCityMesh.setColorAt(i, instColor);
+            }
+            proceduralCityMesh.instanceMatrix.needsUpdate = true;
+            if (proceduralCityMesh.instanceColor) proceduralCityMesh.instanceColor.needsUpdate = true;
+            scene.add(proceduralCityMesh);
+
+            // 2. Sun, Moon & Stars
+            visibleSun = new THREE.Mesh(new THREE.SphereGeometry(20, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffff00, fog: false }));
+            scene.add(visibleSun);
+
+            visibleMoon = new THREE.Mesh(new THREE.SphereGeometry(12, 24, 24), new THREE.MeshBasicMaterial({ color: 0xeeeeee, fog: false }));
+            scene.add(visibleMoon);
+
+            const starGeo = new THREE.BufferGeometry();
+            const starVerts = [];
+            for (let i = 0; i < 1800; i++) {
+                starVerts.push((Math.random() - 0.5) * 2000, Math.random() * 900 + 80, (Math.random() - 0.5) * 2000);
+            }
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+            skyStars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, transparent: true, opacity: 0, fog: false }));
+            scene.add(skyStars);
+        }
+
+        function triggerPrecipitationEngine(type) {
+            weatherMode = type;
+            if (weatherParticles) {
+                scene.remove(weatherParticles);
+                weatherParticles = null;
+            }
+            const btn = document.getElementById('weather-btn');
+            if (btn) btn.textContent = `WEATHER: ${type.toUpperCase()}`;
+            if (type === 'clear') return;
+
+            const count = type === 'rain' ? 2500 : 1200;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+
+            for (let i = 0; i < count * 3; i += 3) {
+                positions[i] = Math.random() * 800 - 400;
+                positions[i + 1] = Math.random() * 280 + 10;
+                positions[i + 2] = Math.random() * 800 - 400;
+                if (type === 'rain') {
+                    velocities.push(0, -(Math.random() * 4 + 4), 0);
+                } else {
+                    velocities.push((Math.random() - 0.5) * 0.3, -(Math.random() * 0.4 + 0.3), (Math.random() - 0.5) * 0.3);
+                }
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({
+                color: type === 'rain' ? 0x00dfff : 0xffffff,
+                size: type === 'rain' ? 0.7 : 1.6,
+                transparent: true,
+                opacity: 0.65,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            weatherParticles = new THREE.Points(geometry, mat);
+            weatherParticles.userData = { velocities, type };
+            scene.add(weatherParticles);
+        }
+
+        function handleWeatherButton() {
+            // Cycle local weather immediately AND attempt live Open-Meteo sync if geolocation is available
+            const order = ['clear', 'rain', 'snow'];
+            const nextType = order[(order.indexOf(weatherMode) + 1) % order.length];
+            triggerPrecipitationEngine(nextType);
+
+            if (navigator.geolocation && nextType === 'rain') {
+                navigator.geolocation.getCurrentPosition(async (pos) => {
+                    try {
+                        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&current=weather_code`;
+                        const res = await fetch(url);
+                        const data = await res.json();
+                        const wc = data.current.weather_code;
+                        if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82)) triggerPrecipitationEngine('rain');
+                        else if (wc >= 71 && wc <= 77) triggerPrecipitationEngine('snow');
+                    } catch (e) {}
+                }, () => {});
+            }
+        }
+
+        document.getElementById('weather-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleWeatherButton();
+        });
+
+        function updateMapSkyAndWeather(dt) {
+            if (!simulationTime || !visibleSun) return;
+            const h = simulationTime.getHours();
+            const m = simulationTime.getMinutes();
+            const s = simulationTime.getSeconds();
+            const month = simulationTime.getMonth();
+            const date = simulationTime.getDate();
+            const dayProgress = (h * 3600 + m * 60 + s) / 86400;
+
+            const theta = (dayProgress * Math.PI * 2) + (Math.PI / 2) + Math.PI;
+            const radius = 650;
+
+            visibleSun.position.set(Math.cos(theta) * radius, Math.sin(theta) * radius, -150);
+            if (sunLightRef) {
+                sunLightRef.position.copy(visibleSun.position);
+                const sunHeight = visibleSun.position.y / radius;
+                sunLightRef.intensity = Math.max(0.25, sunHeight * 3.0);
+                currentNightFactor = THREE.MathUtils.lerp(currentNightFactor, sunHeight < 0 ? 1 : 0, 0.05);
+                if (skyStars) skyStars.material.opacity = Math.max(0, -sunHeight);
+            }
+            if (visibleMoon) {
+                visibleMoon.position.set(Math.cos(theta + Math.PI) * radius, Math.sin(theta + Math.PI) * radius, -150);
+            }
+
+            // Blend Sky & Fog color smoothly for Day / Night / Storm
+            const skyCol = daySkyColor.clone().lerp(nightSkyColor, currentNightFactor);
+            if (weatherParticles) skyCol.lerp(stormSkyColor, 0.45);
+            scene.background.copy(skyCol);
+            if (scene.fog) scene.fog.color.copy(skyCol);
+            if (proceduralCityMesh) {
+                proceduralCityMesh.material.emissiveIntensity = 0.15 + currentNightFactor * 0.85;
+            }
+
+            // Fireworks
+            const isNYE = (month === 11 && date === 31 && h === 23 && m >= 59);
+            const isNewYear = (month === 0 && date === 1 && h === 0 && m < 5);
+            let spawnChance = currentNightFactor > 0.5 ? 0.01 : 0.002;
+            let isFinale = false;
+            if (isNYE) spawnChance = 0.2;
+            if (isNewYear) { spawnChance = 0.45; isFinale = true; }
+            if (Math.random() < spawnChance) fireworks.push(new Firework(scene, isFinale));
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                if (fireworks[i].done) fireworks.splice(i, 1);
+            }
+
+            // Weather particles
+            if (weatherParticles) {
+                const pos = weatherParticles.geometry.attributes.position.array;
+                const v = weatherParticles.userData.velocities;
+                for (let i = 0; i < pos.length; i += 3) {
+                    pos[i] += v[i];
+                    pos[i + 1] += v[i + 1];
+                    pos[i + 2] += v[i + 2];
+                    if (pos[i + 1] < 0) {
+                        pos[i] = Math.random() * 800 - 400;
+                        pos[i + 1] = 280;
+                        pos[i + 2] = Math.random() * 800 - 400;
+                    }
+                }
+                weatherParticles.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+
+        // --- B. GEORGIA BOLD ROADS ---
+        function createGeorgiaRoads() {
+            const ATL_LAT = 33.7490, ATL_LON = -84.3880, SCALE = 220;
+            const COS_LAT = Math.cos(ATL_LAT * Math.PI / 180);
+
+            function latLonToVec3(lat, lon, y) {
+                return new THREE.Vector3((lon - ATL_LON) * COS_LAT * SCALE, y, -(lat - ATL_LAT) * SCALE);
+            }
+
+            const interstates = [
+                [[33.902, -84.478], [33.918, -84.410], [33.915, -84.350], [33.895, -84.285], [33.850, -84.245], [33.790, -84.235], [33.720, -84.245], [33.665, -84.280], [33.635, -84.350], [33.630, -84.425], [33.655, -84.495], [33.715, -84.515], [33.785, -84.505], [33.855, -84.495], [33.902, -84.478]],
+                [[34.985, -85.185], [34.910, -85.120], [34.770, -84.970], [34.500, -84.950], [34.165, -84.799], [34.020, -84.615], [33.952, -84.550], [33.880, -84.460], [33.785, -84.395], [33.749, -84.388], [33.640, -84.395], [33.540, -84.300], [33.447, -84.147], [33.240, -84.020], [33.030, -83.930], [32.840, -83.632], [32.460, -83.732], [31.960, -83.782], [31.450, -83.508], [30.832, -83.278], [30.635, -83.225]],
+                [[32.880, -85.180], [33.039, -85.031], [33.380, -84.799], [33.540, -84.580], [33.640, -84.440], [33.749, -84.388], [33.815, -84.355], [33.910, -84.210], [33.980, -84.070], [34.060, -83.960], [34.210, -83.670], [34.390, -83.310], [34.480, -83.020]],
+                [[33.720, -85.330], [33.735, -85.070], [33.751, -84.747], [33.750, -84.520], [33.749, -84.388], [33.710, -84.220], [33.667, -84.019], [33.595, -83.860], [33.595, -83.468], [33.570, -83.180], [33.470, -82.500], [33.473, -82.010], [33.500, -81.910]],
+                [[32.840, -83.632], [32.720, -83.350], [32.540, -82.903], [32.420, -82.450], [32.300, -82.060], [32.160, -81.650], [32.080, -81.100]],
+                [[32.220, -81.140], [32.080, -81.220], [31.830, -81.320], [31.370, -81.430], [31.150, -81.491], [30.760, -81.650], [30.720, -81.690]],
+                [[34.020, -84.560], [34.101, -84.519], [34.236, -84.490], [34.467, -84.429]],
+                [[34.030, -84.040], [34.120, -83.990], [34.298, -83.824]],
+                [[33.665, -84.295], [33.560, -84.230], [33.520, -84.220]],
+                [[33.000, -84.990], [32.750, -84.950], [32.461, -84.987]],
+                [[32.920, -83.720], [32.830, -83.740], [32.740, -83.670]],
+                [[33.470, -82.090], [33.410, -82.030], [33.420, -81.940]]
+            ];
+
+            const highways = [
+                [[33.835, -84.365], [33.915, -84.355], [34.023, -84.361], [34.075, -84.294], [34.207, -84.140], [34.420, -84.060], [34.532, -83.984]],
+                [[33.760, -84.330], [33.808, -84.170], [33.857, -84.019], [33.794, -83.713], [33.951, -83.357], [33.736, -82.739], [33.473, -82.010]],
+                [[34.015, -85.255], [33.923, -84.840], [33.859, -84.683], [33.765, -84.420], [33.667, -84.019], [33.595, -83.860], [33.595, -83.468], [33.465, -82.890], [33.473, -82.010]],
+                [[34.257, -85.164], [34.165, -84.799], [34.236, -84.490], [34.207, -84.140], [34.120, -84.004], [33.956, -83.987], [33.667, -84.019], [33.447, -84.147]],
+                [[33.970, -84.060], [33.990, -83.720], [33.951, -83.357]],
+                [[33.380, -84.799], [33.567, -84.581], [33.749, -84.388], [33.956, -83.987], [33.991, -83.720], [33.951, -83.357], [34.352, -82.932]],
+                [[34.770, -84.970], [34.165, -84.799], [33.952, -84.550], [33.749, -84.388], [33.246, -84.264], [32.840, -83.632], [32.458, -83.731], [31.450, -83.508], [30.832, -83.278]],
+                [[34.878, -83.401], [34.511, -83.527], [33.951, -83.357], [33.595, -83.468], [33.080, -83.232], [32.540, -82.903], [31.508, -82.849], [31.036, -82.747]],
+                [[34.257, -85.164], [33.580, -85.076], [33.039, -85.031], [32.461, -84.987], [31.771, -84.789], [30.903, -84.575]],
+                [[32.461, -84.987], [31.578, -84.155], [31.450, -83.508], [31.213, -82.354], [31.150, -81.491]],
+                [[30.903, -84.575], [30.836, -83.978], [30.832, -83.278], [31.213, -82.354], [31.846, -81.595], [31.805, -81.430]],
+                [[33.473, -82.010], [32.597, -82.333], [32.203, -82.321], [31.777, -82.348], [31.213, -82.354], [30.830, -82.009]],
+                [[33.396, -84.595], [33.448, -84.455], [33.521, -84.353], [33.540, -84.230], [33.667, -84.019], [33.595, -83.860]]
+            ];
+
+            window.georgiaRoadNetwork = [];
+
+            function buildBoldRoads(polylines, colorHex, opacity, yLevel, width, roadType) {
+                const positions = [];
+                const hw = width * 0.5;
+                function pushTri(ax, az, bx, bz, cx, cz) {
+                    positions.push(ax, yLevel, az, bx, yLevel, bz, cx, yLevel, cz);
+                }
+                polylines.forEach((poly, idx) => {
+                    const vecs = poly.map(([lat, lon]) => latLonToVec3(lat, lon, yLevel));
+                    window.georgiaRoadNetwork.push({ type: roadType, index: idx, points: vecs });
+                    for (let i = 0; i < vecs.length - 1; i++) {
+                        const p1 = vecs[i], p2 = vecs[i + 1];
+                        const dx = p2.x - p1.x, dz = p2.z - p1.z;
+                        const len = Math.hypot(dx, dz);
+                        if (len < 1e-4) continue;
+                        const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+                        pushTri(p1.x + nx, p1.z + nz, p1.x - nx, p1.z - nz, p2.x + nx, p2.z + nz);
+                        pushTri(p1.x - nx, p1.z - nz, p2.x - nx, p2.z - nz, p2.x + nx, p2.z + nz);
+                        pushTri(p2.x - hw, p2.z, p2.x, p2.z - hw, p2.x + hw, p2.z);
+                        pushTri(p2.x - hw, p2.z, p2.x + hw, p2.z, p2.x, p2.z + hw);
+                    }
+                });
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+                    color: colorHex, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false
+                })));
+            }
+
+            buildBoldRoads(highways, 0xc8dff5, 0.90, 0.12, 1.8, 'highway');
+            buildBoldRoads(interstates, 0xffffff, 0.98, 0.18, 3.2, 'interstate');
+        }
+
+        // --- C. AMBIENT TRAFFIC & DRIVABLE CARS ---
+        let trafficVehicles = [];
+        let drivableCars = [];
+        let activeVehicle = null;
+
+        function buildTrafficVehicle(bodyColor, isTruck = false, isPolice = false) {
+            const group = new THREE.Group();
+            if (isTruck) {
+                const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 1.8), new THREE.MeshPhongMaterial({ color: bodyColor }));
+                cab.position.set(0, 1.05, 1.6);
+                const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 4.2), new THREE.MeshPhongMaterial({ color: 0xecf0f1 }));
+                cargo.position.set(0, 1.35, -1.4);
+                group.add(cab, cargo);
+            } else {
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 4.2), new THREE.MeshPhongMaterial({ color: bodyColor }));
+                chassis.position.y = 0.65;
+                const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2.1), new THREE.MeshPhongMaterial({ color: isPolice ? 0xffffff : 0x222a33 }));
+                cabin.position.set(0, 1.35, -0.15);
+                group.add(chassis, cabin);
+            }
+            const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10);
+            wheelGeo.rotateZ(Math.PI / 2);
+            const wheelMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            const zOff = isTruck ? 1.8 : 1.25;
+            [[-1.0, 0.42, zOff], [1.0, 0.42, zOff], [-1.0, 0.42, -zOff], [1.0, 0.42, -zOff]].forEach(([wx, wy, wz]) => {
+                const w = new THREE.Mesh(wheelGeo, wheelMat);
+                w.position.set(wx, wy, wz);
+                group.add(w);
+            });
+            const hlGeo = new THREE.BoxGeometry(0.36, 0.22, 0.1);
+            const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
+            const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+            const frontZ = isTruck ? 2.52 : 2.12, rearZ = isTruck ? -3.52 : -2.12;
+            [-0.65, 0.65].forEach(hx => {
+                const hl = new THREE.Mesh(hlGeo, hlMat); hl.position.set(hx, 0.72, frontZ);
+                const tl = new THREE.Mesh(hlGeo, tlMat); tl.position.set(hx, 0.72, rearZ);
+                group.add(hl, tl);
+            });
+            if (isPolice) {
+                const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+                redBar.position.set(-0.38, 1.82, -0.15);
+                const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+                blueBar.position.set(0.38, 1.82, -0.15);
+                group.add(redBar, blueBar);
+                group.userData.lightBar = { red: redBar, blue: blueBar };
+            }
+            return group;
+        }
+
+        function createAmbientTraffic() {
+            const roadList = window.georgiaRoadNetwork || [];
+            if (roadList.length === 0) return;
+            const colors = [0xe74c3c, 0xf1c40f, 0x3498db, 0x2ecc71, 0xecf0f1, 0x9b59b6, 0xe67e22, 0x1abc9c];
+            for (let i = 0; i < 48; i++) {
+                const road = roadList[i % roadList.length];
+                if (!road.points || road.points.length < 2) continue;
+                const isTruck = i % 5 === 0;
+                const mesh = buildTrafficVehicle(colors[i % colors.length], isTruck, false);
+                const segIdx = Math.floor(Math.random() * (road.points.length - 1));
+                const t = Math.random();
+                mesh.position.lerpVectors(road.points[segIdx], road.points[segIdx + 1], t);
+                mesh.position.y = 0;
+                scene.add(mesh);
+                trafficVehicles.push({ mesh, road: road.points, segIdx, t, dir: Math.random() > 0.5 ? 1 : -1, speed: (isTruck ? 11 : 15) + Math.random() * 12 });
+            }
+        }
+
+        function updateAmbientTraffic(dt) {
+            trafficVehicles.forEach(v => {
+                const pA = v.road[v.segIdx], pB = v.road[v.segIdx + 1];
+                const segLen = pA.distanceTo(pB);
+                if (segLen < 0.01) return;
+                v.t += (v.dir * v.speed * dt) / segLen;
+                if (v.t >= 1) { if (v.segIdx < v.road.length - 2) { v.segIdx++; v.t = 0; } else { v.dir = -1; v.t = 1; } }
+                else if (v.t <= 0) { if (v.segIdx > 0) { v.segIdx--; v.t = 1; } else { v.dir = 1; v.t = 0; } }
+                v.mesh.position.lerpVectors(v.road[v.segIdx], v.road[v.segIdx + 1], v.t);
+                v.mesh.position.y = 0;
+                const lookPt = v.dir > 0 ? v.road[v.segIdx + 1] : v.road[v.segIdx];
+                v.mesh.lookAt(lookPt.x, 0, lookPt.z);
+                v.mesh.translateX(0.95);
+            });
+        }
+
+        function createDrivableCars() {
+            const configs = [
+                { x: -8, z: 14, color: 0x111a2b, name: 'APD Police Cruiser', police: true },
+                { x: 10, z: 12, color: 0x00e5ff, name: 'Atlanta GT Coupe', police: false },
+                { x: -16, z: 8, color: 0xffd700, name: 'Georgia Taxi', police: false },
+                { x: 24, z: -10, color: 0x222222, name: 'Stealth Muscle', police: false },
+                { x: -24, z: -22, color: 0xff3366, name: 'Peachtree Roadster', police: false },
+                { x: 8, z: -26, color: 0x111a2b, name: 'GSP Highway Interceptor', police: true }
+            ];
+            configs.forEach(cfg => {
+                const car = buildTrafficVehicle(cfg.color, false, !!cfg.police);
+                car.position.set(cfg.x, 0, cfg.z);
+                car.userData.carName = cfg.name;
+                car.userData.isPolice = !!cfg.police;
+                const label = createUsername('[F] ' + cfg.name, '#00ffcc');
+                label.position.y = 3.2;
+                car.add(label);
+                car.userData.label = label;
+                scene.add(car);
+                drivableCars.push(car);
+            });
+        }
+
+        // --- C2. HELICOPTER, HIGH-ALTITUDE FLIGHT & AI TOUR MODE ---
+        let helicopterMesh = null;
+        let tourModeActive = false;
+        let tourStopIndex = 0;
+        let tourArrived = false;
+        let tourDwellTimer = 0;
+        let tourSpeechDone = true;
+        let heliUpHeld = false;
+        let heliDownHeld = false;
+
+        function buildHelicopter() {
+            const g = new THREE.Group();
+            const bodyGroup = new THREE.Group();
+            g.add(bodyGroup);
+            g.userData.bodyGroup = bodyGroup;
+
+            const bodyMat = new THREE.MeshPhongMaterial({ color: 0x0f766e, shininess: 80 });
+            const accentMat = new THREE.MeshPhongMaterial({ color: 0xfacc15 });
+            const glassMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, shininess: 120 });
+            const darkMat = new THREE.MeshPhongMaterial({ color: 0x1e293b });
+
+            // Main cabin & nose
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.7, 4.4), bodyMat);
+            cabin.position.set(0, 1.9, 0);
+            bodyGroup.add(cabin);
+
+            const nose = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.4), glassMat);
+            nose.position.set(0, 1.85, 2.5);
+            bodyGroup.add(nose);
+
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.28, 4.42), accentMat);
+            stripe.position.set(0, 1.55, 0);
+            bodyGroup.add(stripe);
+
+            // Tail boom & vertical fin
+            const tailBoom = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 4.8), bodyMat);
+            tailBoom.position.set(0, 2.15, -4.3);
+            bodyGroup.add(tailBoom);
+
+            const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.9), accentMat);
+            tailFin.position.set(0, 2.8, -6.5);
+            bodyGroup.add(tailFin);
+
+            // Landing skids
+            [-1.15, 1.15].forEach(sx => {
+                const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.6, 8), darkMat);
+                skid.rotation.x = Math.PI / 2;
+                skid.position.set(sx, 0.18, 0.1);
+                bodyGroup.add(skid);
+                [-1.1, 1.1].forEach(sz => {
+                    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 6), darkMat);
+                    strut.position.set(sx * 0.88, 0.65, sz);
+                    strut.rotation.z = sx > 0 ? 0.25 : -0.25;
+                    bodyGroup.add(strut);
+                });
+            });
+
+            // Main rotor assembly
+            const rotorHub = new THREE.Group();
+            rotorHub.position.set(0, 3.05, 0);
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.5, 8), darkMat);
+            rotorHub.add(mast);
+            const blade1 = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.08, 0.38), darkMat);
+            blade1.position.y = 0.22;
+            const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 10.5), darkMat);
+            blade2.position.y = 0.22;
+            rotorHub.add(blade1, blade2);
+            bodyGroup.add(rotorHub);
+            g.userData.mainRotor = rotorHub;
+
+            // Tail rotor assembly
+            const tailRotor = new THREE.Group();
+            tailRotor.position.set(0.26, 2.95, -6.5);
+            const tBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.8, 0.2), accentMat);
+            const tBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 1.8), accentMat);
+            tailRotor.add(tBlade1, tBlade2);
+            bodyGroup.add(tailRotor);
+            g.userData.tailRotor = tailRotor;
+
+            return g;
+        }
+
+        function createHelicopter() {
+            // Helipad near Downtown spawn
+            const padGroup = new THREE.Group();
+            padGroup.position.set(18, 0.05, 14);
+            const padCircle = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.1, 32), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+            padGroup.add(padCircle);
+            const padRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+            padRing.rotation.x = -Math.PI / 2;
+            padRing.position.y = 0.07;
+            padGroup.add(padRing);
+            const hMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+            const hLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 4.2), hMat);
+            hLeft.rotation.x = -Math.PI / 2; hLeft.position.set(-1.3, 0.08, 0);
+            const hRight = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 4.2), hMat);
+            hRight.rotation.x = -Math.PI / 2; hRight.position.set(1.3, 0.08, 0);
+            const hBar = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), hMat);
+            hBar.rotation.x = -Math.PI / 2; hBar.position.set(0, 0.08, 0);
+            padGroup.add(hLeft, hRight, hBar);
+            scene.add(padGroup);
+
+            helicopterMesh = buildHelicopter();
+            helicopterMesh.position.set(18, 0, 14);
+            helicopterMesh.userData.carName = 'SkyTour Helicopter';
+            helicopterMesh.userData.isHelicopter = true;
+            helicopterMesh.userData.isPolice = false;
+            const label = createUsername('[F] SkyTour Helicopter', '#2dd4bf');
+            label.position.y = 4.5;
+            helicopterMesh.add(label);
+            helicopterMesh.userData.label = label;
+            scene.add(helicopterMesh);
+            drivableCars.push(helicopterMesh);
+        }
+
+        function setHelicopterHUD(visible) {
+            ['tour-btn', 'heli-up-btn', 'heli-down-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = visible ? 'inline-block' : 'none';
+            });
+        }
+
+        let policeSirenActive = false;
+
+        function setPoliceHUD(visible) {
+            const panel = document.getElementById('police-quick-ui');
+            if (panel) panel.style.display = visible ? 'flex' : 'none';
+            const sirenBtn = document.getElementById('police-siren-btn');
+            if (sirenBtn) sirenBtn.textContent = `SIREN: ${policeSirenActive ? 'ON' : 'OFF'}`;
+        }
+
+        function togglePoliceSiren() {
+            if (!onPoliceDuty) return;
+            policeSirenActive = !policeSirenActive;
+            const sirenBtn = document.getElementById('police-siren-btn');
+            if (sirenBtn) {
+                sirenBtn.textContent = `SIREN: ${policeSirenActive ? 'ON' : 'OFF'}`;
+                sirenBtn.style.background = policeSirenActive ? 'rgba(37, 99, 235, 0.9)' : 'rgba(71, 85, 105, 0.9)';
+            }
+            showNotification(`Police Siren: ${policeSirenActive ? 'ON' : 'OFF'}`);
+        }
+
+        document.getElementById('police-exit-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleDriveVehicle(); });
+        document.getElementById('police-cuff-btn')?.addEventListener('click', (e) => { e.preventDefault(); handlePoliceCuffAction(); });
+        document.getElementById('police-siren-btn')?.addEventListener('click', (e) => { e.preventDefault(); togglePoliceSiren(); });
+
+        function updateTourCaption(title, text, show) {
+            const box = document.getElementById('tour-caption');
+            if (!box) return;
+            if (!show) { box.style.display = 'none'; return; }
+            document.getElementById('tour-caption-title').textContent = title;
+            document.getElementById('tour-caption-text').textContent = text;
+            box.style.display = 'block';
+        }
+
+        function tourSpeak(title, text) {
+            updateTourCaption(title, text, true);
+            tourSpeechDone = false;
+            if (!sfxEnabled || !('speechSynthesis' in window)) {
+                setTimeout(() => { tourSpeechDone = true; }, 4500);
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.pitch = 1.0;
+                utter.rate = 0.98;
+                utter.volume = 0.95;
+                utter.onend = () => { tourSpeechDone = true; };
+                utter.onerror = () => { tourSpeechDone = true; };
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                tourSpeechDone = true;
+            }
+        }
+
+        function getTourWaypoints() {
+            const stoneEgg = easterEggs && easterEggs[0] ? easterEggs[0].mesh.position : new THREE.Vector3(55, 0, -15);
+            const sunPos = visibleSun ? visibleSun.position : new THREE.Vector3(250, 520, -150);
+            const moonPos = visibleMoon ? visibleMoon.position : new THREE.Vector3(-250, 520, -150);
+
+            const sunTargetY = sunPos.y > 40 ? Math.min(820, sunPos.y - 20) : 540;
+            const sunTargetX = sunPos.x * 0.78;
+            const sunTargetZ = sunPos.z + 55;
+
+            const moonTargetY = moonPos.y > 40 ? Math.min(820, moonPos.y - 20) : 560;
+            const moonTargetX = moonPos.x * 0.78;
+            const moonTargetZ = moonPos.z + 55;
+
+            return [
+                {
+                    title: 'Stop 1: Downtown Atlanta & Procedural City',
+                    pos: new THREE.Vector3(0, 55, 0),
+                    narration: 'Welcome aboard the SkyTour helicopter! Directly below you is Downtown Atlanta and the procedural city skyline, with skyscrapers that illuminate automatically at night.'
+                },
+                {
+                    title: 'Stop 2: Georgia Highways & Ambient Traffic',
+                    pos: new THREE.Vector3(22, 72, 42),
+                    narration: 'Looking down, you can see the Georgia highway network, including Interstates 75, 85, and 20, with ambient traffic moving along the streets below.'
+                },
+                {
+                    title: 'Stop 3: County Jail & Police Headquarters',
+                    pos: new THREE.Vector3(-42, 48, -42),
+                    narration: 'To the northwest below us is the County Jail and Police Headquarters. Officers transport cuffed suspects here, and wanted civilians serve sixty seconds before the AI Judge bangs the gavel.'
+                },
+                {
+                    title: 'Stop 4: Mystery Box & Zombie Zone',
+                    pos: new THREE.Vector3(18, 42, -18),
+                    narration: 'Below on the northeast side is the glowing Mystery Box. Survivors can open it for Pack-a-Punch weapon upgrades and power-ups while defending against zombie waves.'
+                },
+                {
+                    title: 'Stop 5: Atlanta–Savannah Rail Corridor',
+                    pos: new THREE.Vector3(45, 58, 55),
+                    narration: 'Stretching southeast from Atlanta toward Savannah is the Georgia rail corridor, where the four-car freight and passenger train runs continuously.'
+                },
+                {
+                    title: 'Stop 6: Stone Mountain Easter Egg',
+                    pos: new THREE.Vector3(stoneEgg.x, 48, stoneEgg.z),
+                    narration: 'Below us is Stone Mountain, home to a hidden golden Easter egg that awards bonus points and a speed boost when collected.'
+                },
+                {
+                    title: 'Stop 7: High Altitude — Exploring the Sun',
+                    pos: new THREE.Vector3(sunTargetX, sunTargetY, sunTargetZ),
+                    narration: sunPos.y > 40
+                        ? 'We have climbed high into the sky to explore the Sun! It orbits across the horizon based on your real-time game clock, casting dynamic sunlight across the entire world below.'
+                        : 'We have climbed into the upper atmosphere! The Sun is currently below the horizon for nighttime, while its orbital cycle prepares for sunrise.'
+                },
+                {
+                    title: 'Stop 8: High Altitude — Exploring the Moon & Stars',
+                    pos: new THREE.Vector3(moonTargetX, moonTargetY, moonTargetZ),
+                    narration: moonPos.y > 40
+                        ? 'Now we are cruising high beside the Moon and the starfield! Eighteen hundred stars and seasonal fireworks light up the sky above Georgia.'
+                        : 'Cruising across the upper atmosphere toward the Moon orbit. From this altitude you can see the entire Georgia map, city skyline, and starfield.'
+                },
+                {
+                    title: 'Stop 9: Returning to Downtown Helipad',
+                    pos: new THREE.Vector3(18, 22, 14),
+                    narration: 'Our guided aerial tour is wrapping up as we descend back toward the Downtown Atlanta helipad. Click Tour Off anytime to take manual flight control!'
+                }
+            ];
+        }
+
+        function stopHelicopterTour() {
+            tourModeActive = false;
+            tourArrived = false;
+            tourSpeechDone = true;
+            const btn = document.getElementById('tour-btn');
+            if (btn) {
+                btn.textContent = 'TOUR: OFF';
+                btn.style.background = 'rgba(15, 118, 110, 0.92)';
+            }
+            updateTourCaption('', '', false);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function toggleHelicopterTour() {
+            if (!activeVehicle || !activeVehicle.userData.isHelicopter) return;
+            if (tourModeActive) {
+                stopHelicopterTour();
+                showNotification('AI Tour OFF — Manual Flight Control');
+            } else {
+                tourModeActive = true;
+                tourStopIndex = 0;
+                tourArrived = false;
+                tourDwellTimer = 0;
+                tourSpeechDone = true;
+                const btn = document.getElementById('tour-btn');
+                if (btn) {
+                    btn.textContent = 'TOUR: ON';
+                    btn.style.background = 'rgba(217, 119, 6, 0.95)';
+                }
+                const wp = getTourWaypoints()[0];
+                tourSpeak('AI Tour Starting', `AI autopilot engaged. Heading to ${wp.title}.`);
+            }
+        }
+
+        document.getElementById('tour-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleHelicopterTour();
+        });
+
+        ['heli-up-btn', 'heli-down-btn'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const isUp = id === 'heli-up-btn';
+            const setHeld = (v) => { if (isUp) heliUpHeld = v; else heliDownHeld = v; };
+            btn.addEventListener('mousedown', (e) => { e.preventDefault(); setHeld(true); });
+            btn.addEventListener('mouseup', () => setHeld(false));
+            btn.addEventListener('mouseleave', () => setHeld(false));
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); setHeld(true); });
+            btn.addEventListener('touchend', () => setHeld(false));
+        });
+
+        function updateHelicopter(dt) {
+            if (!helicopterMesh) return;
+            const inHeli = (activeVehicle === helicopterMesh);
+            const spinning = inHeli || helicopterMesh.position.y > 0.2;
+            const rotorSpeed = spinning ? (inHeli ? 22 : 14) : 1.2;
+            if (helicopterMesh.userData.mainRotor) helicopterMesh.userData.mainRotor.rotation.y += dt * rotorSpeed;
+            if (helicopterMesh.userData.tailRotor) helicopterMesh.userData.tailRotor.rotation.x += dt * rotorSpeed * 1.6;
+
+            // If exited mid-air, gently auto-land the unmanned helicopter
+            if (!inHeli && helicopterMesh.position.y > 0) {
+                helicopterMesh.position.y = Math.max(0, helicopterMesh.position.y - dt * 18);
+                if (helicopterMesh.userData.bodyGroup) {
+                    helicopterMesh.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(helicopterMesh.userData.bodyGroup.rotation.x, 0, 0.1);
+                }
+                return;
+            }
+
+            if (inHeli && tourModeActive) {
+                const waypoints = getTourWaypoints();
+                const wp = waypoints[tourStopIndex % waypoints.length];
+                const toTarget = wp.pos.clone().sub(helicopterMesh.position);
+                const dist = toTarget.length();
+
+                if (!tourArrived) {
+                    if (dist < 10) {
+                        tourArrived = true;
+                        tourDwellTimer = 0;
+                        tourSpeak(wp.title, wp.narration);
+                    } else {
+                        const flySpeed = Math.min(135, Math.max(42, dist * 0.55));
+                        const step = toTarget.normalize().multiplyScalar(flySpeed * dt);
+                        helicopterMesh.position.add(step);
+                        const desiredYaw = Math.atan2(toTarget.x, toTarget.z);
+                        // Smoothly turn toward waypoint
+                        let diff = desiredYaw - characterRotationY;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        characterRotationY += diff * Math.min(1, dt * 2.5);
+                        helicopterMesh.rotation.y = characterRotationY;
+                        if (helicopterMesh.userData.bodyGroup) {
+                            helicopterMesh.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(helicopterMesh.userData.bodyGroup.rotation.x, 0.12, 0.08);
+                        }
+                    }
+                } else {
+                    tourDwellTimer += dt;
+                    // Gentle hover & slow scenic pan
+                    characterRotationY += dt * 0.22;
+                    helicopterMesh.rotation.y = characterRotationY;
+                    helicopterMesh.position.y = wp.pos.y + Math.sin(Date.now() * 0.002) * 0.6;
+                    if (helicopterMesh.userData.bodyGroup) {
+                        helicopterMesh.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(helicopterMesh.userData.bodyGroup.rotation.x, 0, 0.08);
+                    }
+                    if (tourSpeechDone && tourDwellTimer >= 5.5) {
+                        tourStopIndex = (tourStopIndex + 1) % waypoints.length;
+                        tourArrived = false;
+                        const nextWp = waypoints[tourStopIndex];
+                        updateTourCaption('En Route: ' + nextWp.title, 'Flying to next tour location...', true);
+                    }
+                }
+                model.position.copy(helicopterMesh.position);
+                model.rotation.y = characterRotationY;
+            }
+        }
+
+        function toggleDriveVehicle() {
+            if (!model || !gameActive || isJailed) return;
+            if (activeVehicle) {
+                if (activeVehicle.userData.label) activeVehicle.userData.label.visible = true;
+                model.position.copy(activeVehicle.position).add(new THREE.Vector3(3.2, 0, 0));
+                model.visible = true;
+                const exitedName = activeVehicle.userData.carName;
+                if (activeVehicle.userData.isHelicopter) {
+                    stopHelicopterTour();
+                    setHelicopterHUD(false);
+                    model.position.y = 0;
+                }
+                activeVehicle = null;
+                onPoliceDuty = false;
+                policeSirenActive = false;
+                setPoliceHUD(false);
+                const btn = document.getElementById('drive-btn');
+                if (btn) btn.textContent = 'DRIVE (F)';
+                showNotification(`Exited ${exitedName}`);
+                return;
+            }
+            let nearest = null, bestDist = 8.5;
+            drivableCars.forEach(car => {
+                const d = model.position.distanceTo(car.position);
+                if (d < bestDist) { bestDist = d; nearest = car; }
+            });
+            if (nearest) {
+                activeVehicle = nearest;
+                if (activeVehicle.userData.label) activeVehicle.userData.label.visible = false;
+                model.visible = false;
+                characterRotationY = activeVehicle.rotation.y;
+                const btn = document.getElementById('drive-btn');
+                if (btn) btn.textContent = activeVehicle.userData.isHelicopter ? 'EXIT HELI (F)' : 'EXIT CAR (F)';
+                setHelicopterHUD(!!activeVehicle.userData.isHelicopter);
+                showNotification(activeVehicle.userData.isHelicopter
+                    ? `Flying: ${activeVehicle.userData.carName} (Q/X Ascend/Descend)`
+                    : `Driving: ${activeVehicle.userData.carName}`);
+                if (activeVehicle.userData.isPolice) {
+                    onPoliceDuty = true;
+                    policeSirenActive = true;
+                    setPoliceHUD(true);
+                    dispatchSpeak('Unit 1 on duty. Suspect spotted nearby—check your minimap, cuff the suspect, and transport to jail!', true);
+                } else {
+                    onPoliceDuty = false;
+                    policeSirenActive = false;
+                    setPoliceHUD(false);
+                }
+            } else {
+                showNotification('Move closer to a parked car [F] to drive!');
+            }
+        }
+        document.getElementById('drive-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleDriveVehicle(); });
+
+        // --- D. AUDIO, VOICE SPEECH, POLICE RP & AI JUDGE ---
+        let sfxEnabled = true, audioCtx = null, lastDispatchTime = 0, sirenTimer = 0;
+        let onPoliceDuty = false, patrolCruisers = [], activeSuspect = null;
+        let jailZonePos = new THREE.Vector3(-42, 0, -42), arrestsCount = 0;
+        let playerWantedLevel = 0, playerWantedTimer = 0, isJailed = false, jailTimeRemaining = 0, lastCrimeReason = 'unlawful weapons discharge near police', offenseCounts = {}, jailCoachingStep = 0;
+        let judgeCutsceneActive = false, judgeGroup = null, judgeArm = null, gavelBangsDone = 0;
+
+        function getAudioCtx() {
+            if (!sfxEnabled) return null;
+            if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+        function playTone(f1, f2, dur, type = 'sine', vol = 0.06) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f1, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), ctx.currentTime + dur);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + dur);
+            } catch (e) {}
+        }
+        function playSirenPulse() { playTone(660, 880, 0.28, 'sine', 0.035); setTimeout(() => playTone(880, 620, 0.28, 'sine', 0.035), 280); }
+        function playBookingChime() { playTone(523, 659, 0.12, 'triangle', 0.07); setTimeout(() => playTone(659, 1046, 0.2, 'triangle', 0.07), 110); }
+        function playGavelBang() { playTone(140, 45, 0.12, 'triangle', 0.18); setTimeout(() => playTone(95, 35, 0.09, 'square', 0.08), 15); }
+        function dispatchSpeak(text, force = false) {
+            if (!sfxEnabled || !('speechSynthesis' in window)) return;
+            const nowMs = Date.now();
+            if (!force && nowMs - lastDispatchTime < 4000) return;
+            lastDispatchTime = nowMs;
+            try {
+                if (force) window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.pitch = 0.95; utter.rate = 1.04; utter.volume = 0.9;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+        let highGraphics = true;
+        function applyGraphicsQuality() {
+            if (!renderer) return;
+            renderer.setPixelRatio(highGraphics ? Math.min(window.devicePixelRatio, 2) : 1);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (proceduralCityMesh) proceduralCityMesh.count = highGraphics ? 2500 : 750;
+            if (skyStars && skyStars.geometry) skyStars.geometry.setDrawRange(0, highGraphics ? 1800 : 450);
+            const btn = document.getElementById('gfx-btn');
+            if (btn) btn.textContent = `GFX: ${highGraphics ? 'HIGH' : 'LOW (60FPS)'}`;
+        }
+        document.getElementById('gfx-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            highGraphics = !highGraphics;
+            applyGraphicsQuality();
+            showNotification(highGraphics ? 'Graphics: HIGH' : 'Graphics: LOW (Performance Boost)');
+        });
+
+        document.getElementById('fps-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            statsEnabled = !statsEnabled;
+            e.target.textContent = `FPS: ${statsEnabled ? 'ON' : 'OFF'}`;
+            if (stats) stats.dom.style.display = statsEnabled ? 'block' : 'none';
+        });
+
+        document.getElementById('sfx-btn')?.addEventListener('click', (e) => {
+            e.preventDefault(); sfxEnabled = !sfxEnabled;
+            e.target.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+            if (!sfxEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        });
+
+        function createPoliceRPWorld() {
+            const jailGroup = new THREE.Group();
+            const building = new THREE.Mesh(new THREE.BoxGeometry(14, 7, 12), new THREE.MeshPhongMaterial({ color: 0x2c3e50 }));
+            building.position.y = 3.5;
+            const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.6, 12.4), new THREE.MeshBasicMaterial({ color: 0x007bff }));
+            roofTrim.position.y = 7.2;
+            const dropRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 5.2, 32), new THREE.MeshBasicMaterial({ color: 0x00aaff, side: THREE.DoubleSide }));
+            dropRing.rotation.x = -Math.PI / 2; dropRing.position.set(0, 0.2, 9);
+            const jailLabel = createUsername('JAIL / PRECINCT (DROP-OFF)', '#00bfff');
+            jailLabel.position.set(0, 9.5, 0);
+            jailGroup.add(building, roofTrim, dropRing, jailLabel);
+            jailGroup.position.set(jailZonePos.x, 0, jailZonePos.z);
+            scene.add(jailGroup);
+            jailZonePos.set(-42, 0, -33);
+
+            const roadList = window.georgiaRoadNetwork || [];
+            for (let i = 0; i < 4; i++) {
+                const road = roadList[i % Math.max(1, roadList.length)];
+                const cruiser = buildTrafficVehicle(0x111a2b, false, true);
+                let segIdx = 0;
+                if (road && road.points && road.points.length >= 2) {
+                    segIdx = Math.floor(Math.random() * (road.points.length - 1));
+                    cruiser.position.copy(road.points[segIdx]); cruiser.position.y = 0;
+                }
+                const lbl = createUsername('APD PATROL', '#4da6ff'); lbl.position.y = 3.4; cruiser.add(lbl);
+                scene.add(cruiser);
+                patrolCruisers.push({ mesh: cruiser, road: road ? road.points : null, segIdx, t: 0.25, dir: 1, speed: 17 });
+            }
+
+            judgeGroup = new THREE.Group();
+            const bench = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 2.2), new THREE.MeshPhongMaterial({ color: 0x5c3a21 }));
+            bench.position.set(0, 1.1, 1.4);
+            const robe = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.9), new THREE.MeshPhongMaterial({ color: 0x111111 }));
+            robe.position.set(0, 2.1, 0);
+            const collar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.95), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+            collar.position.set(0, 3.05, 0.02);
+            const jHead = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshPhongMaterial({ color: 0xf1c27d }));
+            jHead.position.set(0, 3.65, 0);
+            const wig = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 1.05), new THREE.MeshPhongMaterial({ color: 0xeaeaea }));
+            wig.position.set(0, 4.05, -0.05);
+            judgeArm = new THREE.Group(); judgeArm.position.set(0.85, 2.9, 0.2);
+            const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 1.1), new THREE.MeshPhongMaterial({ color: 0x111111 }));
+            armMesh.position.set(0, 0, 0.5);
+            const gavelHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8), new THREE.MeshPhongMaterial({ color: 0x8b5a2b }));
+            gavelHandle.position.set(0, 0.25, 1.0);
+            const gavelHead = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 10), new THREE.MeshPhongMaterial({ color: 0x5c3a21 }));
+            gavelHead.rotation.z = Math.PI / 2; gavelHead.position.set(0, 0.6, 1.0);
+            judgeArm.add(armMesh, gavelHandle, gavelHead);
+            const jLabel = createUsername('AI JUDGE', '#ffd700'); jLabel.position.set(0, 5.1, 0);
+            judgeGroup.add(bench, robe, collar, jHead, wig, judgeArm, jLabel);
+            judgeGroup.position.set(-42, 0, -44); judgeGroup.visible = false;
+            scene.add(judgeGroup);
+
+            spawnSuspect(false);
+        }
+
+        function spawnSuspect(announce = true) {
+            if (activeSuspect) { scene.remove(activeSuspect.mesh); activeSuspect = null; }
+            const sGroup = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0xff5722 }));
+            torso.position.y = 1.4;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshPhongMaterial({ color: 0xf1c27d }));
+            head.position.y = 2.75;
+            const cuffs = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.25, 0.8), new THREE.MeshBasicMaterial({ color: 0xcccccc }));
+            cuffs.position.set(0, 1.3, 0.2); cuffs.visible = false;
+            const lbl = createUsername('SUSPECT [R to Cuff]', '#ff3333'); lbl.position.y = 4.2;
+            sGroup.add(torso, head, cuffs, lbl);
+            const angle = Math.random() * Math.PI * 2, dist = 45 + Math.random() * 55;
+            sGroup.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+            scene.add(sGroup);
+            activeSuspect = { mesh: sGroup, cuffsMesh: cuffs, label: lbl, cuffed: false, speed: 7.5, wanderAngle: Math.random() * Math.PI * 2 };
+            if (announce && onPoliceDuty) {
+                showNotification('New Dispatch: Suspect spotted on Minimap!');
+                dispatchSpeak('All units, new suspect spotted in the Atlanta area. Check your minimap and intercept!', true);
+            }
+        }
+
+        function handlePoliceCuffAction() {
+            if (!model || !gameActive || !activeSuspect) return;
+            const playerPos = activeVehicle ? activeVehicle.position : model.position;
+            const dist = playerPos.distanceTo(activeSuspect.mesh.position);
+            if (!activeSuspect.cuffed) {
+                if (dist < 11) {
+                    activeSuspect.cuffed = true; activeSuspect.cuffsMesh.visible = true;
+                    scene.remove(activeSuspect.label);
+                    activeSuspect.label = createUsername('CUFFED -> TAKE TO JAIL', '#00bfff');
+                    activeSuspect.label.position.y = 4.2; activeSuspect.mesh.add(activeSuspect.label);
+                    playBookingChime();
+                    showNotification('Suspect Cuffed! Transport to Jail (Blue J on Minimap)');
+                    dispatchSpeak('Suspect is in cuffs! Transport the suspect to the jail marked in blue on your minimap.', true);
+                } else showNotification('Get closer to the red Suspect dot to cuff [R]!');
+            } else showNotification('Suspect already cuffed! Drive to the Jail drop-off zone.');
+        }
+        document.getElementById('cuff-btn')?.addEventListener('click', (e) => { e.preventDefault(); handlePoliceCuffAction(); });
+
+        function raisePlayerWanted(reason) {
+            if (onPoliceDuty || isJailed) return;
+            if (reason) lastCrimeReason = reason;
+            const prev = playerWantedLevel;
+            playerWantedLevel = Math.min(3, playerWantedLevel + 1);
+            playerWantedTimer = 22;
+            if (playerWantedLevel > prev) {
+                showNotification(`WANTED: ${'★'.repeat(playerWantedLevel)} (Police Pursuing!)`);
+                const lines = [
+                    'All units, armed civilian spotted in Atlanta! Pursue and arrest!',
+                    'Code 2 pursuit! Suspect is firing a weapon!',
+                    'Code 3! Surround the suspect and take them into custody!'
+                ];
+                dispatchSpeak(lines[playerWantedLevel - 1], true);
+            }
+        }
+
+        function arrestPlayerToJail() {
+            if (isJailed || onPoliceDuty) return;
+            if (activeVehicle) {
+                if (activeVehicle.userData.label) activeVehicle.userData.label.visible = true;
+                activeVehicle = null;
+                const btn = document.getElementById('drive-btn');
+                if (btn) btn.textContent = 'DRIVE (F)';
+            }
+            isJailed = true; judgeCutsceneActive = false; gavelBangsDone = 0; jailCoachingStep = 0;
+            jailTimeRemaining = 60; playerWantedLevel = 0; playerWantedTimer = 0;
+            offenseCounts[lastCrimeReason] = (offenseCounts[lastCrimeReason] || 0) + 1;
+            const count = offenseCounts[lastCrimeReason];
+            const repeatNote = count > 1 ? ` This is offense number ${count} for the same mistake.` : '';
+            const lesson = `You were arrested for ${lastCrimeReason}.${repeatNote} To avoid getting arrested again, do not shoot when police patrol cars are nearby, or enter a police car to go on duty.`;
+            if (model) { model.visible = true; model.position.set(-42, 0, -42); }
+            showNotification(`BUSTED (${count}x)! Arrested for ${lastCrimeReason}`);
+            updateTourCaption(`County Jail — Offense #${count}`, lesson, true);
+            dispatchSpeak(`You are under arrest for sixty seconds. ${lesson}`, true);
+        }
+
+        function updatePoliceRP(dt) {
+            const flashOn = Math.floor(Date.now() / 160) % 2 === 0;
+            drivableCars.forEach(car => {
+                if (car.userData.lightBar) {
+                    const active = (car === activeVehicle);
+                    if (active) {
+                        car.userData.lightBar.red.visible = policeSirenActive ? flashOn : false;
+                        car.userData.lightBar.blue.visible = policeSirenActive ? !flashOn : false;
+                    } else {
+                        car.userData.lightBar.red.visible = true;
+                        car.userData.lightBar.blue.visible = true;
+                    }
+                }
+            });
+
+            if (isJailed) {
+                jailTimeRemaining -= dt;
+                if (jailTimeRemaining <= 35 && jailCoachingStep === 0) {
+                    jailCoachingStep = 1;
+                    const reminder = `Reminder while in jail: you were arrested for ${lastCrimeReason}. Hold fire around APD cruisers or evade them before they close in.`;
+                    updateTourCaption('AI Legal Coaching', reminder, true);
+                    dispatchSpeak(reminder, true);
+                }
+                if (jailTimeRemaining <= 3.8 && jailTimeRemaining > 0) {
+                    if (!judgeCutsceneActive) {
+                        judgeCutsceneActive = true; gavelBangsDone = 0;
+                        if (judgeGroup) judgeGroup.visible = true;
+                        showNotification('Court in Session: AI Judge Reviewing Release...');
+                        dispatchSpeak('Order in the court! Time served. You are hereby released!', true);
+                    }
+                    const elapsed = 3.8 - jailTimeRemaining;
+                    if (judgeArm) judgeArm.rotation.x = -0.3 + Math.abs(Math.sin(elapsed * 6.5)) * 1.1;
+                    const expectedBangs = Math.floor(elapsed / 1.1) + 1;
+                    if (expectedBangs > gavelBangsDone && gavelBangsDone < 3) { gavelBangsDone++; playGavelBang(); }
+                }
+                if (jailTimeRemaining <= 0) {
+                    isJailed = false; judgeCutsceneActive = false;
+                    if (judgeGroup) judgeGroup.visible = false;
+                    if (model) model.position.set(-42, 0, -29);
+                    playerHealth = Math.max(10, playerHealth);
+                    updateTourCaption('', '', false);
+                    showNotification('Released back onto the Atlanta map! Stay out of trouble.');
+                }
+            }
+
+            if (!onPoliceDuty && playerWantedLevel > 0 && !isJailed) {
+                playerWantedTimer -= dt;
+                if (playerWantedTimer <= 0) {
+                    playerWantedLevel = 0;
+                    showNotification('Wanted Level Cleared!');
+                    dispatchSpeak('All units, suspect evaded. Returning to patrol.', false);
+                }
+            }
+            if ((onPoliceDuty && policeSirenActive) || (!onPoliceDuty && playerWantedLevel > 0 && !isJailed)) {
+                sirenTimer -= dt;
+                if (sirenTimer <= 0) { playSirenPulse(); sirenTimer = 0.85; }
+            }
+
+            patrolCruisers.forEach(pu => {
+                if (pu.mesh.userData.lightBar) {
+                    pu.mesh.userData.lightBar.red.visible = flashOn;
+                    pu.mesh.userData.lightBar.blue.visible = !flashOn;
+                }
+                if (!onPoliceDuty && playerWantedLevel > 0 && !isJailed && model && gameActive) {
+                    const targetPos = activeVehicle ? activeVehicle.position : model.position;
+                    const dist = pu.mesh.position.distanceTo(targetPos);
+                    pu.mesh.lookAt(targetPos.x, 0, targetPos.z);
+                    if (dist > 4.2) {
+                        const chaseDir = new THREE.Vector3().subVectors(targetPos, pu.mesh.position).setY(0).normalize();
+                        pu.mesh.position.addScaledVector(chaseDir, (22 + playerWantedLevel * 4) * dt);
+                    }
+                    if (!tourModeActive && dist < 6.0) arrestPlayerToJail();
+                } else if (pu.road && pu.road.length >= 2) {
+                    const pA = pu.road[pu.segIdx], pB = pu.road[pu.segIdx + 1];
+                    const segLen = pA.distanceTo(pB);
+                    if (segLen > 0.01) {
+                        pu.t += (pu.dir * pu.speed * dt) / segLen;
+                        if (pu.t >= 1) { if (pu.segIdx < pu.road.length - 2) { pu.segIdx++; pu.t = 0; } else { pu.dir = -1; pu.t = 1; } }
+                        else if (pu.t <= 0) { if (pu.segIdx > 0) { pu.segIdx--; pu.t = 1; } else { pu.dir = 1; pu.t = 0; } }
+                        pu.mesh.position.lerpVectors(pu.road[pu.segIdx], pu.road[pu.segIdx + 1], pu.t);
+                        pu.mesh.position.y = 0;
+                        const lookPt = pu.dir > 0 ? pu.road[pu.segIdx + 1] : pu.road[pu.segIdx];
+                        pu.mesh.lookAt(lookPt.x, 0, lookPt.z);
+                        pu.mesh.translateX(0.95);
+                    }
+                }
+            });
+
+            if (activeSuspect && model && gameActive) {
+                const playerPos = activeVehicle ? activeVehicle.position : model.position;
+                if (activeSuspect.cuffed) {
+                    if (activeVehicle) {
+                        const backOffset = new THREE.Vector3(0, 0.3, -2.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        activeSuspect.mesh.position.copy(activeVehicle.position).add(backOffset);
+                        activeSuspect.mesh.rotation.y = characterRotationY;
+                    } else {
+                        const dist = activeSuspect.mesh.position.distanceTo(model.position);
+                        if (dist > 3.0) {
+                            const followDir = new THREE.Vector3().subVectors(model.position, activeSuspect.mesh.position).setY(0).normalize();
+                            activeSuspect.mesh.position.addScaledVector(followDir, 13 * dt);
+                            activeSuspect.mesh.lookAt(model.position.x, 0, model.position.z);
+                        }
+                    }
+                    if (activeSuspect.mesh.position.distanceTo(jailZonePos) < 8.5) {
+                        arrestsCount++; playerScore += 50; playerHealth += 10;
+                        playBookingChime();
+                        showNotification(`Suspect Booked into Jail! +50 pts (Total Arrests: ${arrestsCount})`);
+                        dispatchSpeak('Suspect booked into jail! Great work, Unit 1. Stand by for the next call.', true);
+                        scene.remove(activeSuspect.mesh); activeSuspect = null;
+                        setTimeout(() => spawnSuspect(true), 4000);
+                    }
+                } else {
+                    const distToPlayer = activeSuspect.mesh.position.distanceTo(playerPos);
+                    if (distToPlayer < 35) {
+                        const fleeDir = new THREE.Vector3().subVectors(activeSuspect.mesh.position, playerPos).setY(0).normalize();
+                        activeSuspect.mesh.position.addScaledVector(fleeDir, activeSuspect.speed * dt);
+                        activeSuspect.mesh.lookAt(activeSuspect.mesh.position.x + fleeDir.x, 0, activeSuspect.mesh.position.z + fleeDir.z);
+                    } else {
+                        activeSuspect.wanderAngle += (Math.random() - 0.5) * 1.5 * dt;
+                        activeSuspect.mesh.position.x += Math.cos(activeSuspect.wanderAngle) * 3.5 * dt;
+                        activeSuspect.mesh.position.z += Math.sin(activeSuspect.wanderAngle) * 3.5 * dt;
+                    }
+                }
+            }
+        }
+
+        // --- E. ZOMBIES MODE & MYSTERY BOX ---
+        let zombiesEnabled = false, zombies = [], zombieWave = 1;
+        let mysteryBox = null, mysteryBoxPos = new THREE.Vector3(18, 0, -18);
+        let zombiePowerUp = { rapidFire: false, bigBullets: false, speedCola: false, timer: 0 };
+        let playerShootCooldown = 0;
+
+        function playZombieSfx(kind) {
+            if (kind === 'shoot') playTone(680, 160, 0.11, 'sawtooth', 0.05);
+            else if (kind === 'hit') playTone(220, 80, 0.09, 'square', 0.05);
+            else if (kind === 'down') playTone(150, 45, 0.22, 'sawtooth', 0.06);
+            else if (kind === 'box') [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, f * 1.02, 0.13, 'triangle', 0.06), i * 95));
+        }
+
+        function createMysteryBox() {
+            const boxGroup = new THREE.Group();
+            const crate = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 1.8), new THREE.MeshPhongMaterial({ color: 0x5c3a21, emissive: 0x221100 }));
+            crate.position.y = 0.9;
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.25, 1.9), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+            trim.position.y = 1.85;
+            const qLabel = createUsername('? MYSTERY BOX (20pts) [B]', '#ffd700'); qLabel.position.y = 3.4;
+            boxGroup.add(crate, trim, qLabel); boxGroup.position.copy(mysteryBoxPos);
+            scene.add(boxGroup); mysteryBox = boxGroup;
+        }
+
+        function activateMysteryBox() {
+            if (!model || !gameActive || isJailed) return;
+            const pPos = activeVehicle ? activeVehicle.position : model.position;
+            if (pPos.distanceTo(mysteryBoxPos) > 8.5) { showNotification('Move closer to the ? Mystery Box [B]!'); return; }
+            if (playerScore < 20) { showNotification('Mystery Box costs 20 points!'); return; }
+            playerScore -= 20; playZombieSfx('box');
+            const roll = Math.random();
+            if (roll < 0.34) { zombiePowerUp.rapidFire = true; zombiePowerUp.timer = 25; showNotification('Mystery Box: RAPID FIRE (25s)!'); dispatchSpeak('Rapid fire activated!', true); }
+            else if (roll < 0.67) { zombiePowerUp.bigBullets = true; zombiePowerUp.timer = 25; showNotification('Mystery Box: MEGA BLASTER (25s)!'); dispatchSpeak('Mega blaster unlocked!', true); }
+            else if (roll < 0.85) { zombiePowerUp.speedCola = true; zombiePowerUp.timer = 25; showNotification('Mystery Box: SPEED COLA (25s)!'); dispatchSpeak('Speed boost activated!', true); }
+            else { playerHealth += 35; showNotification('Mystery Box: JUGGER-HEAL (+35 HP)!'); dispatchSpeak('Health restored!', true); }
+        }
+        document.getElementById('box-btn')?.addEventListener('click', (e) => { e.preventDefault(); activateMysteryBox(); });
+
+        function spawnZombieWave() {
+            if (!zombiesEnabled) return;
+            const count = 4 + zombieWave * 2;
+            const px = model ? model.position.x : 0, pz = model ? model.position.z : 0;
+            for (let i = 0; i < count; i++) {
+                const zGroup = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshPhongMaterial({ color: 0x4a7c44 })); body.position.y = 1.4;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), new THREE.MeshPhongMaterial({ color: 0x6ba353 })); head.position.y = 2.75;
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3300 });
+                const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.1), eyeMat); e1.position.set(-0.2, 2.8, 0.43);
+                const e2 = e1.clone(); e2.position.x = 0.2;
+                const armGeo = new THREE.BoxGeometry(0.3, 0.3, 1.2), armMat = new THREE.MeshPhongMaterial({ color: 0x5c8f4d });
+                const armL = new THREE.Mesh(armGeo, armMat); armL.position.set(-0.7, 1.8, 0.5);
+                const armR = new THREE.Mesh(armGeo, armMat); armR.position.set(0.7, 1.8, 0.5);
+                zGroup.add(body, head, e1, e2, armL, armR);
+                const angle = Math.random() * Math.PI * 2, dist = 36 + Math.random() * 44;
+                zGroup.position.set(px + Math.cos(angle) * dist, 0, pz + Math.sin(angle) * dist);
+                scene.add(zGroup);
+                zombies.push({ mesh: zGroup, hp: 2 + Math.floor(zombieWave / 2), speed: 5.2 + Math.min(7, zombieWave * 0.6), hitCooldown: 0, bobPhase: Math.random() * Math.PI * 2 });
+            }
+            showNotification(`Zombie Wave ${zombieWave} Incoming!`);
+            dispatchSpeak(`Wave ${zombieWave}. Zombies inbound!`, false);
+        }
+
+        function toggleZombiesMode() {
+            zombiesEnabled = !zombiesEnabled;
+            const btn = document.getElementById('zombies-btn');
+            if (btn) btn.textContent = `ZOMBIES: ${zombiesEnabled ? 'ON' : 'OFF'}`;
+            if (!zombiesEnabled) { zombies.forEach(z => scene.remove(z.mesh)); zombies = []; showNotification('Zombies Mode: OFF'); }
+            else { showNotification('Zombies Mode: ON'); if (zombies.length === 0) spawnZombieWave(); }
+        }
+        document.getElementById('zombies-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleZombiesMode(); });
+
+        function updateZombiesMode(dt) {
+            if (playerShootCooldown > 0) playerShootCooldown -= dt;
+            if (zombiePowerUp.timer > 0) {
+                zombiePowerUp.timer -= dt;
+                if (zombiePowerUp.timer <= 0) { zombiePowerUp.rapidFire = false; zombiePowerUp.bigBullets = false; zombiePowerUp.speedCola = false; showNotification('Mystery Box Power-Up Expired'); }
+            }
+            if (!zombiesEnabled || !model || !gameActive || isJailed) return;
+            const targetPos = activeVehicle ? activeVehicle.position : model.position;
+            const tNow = Date.now() * 0.006;
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const z = zombies[i];
+                z.hitCooldown = Math.max(0, z.hitCooldown - dt);
+                const dir = new THREE.Vector3().subVectors(targetPos, z.mesh.position).setY(0);
+                const dist = dir.length();
+                if (dist > 0.5) {
+                    dir.normalize();
+                    z.mesh.position.addScaledVector(dir, z.speed * dt);
+                    z.mesh.lookAt(targetPos.x, 0, targetPos.z);
+                    z.mesh.rotation.z = Math.sin(tNow + z.bobPhase) * 0.08;
+                }
+                if (activeVehicle && dist < 3.2) { scene.remove(z.mesh); zombies.splice(i, 1); playerScore += 5; playZombieSfx('down'); continue; }
+                if (!activeVehicle && dist < 2.2 && z.hitCooldown <= 0) {
+                    playerHealth--; z.hitCooldown = 1.1; playZombieSfx('hit');
+                    if (playerHealth <= 0) { triggerPlayerDeath(); }
+                }
+            }
+            if (zombies.length === 0) { zombieWave++; spawnZombieWave(); }
+        }
+
+        // --- F. SKY LIFE, EASTER EGGS & GEORGIA RAIL ---
+        let planes = [], birds = [], easterEggs = [], trainCars = [], railPoints = [];
+        let trainSegIdx = 0, trainT = 0, trainDir = 1, trainHornCooldown = 0;
+
+        function createSkyLife() {
+            for (let i = 0; i < 3; i++) {
+                const plane = new THREE.Group();
+                const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.55, 9.5, 8), new THREE.MeshPhongMaterial({ color: 0xf8f9fa }));
+                fuselage.rotation.x = Math.PI / 2;
+                const wings = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.2, 2.2), new THREE.MeshPhongMaterial({ color: 0xdbeafe }));
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.3, 1.6), new THREE.MeshPhongMaterial({ color: 0x1d4ed8 }));
+                tail.position.set(0, 1.15, -3.8);
+                const navL = new THREE.Mesh(new THREE.SphereGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0xff0000 })); navL.position.set(-5.2, 0, 0);
+                const navR = new THREE.Mesh(new THREE.SphereGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0x00ff00 })); navR.position.set(5.2, 0, 0);
+                plane.add(fuselage, wings, tail, navL, navR);
+                const alt = 75 + i * 18;
+                scene.add(plane);
+                planes.push({ mesh: plane, navL, navR, angle: i * 2.1, radius: 170 + i * 75, alt, speed: 0.11 + i * 0.03 });
+            }
+            for (let i = 0; i < 16; i++) {
+                const bird = new THREE.Group();
+                const wingGeo = new THREE.BoxGeometry(1.1, 0.08, 0.4), wingMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+                const leftW = new THREE.Mesh(wingGeo, wingMat); leftW.position.x = -0.55;
+                const rightW = new THREE.Mesh(wingGeo, wingMat); rightW.position.x = 0.55;
+                bird.add(leftW, rightW);
+                const radius = 95 + (i % 4) * 32, angle = (i / 16) * Math.PI * 2, alt = 24 + (i % 3) * 5;
+                scene.add(bird);
+                birds.push({ mesh: bird, leftW, rightW, angle, radius, alt, speed: 0.22 + (i % 3) * 0.04 });
+            }
+        }
+
+        function updateSkyLife(dt) {
+            const blink = Math.floor(Date.now() / 400) % 2 === 0;
+            planes.forEach(p => {
+                p.angle += p.speed * dt;
+                const nx = Math.cos(p.angle) * p.radius, nz = Math.sin(p.angle) * p.radius;
+                p.mesh.lookAt(nx, p.alt, nz); p.mesh.position.set(nx, p.alt, nz);
+                p.navL.visible = blink; p.navR.visible = blink;
+            });
+            birds.forEach((b, idx) => {
+                b.angle += b.speed * dt;
+                const nx = Math.cos(b.angle) * b.radius, nz = Math.sin(b.angle) * b.radius;
+                const ny = b.alt + Math.sin(Date.now() * 0.004 + idx) * 1.2;
+                b.mesh.lookAt(nx, ny, nz); b.mesh.position.set(nx, ny, nz);
+                const flap = Math.sin(Date.now() * 0.014 + idx) * 0.52;
+                b.leftW.rotation.z = flap; b.rightW.rotation.z = -flap;
+            });
+        }
+
+        function createGeorgiaEasterEggs() {
+            const ATL_LAT = 33.7490, ATL_LON = -84.3880, SCALE = 220, COS_LAT = Math.cos(ATL_LAT * Math.PI / 180);
+            const spots = [
+                { lat: 33.808, lon: -84.145, name: 'Stone Mountain Secret', reward: 'speed', pts: 50 },
+                { lat: 32.080, lon: -81.100, name: 'Savannah Harbor Treasure', reward: 'heal', pts: 100 },
+                { lat: 34.532, lon: -83.984, name: 'Dahlonega Gold Rush', reward: 'rapid', pts: 100 }
+            ];
+            spots.forEach(s => {
+                const x = (s.lon - ATL_LON) * COS_LAT * SCALE, z = -(s.lat - ATL_LAT) * SCALE;
+                const eggMesh = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), new THREE.MeshPhongMaterial({ color: 0xffd700, emissive: 0x996600 }));
+                eggMesh.position.set(x, 2.8, z);
+                const lbl = createUsername('★ ' + s.name, '#ffd700'); lbl.position.y = 3.6; eggMesh.add(lbl);
+                scene.add(eggMesh);
+                easterEggs.push({ mesh: eggMesh, ...s, found: false });
+            });
+        }
+
+        function updateGeorgiaEasterEggs(dt) {
+            if (!model || !gameActive || isJailed) return;
+            const pPos = activeVehicle ? activeVehicle.position : model.position;
+            easterEggs.forEach(egg => {
+                if (egg.found) return;
+                egg.mesh.rotation.y += dt * 2.2;
+                egg.mesh.position.y = 2.8 + Math.sin(Date.now() * 0.004) * 0.6;
+                if (pPos.distanceTo(egg.mesh.position) < 6.5) {
+                    egg.found = true; egg.mesh.visible = false; playerScore += egg.pts; playBookingChime();
+                    if (egg.reward === 'heal') playerHealth += 50;
+                    if (egg.reward === 'speed') { zombiePowerUp.speedCola = true; zombiePowerUp.timer = 25; }
+                    if (egg.reward === 'rapid') { zombiePowerUp.rapidFire = true; zombiePowerUp.timer = 25; }
+                    showNotification(`Easter Egg Found: ${egg.name}! +${egg.pts} pts`);
+                    dispatchSpeak(`Easter egg discovered: ${egg.name}!`, true);
+                }
+            });
+        }
+
+        function playTrainHorn() { playTone(277, 277, 0.45, 'sawtooth', 0.035); playTone(349, 349, 0.45, 'sawtooth', 0.035); }
+
+        function createGeorgiaRailAndTrain() {
+            const ATL_LAT = 33.7490, ATL_LON = -84.3880, SCALE = 220, COS_LAT = Math.cos(ATL_LAT * Math.PI / 180);
+            const coords = [[33.749, -84.388], [33.520, -84.350], [33.246, -84.264], [32.840, -83.632], [32.540, -82.903], [32.250, -81.950], [32.080, -81.100]];
+            railPoints = coords.map(([lat, lon]) => new THREE.Vector3((lon - ATL_LON) * COS_LAT * SCALE, 0.24, -(lat - ATL_LAT) * SCALE));
+            const positions = [], hw = 0.7;
+            for (let i = 0; i < railPoints.length - 1; i++) {
+                const p1 = railPoints[i], p2 = railPoints[i + 1], dx = p2.x - p1.x, dz = p2.z - p1.z, len = Math.hypot(dx, dz);
+                if (len < 1e-4) continue;
+                const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+                positions.push(p1.x + nx, 0.24, p1.z + nz, p1.x - nx, 0.24, p1.z - nz, p2.x + nx, 0.24, p2.z + nz,
+                               p1.x - nx, 0.24, p1.z - nz, p2.x - nx, 0.24, p2.z - nz, p2.x + nx, 0.24, p2.z + nz);
+            }
+            const railGeo = new THREE.BufferGeometry(); railGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            scene.add(new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: 0x6b7280, side: THREE.DoubleSide, depthWrite: false })));
+            [0x1f2937, 0xb91c1c, 0x1d4ed8, 0xd97706].forEach((col, idx) => {
+                const car = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, idx === 0 ? 2.8 : 2.4, 7.2), new THREE.MeshPhongMaterial({ color: col }));
+                body.position.y = idx === 0 ? 1.6 : 1.4; car.add(body);
+                if (idx === 0) {
+                    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xffff99 }));
+                    lamp.position.set(0, 2.2, 3.65); car.add(lamp);
+                }
+                scene.add(car); trainCars.push(car);
+            });
+        }
+
+        function updateGeorgiaTrain(dt) {
+            if (railPoints.length < 2 || trainCars.length === 0) return;
+            const speed = 24, pA = railPoints[trainSegIdx], pB = railPoints[trainSegIdx + 1], segLen = pA.distanceTo(pB);
+            if (segLen > 0.01) {
+                trainT += (trainDir * speed * dt) / segLen;
+                if (trainT >= 1) { if (trainSegIdx < railPoints.length - 2) { trainSegIdx++; trainT = 0; } else { trainDir = -1; trainT = 1; } }
+                else if (trainT <= 0) { if (trainSegIdx > 0) { trainSegIdx--; trainT = 1; } else { trainDir = 1; trainT = 0; } }
+            }
+            const leadPos = new THREE.Vector3().lerpVectors(railPoints[trainSegIdx], railPoints[trainSegIdx + 1], trainT);
+            const lookPt = trainDir > 0 ? railPoints[trainSegIdx + 1] : railPoints[trainSegIdx];
+            const tangent = new THREE.Vector3().subVectors(lookPt, leadPos).setY(0);
+            if (tangent.lengthSq() < 1e-4) tangent.set(0, 0, 1);
+            tangent.normalize();
+            trainCars.forEach((car, idx) => {
+                car.position.copy(leadPos).addScaledVector(tangent, -idx * 8.2);
+                car.position.y = 0;
+                car.lookAt(car.position.x + tangent.x, 0, car.position.z + tangent.z);
+            });
+            if (trainHornCooldown > 0) trainHornCooldown -= dt;
+            if (model && trainHornCooldown <= 0 && trainCars[0].position.distanceTo(model.position) < 42) { playTrainHorn(); trainHornCooldown = 8; }
+        }
+
         function init() {
             container = document.createElement('div');
             document.body.appendChild(container);
@@ -823,6 +2520,16 @@
             scene.add(dir);
 
             createDynamicTerrain();
+            createProceduralCityAndSky(dir);
+            createGeorgiaRoads();
+            createAmbientTraffic();
+            createDrivableCars();
+            createHelicopter();
+            createPoliceRPWorld();
+            createMysteryBox();
+            createSkyLife();
+            createGeorgiaEasterEggs();
+            createGeorgiaRailAndTrain();
             createOpenWorld();
             scene.add(new THREE.GridHelper(180, 30, 0x000000, 0x000000));
             
@@ -847,13 +2554,23 @@
             renderer.setAnimationLoop(animate);
             container.appendChild(renderer.domElement);
 
+            stats = new Stats();
+            stats.dom.style.position = 'fixed';
+            stats.dom.style.top = '10px';
+            stats.dom.style.right = '15px';
+            stats.dom.style.left = 'auto';
+            stats.dom.style.zIndex = '1100';
+            stats.dom.style.display = 'none';
+            document.body.appendChild(stats.dom);
+
             window.addEventListener('resize', onWindowResize);
             createUI();
+            spawnZombieWave();
             setupDualJoysticks();
 
             document.addEventListener('keydown', (e) => { if(e.code === 'Space') handlePlayerShoot(); });
             document.addEventListener('mousedown', (e) => {
-                if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('#camera-controls-ui')) handlePlayerShoot();
+                if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) handlePlayerShoot();
             });
         }
 
@@ -863,15 +2580,15 @@
 
             leftJoy.addEventListener("touchmove", (e) => {
                 const r = leftJoy.getBoundingClientRect();
-                moveX = (e.touches[0].clientX - (r.left + 50)) / 50;
-                moveZ = (e.touches[0].clientY - (r.top + 50)) / 50;
+                moveX = Math.max(-1, Math.min(1, (e.touches[0].clientX - (r.left + 50)) / 50));
+                moveZ = Math.max(-1, Math.min(1, (e.touches[0].clientY - (r.top + 50)) / 50));
                 leftH.style.transform = `translate(${moveX * 25}px, ${moveZ * 25}px)`;
             });
 
             rightJoy.addEventListener("touchmove", (e) => {
                 const r = rightJoy.getBoundingClientRect();
-                lookX = (e.touches[0].clientX - (r.left + 50)) / 50;
-                lookY = (e.touches[0].clientY - (r.top + 50)) / 50;
+                lookX = Math.max(-1, Math.min(1, (e.touches[0].clientX - (r.left + 50)) / 50));
+                lookY = Math.max(-1, Math.min(1, (e.touches[0].clientY - (r.top + 50)) / 50));
                 rightH.style.transform = `translate(${lookX * 25}px, ${lookY * 25}px)`;
             });
 
@@ -928,6 +2645,7 @@
 
         function animate() {
             const dt = clock.getDelta();
+            if (stats && statsEnabled) stats.update();
             if (mixer) mixer.update(dt);
 
             // Update Game Clock & Display Time (Imported from map.html)
@@ -942,42 +2660,105 @@
             let computedMoveZ = moveZ + (inputConfig.keys.KeyS ? 1 : 0) - (inputConfig.keys.KeyW ? 1 : 0);
 
             if (model && !orbitMode && gameActive) {
-                characterRotationY -= lookX * dt * 3;
-                model.rotation.y = characterRotationY;
-                lookX = 0;
-
+                if (activeVehicle) {
+                    if (activeVehicle.userData.isHelicopter) {
+                        if (!tourModeActive) {
+                            characterRotationY -= (lookX * dt * 3) + (computedMoveX * dt * 2.2);
+                            lookX = 0;
+                            activeVehicle.rotation.y = characterRotationY;
+                            const fwdHeli = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                            const horizSpeed = 42 + Math.min(95, activeVehicle.position.y * 0.18);
+                            activeVehicle.position.add(fwdHeli.multiplyScalar(computedMoveZ * dt * -horizSpeed));
+                            const joyLift = Math.abs(lookY) > 0.08 ? Math.max(-1, Math.min(1, -lookY)) : 0;
+                            const keyLift = ((inputConfig.keys.KeyQ || inputConfig.keys.ArrowUp || heliUpHeld) ? 1 : 0)
+                                          - ((inputConfig.keys.KeyX || inputConfig.keys.ArrowDown || inputConfig.keys.ShiftLeft || heliDownHeld) ? 1 : 0);
+                            const totalLift = Math.max(-1, Math.min(1, joyLift + keyLift));
+                            const vertSpeed = 58 + Math.min(80, activeVehicle.position.y * 0.14);
+                            activeVehicle.position.y = Math.max(0, Math.min(850, activeVehicle.position.y + totalLift * vertSpeed * dt));
+                            if (activeVehicle.userData.bodyGroup) {
+                                activeVehicle.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(
+                                    activeVehicle.userData.bodyGroup.rotation.x,
+                                    -computedMoveZ * 0.18,
+                                    0.12
+                                );
+                            }
+                        }
+                    } else {
+                        characterRotationY -= (lookX * dt * 3) + (computedMoveX * dt * 2.2);
+                        lookX = 0;
+                        activeVehicle.rotation.y = characterRotationY;
+                        const fwdCar = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        activeVehicle.position.add(fwdCar.multiplyScalar(computedMoveZ * dt * -38));
+                    }
+                    model.position.copy(activeVehicle.position);
+                    model.rotation.y = characterRotationY;
+                } else {
+                    characterRotationY -= lookX * dt * 3;
+                    model.rotation.y = characterRotationY;
+                    lookX = 0;
+                    const fwdWalk = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                    const sideWalk = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                    if (!judgeCutsceneActive) {
+                        const walkSpd = zombiePowerUp.speedCola ? -25 : -15;
+                        model.position.add(fwdWalk.multiplyScalar(computedMoveZ * dt * walkSpd))
+                                     .add(sideWalk.multiplyScalar(computedMoveX * dt * walkSpd));
+                    }
+                    if (isJailed) {
+                        model.position.x = Math.max(-46.5, Math.min(-37.5, model.position.x));
+                        model.position.z = Math.max(-46.5, Math.min(-37.5, model.position.z));
+                    }
+                }
                 const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                
-                model.position.add(fwd.multiplyScalar(computedMoveZ * dt * -15))
-                             .add(side.multiplyScalar(computedMoveX * dt * -15));
-                
-                const targetFOV = isZoomed ? 20 : 65;
-                if (Math.abs(camera.fov - targetFOV) > 0.1) {
+
+                const isHighAltitude = !!(activeVehicle && activeVehicle.userData.isHelicopter && activeVehicle.position.y > 30);
+                const targetFOV = isMapView ? 65 : (isZoomed ? 20 : 65);
+                const targetFar = (isMapView || isHighAltitude) ? 2800 : 800;
+                if (Math.abs(camera.fov - targetFOV) > 0.1 || Math.abs(camera.far - targetFar) > 1) {
                     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFOV, 0.15);
+                    camera.far = targetFar;
                     camera.updateProjectionMatrix();
                 }
+                if (scene.fog) {
+                    scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, (isMapView || isHighAltitude) ? 2000 : 60, 0.12);
+                    scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, (isMapView || isHighAltitude) ? 3800 : 500, 0.12);
+                }
 
-                let cameraOffset;
-                if (cameraModeIndex === 1) { 
-                    cameraOffset = new THREE.Vector3(0, 2.8, 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                    camera.position.lerp(model.position.clone().add(cameraOffset), 0.2);
-                    const lookTarget = model.position.clone().add(fwd.clone().multiplyScalar(20)).add(new THREE.Vector3(0, 2.5, 0));
-                    camera.lookAt(lookTarget);
-                } else if (cameraModeIndex === 2) { 
-                    cameraOffset = new THREE.Vector3(0, 45, -5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                    camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
-                    camera.lookAt(model.position.x, model.position.y, model.position.z);
-                } else { 
-                    cameraOffset = new THREE.Vector3(0, 5, -15).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                    camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
-                    camera.lookAt(model.position.x, model.position.y + 2, model.position.z);
+                if (judgeCutsceneActive && judgeGroup) {
+                    camera.position.lerp(new THREE.Vector3(-42, 4.2, -37.5), 0.12);
+                    camera.lookAt(-42, 2.8, -44);
+                } else if (isMapView) {
+                    camera.position.lerp(new THREE.Vector3(210, 1120, 235), 0.08);
+                    camera.lookAt(210, 0, 235);
+                } else {
+                    let cameraOffset;
+                    if (cameraModeIndex === 1) {
+                        cameraOffset = new THREE.Vector3(0, 2.8, 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.2);
+                        camera.lookAt(model.position.clone().add(fwd.clone().multiplyScalar(20)).add(new THREE.Vector3(0, 2.5, 0)));
+                    } else if (cameraModeIndex === 2) {
+                        cameraOffset = new THREE.Vector3(0, 45, -5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
+                        camera.lookAt(model.position.x, model.position.y, model.position.z);
+                    } else {
+                        const inHeliCam = !!(activeVehicle && activeVehicle.userData.isHelicopter);
+                        cameraOffset = new THREE.Vector3(0, inHeliCam ? 7.5 : 5, inHeliCam ? -21 : -15).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
+                        camera.lookAt(model.position.x, model.position.y + (inHeliCam ? 2.5 : 2), model.position.z);
+                    }
                 }
             }
 
+            updateMapSkyAndWeather(dt);
             updateBullets(dt);
             updateBoss(dt);
             updateHealthPackages();
+            updateAmbientTraffic(dt);
+            updateHelicopter(dt);
+            updatePoliceRP(dt);
+            updateZombiesMode(dt);
+            updateSkyLife(dt);
+            updateGeorgiaEasterEggs(dt);
+            updateGeorgiaTrain(dt);
             updateUI();
             renderMinimap();
             renderer.render(scene, camera);
