@@ -30,6 +30,7 @@
             margin-top: 5px;
             padding: 6px;
             width: 100%;
+            box-sizing: border-box;
             cursor: pointer;
             font-size: 13px;
         }
@@ -88,7 +89,7 @@
             font-weight: bold;
             font-size: 14px;
         }
-        .ctrl-btn:hover {
+        .ctrl-btn:hover, .ctrl-btn.active {
             background: #00ffcc;
             color: #121212;
         }
@@ -161,12 +162,15 @@
         let playDirection = 1;
         let playSpeed = 0.8;
 
-        // Full Root Folder Structure & Networking Graph
+        // Full Root Folder Structure & Networking Graph (v1.5.9)
         const repoData = {
             name: "Root Folder (/)",
             type: "repo",
             children: [
                 { name: "index.html (Hub)", type: "hub" },
+                { name: "css.html", type: "file" },
+                { name: "less.html", type: "file" },
+                { name: "search.html", type: "file" },
                 { name: "map.html", type: "file" },
                 { name: "play.html", type: "file" },
                 { name: "streets.html", type: "file" },
@@ -177,6 +181,28 @@
                 { name: "zombies.html", type: "file" },
                 { name: "eggs.html", type: "file" },
                 { name: "gource.html", type: "file" },
+                {
+                    name: "Core Perimeter",
+                    type: "directory",
+                    children: [
+                        { name: "sw.js", type: "asset" },
+                        { name: "dompurify.js", type: "asset" },
+                        { name: "styles.css", type: "asset" },
+                        { name: "manifest.json", type: "asset" },
+                        { name: ".htaccess", type: "asset" },
+                        { name: "download.zip", type: "asset" }
+                    ]
+                },
+                {
+                    name: "js/",
+                    type: "directory",
+                    children: [
+                        { name: "config_vars.js", type: "asset" },
+                        { name: "storage_core.js", type: "asset" },
+                        { name: "core_functions.js", type: "asset" },
+                        { name: "event_listeners.js", type: "asset" }
+                    ]
+                },
                 {
                     name: "examples/",
                     type: "directory",
@@ -224,6 +250,9 @@
         // Cross-file Networking Links: [sourceName, targetName, linkType]
         const networkEdges = [
             // Navigation links from index.html Hub
+            ["index.html (Hub)", "css.html", "nav"],
+            ["index.html (Hub)", "less.html", "nav"],
+            ["index.html (Hub)", "search.html", "nav"],
             ["index.html (Hub)", "map.html", "nav"],
             ["index.html (Hub)", "play.html", "nav"],
             ["index.html (Hub)", "streets.html", "nav"],
@@ -234,6 +263,16 @@
             ["index.html (Hub)", "zombies.html", "nav"],
             ["index.html (Hub)", "eggs.html", "nav"],
             ["index.html (Hub)", "gource.html", "nav"],
+            ["index.html (Hub)", "download.zip", "nav"],
+            // Core Perimeter & JS Module dependencies
+            ["index.html (Hub)", "sw.js", "dep"],
+            ["index.html (Hub)", "styles.css", "dep"],
+            ["index.html (Hub)", "config_vars.js", "dep"],
+            ["index.html (Hub)", "storage_core.js", "dep"],
+            ["index.html (Hub)", "core_functions.js", "dep"],
+            ["index.html (Hub)", "event_listeners.js", "dep"],
+            ["search.html", "dompurify.js", "dep"],
+            ["css.html", "sw.js", "dep"],
             // Cross-links between modes and map.html
             ["map.html", "play.html", "nav"],
             ["gource.html", "play.html", "nav"],
@@ -258,7 +297,8 @@
             ["gource.html", "api.open-meteo.com", "api"],
             ["play.html", "localStorage (Session/Scores)", "api"],
             ["police.html", "localStorage (Session/Scores)", "api"],
-            ["zombies.html", "localStorage (Session/Scores)", "api"]
+            ["zombies.html", "localStorage (Session/Scores)", "api"],
+            ["storage_core.js", "localStorage (Session/Scores)", "api"]
         ];
 
         const nodeByName = {};
@@ -266,7 +306,7 @@
 
         init();
 
-        function init() {
+        async function init() {
             clock = new THREE.Clock();
             camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1500);
             camera.position.set(0, 40, 120);
@@ -309,6 +349,7 @@
             renderer = new THREE.WebGPURenderer({ antialias: true });
             renderer.setPixelRatio(window.devicePixelRatio);
             renderer.setSize(window.innerWidth, window.innerHeight);
+            await renderer.init();
             renderer.setAnimationLoop(animate);
             document.body.appendChild(renderer.domElement);
 
@@ -321,12 +362,22 @@
             timeInput.value = now.toISOString().slice(0, 16);
             timeInput.addEventListener('change', (e) => { simulationTime = new Date(e.target.value); });
 
-            document.getElementById('play-btn').addEventListener('click', () => { isPlaying = true; playDirection = 1; });
+            document.getElementById('play-btn').addEventListener('click', () => {
+                isPlaying = true;
+                playDirection = 1;
+                playSpeed = 0.8;
+            });
             document.getElementById('pause-btn').addEventListener('click', () => { isPlaying = false; });
-            document.getElementById('rewind-btn').addEventListener('click', () => { isPlaying = true; playDirection = -1; });
+            document.getElementById('rewind-btn').addEventListener('click', () => {
+                isPlaying = true;
+                playDirection = -1;
+                playSpeed = 0.8;
+            });
             document.getElementById('ff-btn').addEventListener('click', () => {
+                isPlaying = true;
+                playDirection = 1;
                 playSpeed = 3.0;
-                setTimeout(() => playSpeed = 0.5, 1000);
+                setTimeout(() => { playSpeed = 0.8; }, 1000);
             });
             document.getElementById('weather-btn').addEventListener('click', syncRealWorldWeather);
 
@@ -339,7 +390,7 @@
                 case 'hub': return 0xffd700;       // index.html Hub
                 case 'directory': return 0x3399ff; // Folder Cluster
                 case 'file': return 0x00ffcc;      // HTML Mode Page
-                case 'asset': return 0xc084fc;     // Three.js / Model Asset
+                case 'asset': return 0xc084fc;     // Core JS / Three.js / Model Asset
                 case 'network': return 0x22c55e;   // External API / Storage
                 default: return 0xffffff;
             }
@@ -406,7 +457,6 @@
 
             return group;
         }
-
 
         function buildNetworkLinks() {
             const linkColors = { nav: 0xffd700, dep: 0xc084fc, api: 0x22c55e };
@@ -480,14 +530,13 @@
         }
 
         const tempVector = new THREE.Vector3();
+        const pPos = new THREE.Vector3();
+        const cPos = new THREE.Vector3();
         function updateLinesAndLabels() {
             visualNodes.forEach(node => {
                 if (node.material.opacity > 0.1) {
-                    // Update line positions dynamically from parent world position to current node position
                     if (node.userData.line && node.userData.parentMesh) {
-                        const pPos = new THREE.Vector3();
                         node.userData.parentMesh.getWorldPosition(pPos);
-                        const cPos = new THREE.Vector3();
                         node.getWorldPosition(cPos);
 
                         const positions = node.userData.line.geometry.attributes.position.array;
@@ -500,9 +549,13 @@
                         node.userData.line.geometry.attributes.position.needsUpdate = true;
                     }
 
-                    // Update label positions
                     node.getWorldPosition(tempVector);
                     tempVector.project(camera);
+
+                    if (tempVector.z > 1) {
+                        node.userData.label.style.opacity = '0';
+                        return;
+                    }
 
                     const x = (tempVector.x *  .5 + .5) * window.innerWidth;
                     const y = (tempVector.y * -.5 + .5) * window.innerHeight;
@@ -533,7 +586,7 @@
                 const threshold = animationProgress * animationQueue.length;
 
                 animationQueue.forEach((node, idx) => {
-                    if (animationProgress * animationQueue.length >= idx) {
+                    if (threshold >= idx) {
                         const localProgress = Math.min(1, Math.max(0, threshold - idx));
                         node.scale.setScalar(localProgress);
                         node.material.opacity = localProgress;

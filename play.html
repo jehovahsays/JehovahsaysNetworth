@@ -128,8 +128,19 @@
         }
 
         #drive-quick-ui,
-        #heli-quick-ui,
         #police-quick-ui {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: calc(100vw - 300px);
+            gap: 8px;
+            z-index: 16;
+        }
+        #heli-quick-ui {
             position: fixed;
             bottom: 68px;
             left: 50%;
@@ -137,9 +148,9 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            max-width: calc(100vw - 320px);
+            max-width: calc(100vw - 300px);
             gap: 8px;
-            z-index: 16;
+            z-index: 17;
         }
 
         .cam-btn {
@@ -262,6 +273,66 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
+
+
+        /* Local Live Front-Facing Camera Box (next to minimap) */
+        #facecam-box {
+            display: none;
+            position: fixed;
+            top: 4px;
+            left: calc(60% + 36px);
+            width: 72px;
+            height: 72px;
+            background: #000;
+            border: 2px solid #38bdf8;
+            border-radius: 8px;
+            overflow: hidden;
+            z-index: 500;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+        }
+        #facecam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            display: block;
+        }
+
+        /* Dynamic Contrast Aiming Crosshair */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 28px;
+            height: 28px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 900;
+            --ch-color: #ffffff;
+            --ch-shadow: rgba(0, 0, 0, 0.85);
+        }
+        #crosshair .ch-line {
+            position: absolute;
+            background: var(--ch-color);
+            box-shadow: 0 0 2px var(--ch-shadow);
+            transition: background-color 0.08s linear;
+        }
+        #crosshair .ch-top { width: 2px; height: 8px; left: 13px; top: 0; }
+        #crosshair .ch-bottom { width: 2px; height: 8px; left: 13px; bottom: 0; }
+        #crosshair .ch-left { width: 8px; height: 2px; left: 0; top: 13px; }
+        #crosshair .ch-right { width: 8px; height: 2px; right: 0; top: 13px; }
+        #crosshair .ch-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            left: 12px;
+            top: 12px;
+            border-radius: 50%;
+            background: var(--ch-color);
+            box-shadow: 0 0 2px var(--ch-shadow);
+            transition: background-color 0.08s linear;
+        }
     </style>
 	
     <title>play</title>	
@@ -323,6 +394,16 @@
   </main>
 
   <canvas id="minimap-ui" width="120" height="120"></canvas>
+  <div id="facecam-box" aria-label="Live Player Camera">
+      <video id="facecam-video" autoplay playsinline muted></video>
+  </div>
+  <div id="crosshair" aria-hidden="true">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+  </div>
 
     <div id="info"></div>
 
@@ -337,11 +418,13 @@
         <div style="color:#38bdf8; font-family:Arial,sans-serif; font-weight:bold; font-size:13px; margin-bottom:8px; letter-spacing:0.05em;">GAME SETTINGS & CONTROLS</div>
         <div id="camera-controls-ui">
             <button id="weather-btn" class="cam-btn" style="background: rgba(23, 162, 184, 0.85);">WEATHER: CLEAR</button>
+            <button id="local-weather-btn" class="cam-btn" style="background: rgba(108, 117, 125, 0.9);">LOCAL WEATHER: OFF</button>
             <button id="cuff-btn" class="cam-btn" style="background: rgba(220, 53, 69, 0.85);">CUFF (R)</button>
             <button id="zombies-btn" class="cam-btn" style="background: rgba(74, 124, 68, 0.9);">ZOMBIES: OFF</button>
             <button id="fps-btn" class="cam-btn" style="background: rgba(16, 185, 129, 0.85);">FPS: OFF</button>
             <button id="gfx-btn" class="cam-btn" style="background: rgba(139, 92, 246, 0.88);">GFX: HIGH</button>
             <button id="sfx-btn" class="cam-btn" style="background: rgba(108, 117, 125, 0.85);">SFX: ON</button>
+            <button id="facecam-btn" class="cam-btn" style="background: rgba(108, 117, 125, 0.9);">FACECAM: OFF</button>
             <a href="./map.html" target="_blank" rel="noopener" style="text-decoration:none;"><button class="cam-btn" style="background: rgba(71, 85, 105, 0.9);">EXIT TO MAP</button></a>
         </div>
         <div id="controller-selector" style="margin-top: 10px; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 6px; color: white; font-family: Arial; font-size: 12px;">
@@ -458,10 +541,38 @@
             });
         }
 
+        function isTouchPreferred() {
+            if (inputConfig.mode === 'touch') return true;
+            if (inputConfig.mode === 'keyboard' || inputConfig.mode === 'gamepad') return false;
+            return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        }
+
+        function applyInputModeUI() {
+            const showTouch = isTouchPreferred();
+            ['joystick-left', 'joystick-right', 'fire-button'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = showTouch ? 'flex' : 'none';
+            });
+            const upBtn = document.getElementById('heli-up-btn');
+            const downBtn = document.getElementById('heli-down-btn');
+            const cuffBtn = document.getElementById('cuff-btn');
+            const pCuffBtn = document.getElementById('police-cuff-btn');
+            const pExitBtn = document.getElementById('police-exit-btn');
+            const boxBtn = document.getElementById('box-btn');
+            if (upBtn) upBtn.textContent = showTouch ? 'UP' : 'UP (Q)';
+            if (downBtn) downBtn.textContent = showTouch ? 'DOWN' : 'DOWN (X)';
+            if (cuffBtn) cuffBtn.textContent = showTouch ? 'CUFF' : 'CUFF (R)';
+            if (pCuffBtn) pCuffBtn.textContent = showTouch ? 'CUFF SUSPECT' : 'CUFF SUSPECT (R)';
+            if (pExitBtn) pExitBtn.textContent = showTouch ? 'EXIT' : 'EXIT CAR (F)';
+            if (boxBtn) boxBtn.textContent = showTouch ? 'OPEN BOX' : 'BOX (B)';
+        }
+
         // Listen for mode changes from user UI
         document.getElementById('inputModeSelect')?.addEventListener('change', (e) => {
             inputConfig.mode = e.target.value;
+            applyInputModeUI();
         });
+        applyInputModeUI();
 
         function toggleZoom() {
             isZoomed = !isZoomed;
@@ -514,10 +625,11 @@
         document.addEventListener('mousemove', (e) => {
             if ((inputConfig.mode === 'keyboard' || inputConfig.mode === 'auto') && document.pointerLockElement === renderer.domElement) {
                 lookX = e.movementX * 0.01;
+                aimPitch = THREE.MathUtils.clamp(aimPitch - e.movementY * 0.0035, -0.55, 0.55);
             }
         });
 
-        // B. Bluetooth Gamepad Controller Poll Engine
+        // B. Bluetooth Gamepad Controller Poll Engine (Standard Mapping: R2/RT = Shoot, L2/LT = Aim/Zoom)
         function pollBluetoothControllers() {
             if (inputConfig.mode === 'touch') return;
             
@@ -527,30 +639,25 @@
                 if (!gp) continue;
 
                 const deadzone = 0.15;
-                let axisX = gp.axes[0];
-                let axisZ = gp.axes[1];
-                if (Math.abs(axisX) > deadzone) moveX = axisX;
-                if (Math.abs(axisZ) > deadzone) moveZ = axisZ;
+                const axisX = gp.axes[0] || 0;
+                const axisZ = gp.axes[1] || 0;
+                moveX = Math.abs(axisX) > deadzone ? axisX : 0;
+                moveZ = Math.abs(axisZ) > deadzone ? axisZ : 0;
 
-                let rightAxisX = gp.axes[2];
-                if (Math.abs(rightAxisX) > deadzone) {
-                    lookX = rightAxisX * 0.5;
-                }
-                let rightAxisY = gp.axes[3];
-                if (Math.abs(rightAxisY) > deadzone) {
-                    lookY = rightAxisY;
-                }
+                const rightAxisX = gp.axes[2] || 0;
+                const rightAxisY = gp.axes[3] || 0;
+                lookX = Math.abs(rightAxisX) > deadzone ? rightAxisX * 0.5 : 0;
+                lookY = Math.abs(rightAxisY) > deadzone ? rightAxisY : 0;
 
-                if (gp.buttons[0] && gp.buttons[0].pressed) {
-                    if (!window.gpFirePressed) {
-                        handlePlayerShoot();
-                        window.gpFirePressed = true;
-                    }
-                } else {
-                    window.gpFirePressed = false;
+                // Right Trigger (R2 / RT = buttons[7]) shoots bullets
+                const r2 = gp.buttons[7];
+                if (r2 && (r2.pressed || r2.value > 0.25)) {
+                    handlePlayerShoot();
                 }
 
-                if (gp.buttons[6] && gp.buttons[6].pressed) {
+                // Left Trigger (L2 / LT = buttons[6]) aims down sights / zoom
+                const l2 = gp.buttons[6];
+                if (l2 && (l2.pressed || l2.value > 0.25)) {
                     if (!window.gpL2Pressed) {
                         toggleZoom();
                         window.gpL2Pressed = true;
@@ -559,6 +666,7 @@
                     window.gpL2Pressed = false;
                 }
 
+                // Triangle / Y (buttons[3]) cycles camera mode
                 if (gp.buttons[3] && gp.buttons[3].pressed) {
                     if (!window.gpTrianglePressed) {
                         cycleCameraMode();
@@ -568,12 +676,40 @@
                     window.gpTrianglePressed = false;
                 }
 
+                // Square / X (buttons[2]) enters or exits vehicles
+                if (gp.buttons[2] && gp.buttons[2].pressed) {
+                    if (!window.gpDrivePressed) {
+                        toggleDriveVehicle();
+                        window.gpDrivePressed = true;
+                    }
+                } else {
+                    window.gpDrivePressed = false;
+                }
+
+                // Circle / B (buttons[1]) cuffs suspect
+                if (gp.buttons[1] && gp.buttons[1].pressed) {
+                    if (!window.gpCuffPressed) {
+                        handlePoliceCuffAction();
+                        window.gpCuffPressed = true;
+                    }
+                } else {
+                    window.gpCuffPressed = false;
+                }
+
+                // R1 / RB (buttons[5]) ascends, L1 / LB (buttons[4]) descends in Helicopter/Submarine
+                inputConfig.keys.ArrowUp = !!(gp.buttons[5] && gp.buttons[5].pressed);
+                inputConfig.keys.ArrowDown = !!(gp.buttons[4] && gp.buttons[4].pressed);
+
                 break;
             }
         }
 
         let container, clock, stats = null, statsEnabled = false, gui, mixer, actions, activeAction, previousAction, camera, scene, renderer, model;
-        let moveX = 0, moveZ = 0, lookX = 0, lookY = 0, characterRotationY = 0; 
+        let moveX = 0, moveZ = 0, lookX = 0, lookY = 0, rightJoyActive = false, characterRotationY = 0, aimPitch = 0;
+        const aimRaycaster = new THREE.Raycaster();
+        const crosshairPixelBuf = new Uint8Array(4);
+        let lastCrosshairLight = null;
+        let crosshairCheckCounter = 0;
         let orbitControls, orbitMode = false;
         let playerScore = 0, playerHealth = 10, playerSize = 1.0;
         let bullets = [], gameActive = true;
@@ -600,7 +736,7 @@
                 }
                 activeVehicle = null;
             }
-            onPoliceDuty = false;
+            onPoliceDuty = true;
             policeSirenActive = false;
             setPoliceHUD(false);
             const driveUi = document.getElementById('drive-quick-ui');
@@ -699,32 +835,118 @@
             healthPackages.push(sprite);
         }
 
+        function buildWildlifeCreature(spec) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshPhongMaterial({ color: spec.color });
+            const accent = new THREE.MeshPhongMaterial({ color: spec.accent || 0x111111 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2200 });
+
+            if (spec.kind === 'shark' || spec.kind === 'orca') {
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.7, 7.5, 12), mat);
+                body.rotation.x = Math.PI / 2;
+                body.position.y = 0.6;
+                const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.0, 4), mat);
+                dorsal.position.set(0, 1.9, -0.3);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 1.4), accent);
+                tail.position.set(0, 0.7, -4.1);
+                g.add(body, dorsal, tail);
+                if (spec.kind === 'orca') {
+                    const belly = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 4.6), accent);
+                    belly.position.set(0, 0.15, 0.4);
+                    g.add(belly);
+                }
+            } else if (spec.kind === 'alligator') {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 4.6), mat);
+                body.position.y = 0.65;
+                const snout = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 2.1), mat);
+                snout.position.set(0, 0.6, 3.1);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 2.8), accent);
+                tail.position.set(0, 0.55, -3.4);
+                g.add(body, snout, tail);
+            } else if (spec.kind === 'snake') {
+                for (let s = 0; s < 6; s++) {
+                    const seg = new THREE.Mesh(new THREE.SphereGeometry(0.55 - s * 0.05, 10, 10), s % 2 === 0 ? mat : accent);
+                    seg.position.set(Math.sin(s * 0.9) * 0.55, 0.55, 1.8 - s * 0.95);
+                    g.add(seg);
+                }
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 1.1), mat);
+                head.position.set(0, 1.25, 2.5);
+                g.add(head);
+            } else {
+                // Quadruped / Ape (Bear, Tiger, Lion, Mountain Lion, Ape, Dog)
+                const isApe = spec.kind === 'ape';
+                const bodyH = isApe ? 2.4 : 1.5;
+                const bodyL = isApe ? 1.8 : 3.2;
+                const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, bodyH, bodyL), mat);
+                body.position.set(0, isApe ? 1.9 : 1.5, 0);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.25), mat);
+                head.position.set(0, isApe ? 3.5 : 2.1, isApe ? 0.35 : 1.9);
+                g.add(body, head);
+                if (spec.kind === 'lion') {
+                    const mane = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.85), accent);
+                    mane.position.set(0, 2.15, 1.55);
+                    g.add(mane);
+                } else if (spec.kind === 'tiger') {
+                    [-0.8, 0, 0.8].forEach(sz => {
+                        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.52, 0.25), accent);
+                        stripe.position.set(0, 1.5, sz);
+                        g.add(stripe);
+                    });
+                }
+                const legGeo = new THREE.BoxGeometry(0.42, 1.2, 0.42);
+                [[-0.6, 0.6, 1.0], [0.6, 0.6, 1.0], [-0.6, 0.6, -1.0], [0.6, 0.6, -1.0]].forEach(([lx, ly, lz]) => {
+                    const leg = new THREE.Mesh(legGeo, mat);
+                    leg.position.set(lx, ly, lz);
+                    g.add(leg);
+                });
+                const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.14), eyeMat);
+                e1.position.set(-0.26, isApe ? 3.65 : 2.25, isApe ? 0.98 : 2.54);
+                const e2 = e1.clone();
+                e2.position.x = 0.26;
+                g.add(e1, e2);
+            }
+            return g;
+        }
+
         function spawnBossRound() {
             bosses = [];
-            showNotification(`Round ${currentRound}: Spawned ${currentRound} Bosses!`);
-            
-            for (let i = 0; i < currentRound; i++) {
-                const geometry = new THREE.BoxGeometry(5, 5, 5);
-                const material = new THREE.MeshPhongMaterial({ color: 0xff0000 });
-                const mesh = new THREE.Mesh(geometry, material);
-                
-                const offsetX = (i - (currentRound - 1) / 2) * 20;
-                const baseZ = model ? model.position.z - 40 : -20;
-                const baseX = model ? model.position.x + offsetX : offsetX;
-                
-                mesh.position.set(baseX, 5, baseZ);
-                
-                const label = createUsername('::1', '#ff0000');
-                label.position.y = 4;
+            const wildlifeCatalog = [
+                { name: 'Great White Shark', kind: 'shark', color: 0x64748b, accent: 0x334155, x: 395, y: 0.1, z: 38, radius: 58, water: true },
+                { name: 'Killer Whale (Orca)', kind: 'orca', color: 0x0f172a, accent: 0xf8fafc, x: 418, y: 0.1, z: -42, radius: 62, water: true },
+                { name: 'Georgia Alligator', kind: 'alligator', color: 0x2f5d34, accent: 0x1b3a1e, x: 295, y: 0, z: 34, radius: 48, water: false },
+                { name: 'Black Bear', kind: 'bear', color: 0x2b1d14, accent: 0x111111, x: -135, y: 0, z: -110, radius: 48, water: false },
+                { name: 'Bengal Tiger', kind: 'tiger', color: 0xe67e22, accent: 0x111111, x: 140, y: 0, z: -115, radius: 48, water: false },
+                { name: 'African Lion', kind: 'lion', color: 0xd4a345, accent: 0x5c3a21, x: -145, y: 0, z: 120, radius: 48, water: false },
+                { name: 'Mountain Lion', kind: 'cougar', color: 0xb88b58, accent: 0x6b4c2f, x: 92, y: 0, z: -62, radius: 46, water: false },
+                { name: 'Timber Rattlesnake', kind: 'snake', color: 0x4d7c0f, accent: 0xa16207, x: 115, y: 0, z: 95, radius: 42, water: false },
+                { name: 'Silverback Ape', kind: 'ape', color: 0x1f2937, accent: 0x9ca3af, x: -160, y: 0, z: -35, radius: 48, water: false },
+                { name: 'Wild Feral Dog', kind: 'dog', color: 0x8b5a2b, accent: 0x3e2723, x: 75, y: 0, z: 70, radius: 42, water: false }
+            ];
+            showNotification(`Round ${currentRound}: Wildlife Territories Active!`);
+
+            const total = Math.max(wildlifeCatalog.length, currentRound * 2);
+            for (let i = 0; i < total; i++) {
+                const spec = wildlifeCatalog[i % wildlifeCatalog.length];
+                const mesh = buildWildlifeCreature(spec);
+                const jitter = i >= wildlifeCatalog.length ? (i * 11) % 25 : 0;
+                const homePos = new THREE.Vector3(spec.x + jitter, spec.y, spec.z - jitter);
+                mesh.position.copy(homePos);
+
+                const label = createUsername(spec.name, '#ff5555');
+                label.position.y = 4.6;
                 mesh.add(label);
-                
                 scene.add(mesh);
-                
+
                 bosses.push({
-                    mesh: mesh,
-                    health: 5,
+                    mesh,
+                    name: spec.name,
+                    homePos,
+                    territoryRadius: spec.radius,
+                    isWater: spec.water,
+                    health: 4 + currentRound,
                     attackTimer: Math.random() * 2,
-                    seedOffset: i * 500
+                    seedOffset: i * 1.3,
+                    patrolAngle: Math.random() * Math.PI * 2
                 });
             }
         }
@@ -828,16 +1050,32 @@
 
         function updateBoss(deltaTime) {
             if (!gameActive || !model) return;
+            const playerPos = activeVehicle ? activeVehicle.position : model.position;
             for (let i = 0; i < bosses.length; i++) {
                 const boss = bosses[i];
-                const timeFactor = Date.now() * 0.001 + boss.seedOffset;
-                boss.mesh.position.y = 5 + Math.sin(timeFactor) * 1.5;
-                boss.mesh.lookAt(model.position);
-                
-                boss.attackTimer += deltaTime;
-                if (boss.attackTimer > 2.5) { 
-                    if (!tourModeActive && !isJailed) createBossBullet(boss.mesh);
-                    boss.attackTimer = 0;
+                const distFromHome = playerPos.distanceTo(boss.homePos);
+                const inTerritory = distFromHome <= boss.territoryRadius;
+                if (inTerritory && !tourModeActive && !isJailed) {
+                    const dir = new THREE.Vector3().subVectors(playerPos, boss.mesh.position).setY(0);
+                    const d = dir.length();
+                    if (d > 4.5) {
+                        dir.normalize();
+                        boss.mesh.position.addScaledVector(dir, (boss.isWater ? 11 : 8.5) * deltaTime);
+                    }
+                    boss.mesh.lookAt(playerPos.x, boss.mesh.position.y, playerPos.z);
+                    boss.attackTimer += deltaTime;
+                    if (boss.attackTimer > 2.2) {
+                        createBossBullet(boss.mesh);
+                        boss.attackTimer = 0;
+                    }
+                } else {
+                    boss.patrolAngle += deltaTime * 0.6;
+                    const px = boss.homePos.x + Math.cos(boss.patrolAngle) * 12;
+                    const pz = boss.homePos.z + Math.sin(boss.patrolAngle) * 12;
+                    boss.mesh.lookAt(px, boss.homePos.y, pz);
+                    boss.mesh.position.x = THREE.MathUtils.lerp(boss.mesh.position.x, px, deltaTime * 1.2);
+                    boss.mesh.position.z = THREE.MathUtils.lerp(boss.mesh.position.z, pz, deltaTime * 1.2);
+                    boss.mesh.position.y = boss.homePos.y + (boss.isWater ? Math.sin(Date.now() * 0.003 + boss.seedOffset) * 0.25 : 0);
                 }
             }
         }
@@ -971,7 +1209,7 @@
                     if (activeVehicle.userData.isPolice || activeVehicle.userData.isHelicopter) {
                         driveUi.style.display = 'none';
                     } else {
-                        driveBtn.textContent = 'EXIT CAR (F)';
+                        driveBtn.textContent = isTouchPreferred() ? 'EXIT' : 'EXIT CAR (F)';
                         driveUi.style.display = 'flex';
                     }
                 } else {
@@ -983,7 +1221,7 @@
                         }
                     }
                     if (nearAny) {
-                        driveBtn.textContent = 'DRIVE (F)';
+                        driveBtn.textContent = isTouchPreferred() ? 'DRIVE' : 'DRIVE (F)';
                         driveUi.style.display = 'flex';
                     } else {
                         driveUi.style.display = 'none';
@@ -1013,8 +1251,35 @@
             if (gameActive && model && !isJailed) {
                 if (playerShootCooldown > 0 && !zombiePowerUp.rapidFire) return;
                 playerShootCooldown = zombiePowerUp.rapidFire ? 0.07 : 0.16;
-                const direction = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                createBullet(model.position.clone(), direction);
+                const shooterPos = activeVehicle ? activeVehicle.position.clone() : model.position.clone();
+                const fwdShoot = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                const muzzlePos = activeVehicle
+                    ? shooterPos.clone().addScaledVector(fwdShoot, 3.6).add(new THREE.Vector3(0, 2.2, 0))
+                    : shooterPos.clone().add(new THREE.Vector3(0, 2, 0));
+                let direction;
+                if (camera && cameraModeIndex !== 2 && !isMapView) {
+                    aimRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                    const targets = [];
+                    bosses.forEach(b => { if (b.mesh) targets.push(b.mesh); });
+                    zombies.forEach(z => { if (z.mesh) targets.push(z.mesh); });
+                    patrolCruisers.forEach(p => { if (p.mesh) targets.push(p.mesh); });
+                    if (activeSuspect && activeSuspect.mesh) targets.push(activeSuspect.mesh);
+                    const hits = aimRaycaster.intersectObjects(targets, true);
+                    let aimPoint = null;
+                    for (let i = 0; i < hits.length; i++) {
+                        if (hits[i].distance > 1.5) {
+                            aimPoint = hits[i].point;
+                            break;
+                        }
+                    }
+                    if (!aimPoint) {
+                        aimPoint = aimRaycaster.ray.origin.clone().addScaledVector(aimRaycaster.ray.direction, 90);
+                    }
+                    direction = aimPoint.sub(muzzlePos).normalize();
+                } else {
+                    direction = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                }
+                createBullet(muzzlePos.clone().add(new THREE.Vector3(0, -2, 0)), direction);
                 playZombieSfx('shoot');
                 if (!onPoliceDuty) {
                     const pPos = activeVehicle ? activeVehicle.position : model.position;
@@ -1096,6 +1361,7 @@
             const terrainMaterial = new THREE.MeshPhongMaterial({
                 vertexColors: true,
                 flatShading: true,
+                side: THREE.DoubleSide,
                 depthWrite: false
             });
 
@@ -1114,11 +1380,17 @@
         let proceduralCityMesh = null;
         let visibleSun = null, visibleMoon = null, sunLightRef = null, skyStars = null;
         let weatherParticles = null;
-        let weatherMode = 'clear'; // 'clear' | 'rain' | 'snow'
+        let weatherMode = 'clear'; // 'clear' | 'sunny' | 'rain' | 'snow' | 'fog' | 'flood' | 'earthquake' | 'tornado' | 'hurricane'
+        let localWeatherEnabled = false;
+        let localWeatherInterval = null;
+        let floodWaterMesh = null;
+        let tornadoGroup = null;
+        let quakeIntensity = 0;
         let fireworks = [];
         const daySkyColor = new THREE.Color(0xb0e0e6);
         const nightSkyColor = new THREE.Color(0x050814);
         const stormSkyColor = new THREE.Color(0x4a5568);
+        const fogSkyColor = new THREE.Color(0xcbd5e1);
         let currentNightFactor = 0;
 
         class Firework {
@@ -1221,17 +1493,75 @@
             scene.add(skyStars);
         }
 
-        function triggerPrecipitationEngine(type) {
-            weatherMode = type;
+        function clearSpecialWeatherFX() {
             if (weatherParticles) {
                 scene.remove(weatherParticles);
                 weatherParticles = null;
             }
+            if (floodWaterMesh) {
+                scene.remove(floodWaterMesh);
+                floodWaterMesh = null;
+            }
+            if (tornadoGroup) {
+                scene.remove(tornadoGroup);
+                tornadoGroup = null;
+            }
+            quakeIntensity = 0;
+        }
+
+        function triggerPrecipitationEngine(type) {
+            weatherMode = type;
+            clearSpecialWeatherFX();
             const btn = document.getElementById('weather-btn');
             if (btn) btn.textContent = `WEATHER: ${type.toUpperCase()}`;
-            if (type === 'clear') return;
 
-            const count = type === 'rain' ? 2500 : 1200;
+            if (type === 'clear' || type === 'sunny' || type === 'fog') {
+                return;
+            }
+
+            if (type === 'flood') {
+                const waterGeo = new THREE.PlaneGeometry(1400, 1400);
+                const waterMat = new THREE.MeshPhongMaterial({
+                    color: 0x1d4e89,
+                    transparent: true,
+                    opacity: 0.62,
+                    shininess: 90,
+                    side: THREE.DoubleSide
+                });
+                floodWaterMesh = new THREE.Mesh(waterGeo, waterMat);
+                floodWaterMesh.rotation.x = -Math.PI / 2;
+                floodWaterMesh.position.y = 1.45;
+                scene.add(floodWaterMesh);
+            }
+
+            if (type === 'earthquake') {
+                quakeIntensity = 0.35;
+            }
+
+            if (type === 'tornado' || type === 'hurricane') {
+                tornadoGroup = new THREE.Group();
+                const ringCount = type === 'hurricane' ? 14 : 10;
+                for (let r = 0; r < ringCount; r++) {
+                    const radius = type === 'hurricane' ? (16 + r * 5.5) : (2.2 + r * 2.1);
+                    const ringGeo = new THREE.TorusGeometry(radius, type === 'hurricane' ? 2.4 : 1.1, 8, 24);
+                    const ringMat = new THREE.MeshPhongMaterial({
+                        color: 0x64748b,
+                        transparent: true,
+                        opacity: 0.55
+                    });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.y = type === 'hurricane' ? (38 + r * 2.5) : (2 + r * 4.5);
+                    tornadoGroup.add(ring);
+                }
+                tornadoGroup.position.set(type === 'hurricane' ? 0 : 45, 0, type === 'hurricane' ? 0 : -45);
+                scene.add(tornadoGroup);
+                if (type === 'hurricane') quakeIntensity = 0.14;
+            }
+
+            const isRainLike = (type === 'rain' || type === 'flood' || type === 'tornado' || type === 'hurricane');
+            const isSnow = (type === 'snow');
+            const count = (type === 'hurricane' || type === 'flood') ? 3200 : isRainLike ? 2500 : isSnow ? 1200 : 700;
             const geometry = new THREE.BufferGeometry();
             const positions = new Float32Array(count * 3);
             const velocities = [];
@@ -1240,16 +1570,20 @@
                 positions[i] = Math.random() * 800 - 400;
                 positions[i + 1] = Math.random() * 280 + 10;
                 positions[i + 2] = Math.random() * 800 - 400;
-                if (type === 'rain') {
+                if (type === 'hurricane' || type === 'tornado') {
+                    velocities.push((Math.random() - 0.15) * 2.4, -(Math.random() * 5 + 4.5), (Math.random() - 0.5) * 2.0);
+                } else if (isRainLike) {
                     velocities.push(0, -(Math.random() * 4 + 4), 0);
-                } else {
+                } else if (isSnow) {
                     velocities.push((Math.random() - 0.5) * 0.3, -(Math.random() * 0.4 + 0.3), (Math.random() - 0.5) * 0.3);
+                } else {
+                    velocities.push((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.8);
                 }
             }
             geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
             const mat = new THREE.PointsMaterial({
-                color: type === 'rain' ? 0x00dfff : 0xffffff,
-                size: type === 'rain' ? 0.7 : 1.6,
+                color: isRainLike ? 0x00dfff : isSnow ? 0xffffff : 0xd4a373,
+                size: isRainLike ? 0.75 : isSnow ? 1.6 : 1.1,
                 transparent: true,
                 opacity: 0.65,
                 depthWrite: false,
@@ -1260,29 +1594,108 @@
             scene.add(weatherParticles);
         }
 
+        async function syncConsentedLocalWeather() {
+            if (!localWeatherEnabled) return;
+            if (!navigator.geolocation) {
+                showNotification('Geolocation is not supported in this browser.');
+                setLocalWeatherState(false);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                if (!localWeatherEnabled) return;
+                const { latitude, longitude } = pos.coords;
+                let detectedMode = 'sunny';
+                let forecastSummary = 'Clear / Sunny';
+                try {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,cloud_cover,wind_speed_10m,precipitation&daily=weather_code,precipitation_sum,wind_speed_10m_max&timezone=auto`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    const cur = data.current || {};
+                    const wc = cur.weather_code ?? 0;
+                    const wind = cur.wind_speed_10m ?? 0;
+                    const precip = cur.precipitation ?? 0;
+
+                    if (wind >= 95 && (wc >= 80 || precip >= 5)) {
+                        detectedMode = 'hurricane';
+                        forecastSummary = `Hurricane Conditions (${Math.round(wind)} km/h wind)`;
+                    } else if (wc === 95 || wc === 96 || wc === 99) {
+                        detectedMode = 'tornado';
+                        forecastSummary = 'Severe Storm / Tornado Watch';
+                    } else if (precip >= 15) {
+                        detectedMode = 'flood';
+                        forecastSummary = `Heavy Rain / Flood (${precip} mm)`;
+                    } else if ((wc >= 71 && wc <= 77) || wc === 85 || wc === 86) {
+                        detectedMode = 'snow';
+                        forecastSummary = 'Local Snowfall';
+                    } else if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82)) {
+                        detectedMode = 'rain';
+                        forecastSummary = 'Local Rain';
+                    } else if (wc === 45 || wc === 48) {
+                        detectedMode = 'fog';
+                        forecastSummary = 'Dense Local Fog';
+                    } else {
+                        detectedMode = 'sunny';
+                        forecastSummary = 'Local Sunny / Clear';
+                    }
+                } catch (e) {
+                    showNotification('Could not reach weather forecast service.');
+                    return;
+                }
+
+                // Optional nearby earthquake check (USGS)
+                try {
+                    const qUrl = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=${latitude}&longitude=${longitude}&maxradiuskm=250&minmagnitude=2.5&limit=1`;
+                    const qRes = await fetch(qUrl);
+                    const qData = await qRes.json();
+                    if (qData.features && qData.features.length > 0 && detectedMode === 'sunny') {
+                        const mag = qData.features[0].properties?.mag;
+                        detectedMode = 'earthquake';
+                        forecastSummary = `Nearby Seismic Activity (M${mag})`;
+                    }
+                } catch (e) {}
+
+                triggerPrecipitationEngine(detectedMode);
+                showNotification(`Local Weather Synced: ${forecastSummary}`);
+            }, () => {
+                showNotification('Location consent declined — Local Weather OFF.');
+                setLocalWeatherState(false);
+            });
+        }
+
+        function setLocalWeatherState(enabled) {
+            localWeatherEnabled = enabled;
+            const btn = document.getElementById('local-weather-btn');
+            if (btn) {
+                btn.textContent = `LOCAL WEATHER: ${enabled ? 'ON' : 'OFF'}`;
+                btn.style.background = enabled ? 'rgba(16, 185, 129, 0.92)' : 'rgba(108, 117, 125, 0.9)';
+            }
+            if (localWeatherInterval) {
+                clearInterval(localWeatherInterval);
+                localWeatherInterval = null;
+            }
+            if (enabled) {
+                syncConsentedLocalWeather();
+                localWeatherInterval = setInterval(syncConsentedLocalWeather, 300000);
+            } else {
+                triggerPrecipitationEngine('clear');
+            }
+        }
+
         function handleWeatherButton() {
-            // Cycle local weather immediately AND attempt live Open-Meteo sync if geolocation is available
-            const order = ['clear', 'rain', 'snow'];
+            const order = ['clear', 'sunny', 'rain', 'snow', 'fog', 'flood', 'earthquake', 'tornado', 'hurricane'];
             const nextType = order[(order.indexOf(weatherMode) + 1) % order.length];
             triggerPrecipitationEngine(nextType);
-
-            if (navigator.geolocation && nextType === 'rain') {
-                navigator.geolocation.getCurrentPosition(async (pos) => {
-                    try {
-                        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&current=weather_code`;
-                        const res = await fetch(url);
-                        const data = await res.json();
-                        const wc = data.current.weather_code;
-                        if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82)) triggerPrecipitationEngine('rain');
-                        else if (wc >= 71 && wc <= 77) triggerPrecipitationEngine('snow');
-                    } catch (e) {}
-                }, () => {});
-            }
+            showNotification(`Weather Mode: ${nextType.toUpperCase()}`);
         }
 
         document.getElementById('weather-btn')?.addEventListener('click', (e) => {
             e.preventDefault();
             handleWeatherButton();
+        });
+
+        document.getElementById('local-weather-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            setLocalWeatherState(!localWeatherEnabled);
         });
 
         function updateMapSkyAndWeather(dt) {
@@ -1309,13 +1722,39 @@
                 visibleMoon.position.set(Math.cos(theta + Math.PI) * radius, Math.sin(theta + Math.PI) * radius, -150);
             }
 
-            // Blend Sky & Fog color smoothly for Day / Night / Storm
+            // Blend Sky & Fog color smoothly for Day / Night / Fog / Storm
             const skyCol = daySkyColor.clone().lerp(nightSkyColor, currentNightFactor);
-            if (weatherParticles) skyCol.lerp(stormSkyColor, 0.45);
+            if (weatherMode === 'fog') {
+                skyCol.lerp(fogSkyColor, 0.72);
+            } else if (weatherMode === 'rain' || weatherMode === 'flood' || weatherMode === 'tornado' || weatherMode === 'hurricane') {
+                skyCol.lerp(stormSkyColor, 0.55);
+            }
             scene.background.copy(skyCol);
             if (scene.fog) scene.fog.color.copy(skyCol);
             if (proceduralCityMesh) {
                 proceduralCityMesh.material.emissiveIntensity = 0.15 + currentNightFactor * 0.85;
+            }
+
+            // Flood wave animation
+            if (floodWaterMesh) {
+                floodWaterMesh.position.y = 1.45 + Math.sin(Date.now() * 0.0025) * 0.18;
+            }
+
+            // Tornado / Hurricane vortex animation
+            if (tornadoGroup) {
+                tornadoGroup.rotation.y += dt * (weatherMode === 'hurricane' ? 2.5 : 5.5);
+                if (weatherMode === 'tornado') {
+                    const tNow = Date.now() * 0.0004;
+                    tornadoGroup.position.x = Math.cos(tNow) * 75;
+                    tornadoGroup.position.z = Math.sin(tNow * 1.3) * 75;
+                }
+            }
+
+            // Earthquake / Hurricane camera tremor
+            if (quakeIntensity > 0 && camera && !isMapView) {
+                const tQ = Date.now() * 0.045;
+                camera.position.x += Math.sin(tQ) * quakeIntensity;
+                camera.position.y += Math.cos(tQ * 1.3) * quakeIntensity * 0.6;
             }
 
             // Fireworks
@@ -1339,7 +1778,7 @@
                     pos[i] += v[i];
                     pos[i + 1] += v[i + 1];
                     pos[i + 2] += v[i + 2];
-                    if (pos[i + 1] < 0) {
+                    if (pos[i + 1] < 0 || pos[i + 1] > 290) {
                         pos[i] = Math.random() * 800 - 400;
                         pos[i + 1] = 280;
                         pos[i + 2] = Math.random() * 800 - 400;
@@ -1423,25 +1862,62 @@
             buildBoldRoads(interstates, 0xffffff, 0.98, 0.18, 3.2, 'interstate');
         }
 
-        // --- C. AMBIENT TRAFFIC & DRIVABLE CARS ---
+        // --- C. AMBIENT TRAFFIC & DRIVABLE POLICE VEHICLES ---
         let trafficVehicles = [];
         let drivableCars = [];
         let activeVehicle = null;
 
-        function buildTrafficVehicle(bodyColor, isTruck = false, isPolice = false) {
+        function createPoliceSideDecal(text = 'POLICE', width = 2.1, height = 0.44, bgColor = '#0f172a', textColor = '#ffffff') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(0, 0, canvas.width, 6);
+            ctx.fillRect(0, canvas.height - 6, canvas.width, 6);
+            ctx.font = 'bold 40px Arial';
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 33);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 });
+            return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+        }
+
+        function attachPoliceSideWords(group, halfWidth, yPos, zPos = 0, width = 2.1, height = 0.44, bgColor = '#0f172a', textColor = '#ffffff') {
+            const leftDecal = createPoliceSideDecal('POLICE', width, height, bgColor, textColor);
+            leftDecal.position.set(-halfWidth - 0.02, yPos, zPos);
+            leftDecal.rotation.y = -Math.PI / 2;
+            const rightDecal = createPoliceSideDecal('POLICE', width, height, bgColor, textColor);
+            rightDecal.position.set(halfWidth + 0.02, yPos, zPos);
+            rightDecal.rotation.y = Math.PI / 2;
+            group.add(leftDecal, rightDecal);
+        }
+
+        function buildTrafficVehicle(bodyColor, isTruck = false, isPolice = true) {
             const group = new THREE.Group();
+            const policeBodyColor = isPolice ? (bodyColor || 0x111a2b) : bodyColor;
             if (isTruck) {
-                const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 1.8), new THREE.MeshPhongMaterial({ color: bodyColor }));
+                const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.5, 1.8), new THREE.MeshPhongMaterial({ color: policeBodyColor }));
                 cab.position.set(0, 1.05, 1.6);
-                const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 4.2), new THREE.MeshPhongMaterial({ color: 0xecf0f1 }));
+                const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 4.2), new THREE.MeshPhongMaterial({ color: isPolice ? 0x0f172a : 0xecf0f1 }));
                 cargo.position.set(0, 1.35, -1.4);
                 group.add(cab, cargo);
+                if (isPolice) {
+                    attachPoliceSideWords(group, 1.1, 1.4, -1.4, 3.0, 0.65, '#0f172a', '#ffffff');
+                }
             } else {
-                const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 4.2), new THREE.MeshPhongMaterial({ color: bodyColor }));
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.85, 4.2), new THREE.MeshPhongMaterial({ color: policeBodyColor }));
                 chassis.position.y = 0.65;
                 const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2.1), new THREE.MeshPhongMaterial({ color: isPolice ? 0xffffff : 0x222a33 }));
                 cabin.position.set(0, 1.35, -0.15);
                 group.add(chassis, cabin);
+                if (isPolice) {
+                    attachPoliceSideWords(group, 1.0, 0.68, 0.0, 2.3, 0.44, '#0f172a', '#ffffff');
+                }
             }
             const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10);
             wheelGeo.rotateZ(Math.PI / 2);
@@ -1462,10 +1938,12 @@
                 group.add(hl, tl);
             });
             if (isPolice) {
+                const barY = isTruck ? 2.45 : 1.82;
+                const barZ = isTruck ? 1.6 : -0.15;
                 const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
-                redBar.position.set(-0.38, 1.82, -0.15);
+                redBar.position.set(-0.38, barY, barZ);
                 const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
-                blueBar.position.set(0.38, 1.82, -0.15);
+                blueBar.position.set(0.38, barY, barZ);
                 group.add(redBar, blueBar);
                 group.userData.lightBar = { red: redBar, blue: blueBar };
             }
@@ -1475,12 +1953,12 @@
         function createAmbientTraffic() {
             const roadList = window.georgiaRoadNetwork || [];
             if (roadList.length === 0) return;
-            const colors = [0xe74c3c, 0xf1c40f, 0x3498db, 0x2ecc71, 0xecf0f1, 0x9b59b6, 0xe67e22, 0x1abc9c];
+            const policeColors = [0x111a2b, 0x0f172a, 0x1e293b, 0x172554];
             for (let i = 0; i < 48; i++) {
                 const road = roadList[i % roadList.length];
                 if (!road.points || road.points.length < 2) continue;
                 const isTruck = i % 5 === 0;
-                const mesh = buildTrafficVehicle(colors[i % colors.length], isTruck, false);
+                const mesh = buildTrafficVehicle(policeColors[i % policeColors.length], isTruck, true);
                 const segIdx = Math.floor(Math.random() * (road.points.length - 1));
                 const t = Math.random();
                 mesh.position.lerpVectors(road.points[segIdx], road.points[segIdx + 1], t);
@@ -1506,30 +1984,200 @@
             });
         }
 
+        function buildPoliceShip() {
+            const g = new THREE.Group();
+            const hullMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 70 });
+            const deckMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc });
+            const hull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 12.5), hullMat);
+            hull.position.set(0, 0.9, 0);
+            const bow = new THREE.Mesh(new THREE.ConeGeometry(2.3, 3.8, 4), hullMat);
+            bow.rotation.x = Math.PI / 2;
+            bow.rotation.y = Math.PI / 4;
+            bow.scale.set(1.0, 1.0, 0.65);
+            bow.position.set(0, 0.95, 7.6);
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.25, 11.8), deckMat);
+            deck.position.set(0, 1.9, 0);
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.0, 4.0), deckMat);
+            bridge.position.set(0, 3.0, -1.0);
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.65, 2.2), new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+            glass.position.set(0, 3.3, 0.1);
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.2, 8), new THREE.MeshPhongMaterial({ color: 0x334155 }));
+            mast.position.set(0, 5.0, -1.5);
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.45), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.55, 4.15, -1.0);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.45), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.55, 4.15, -1.0);
+            g.add(hull, bow, deck, bridge, glass, mast, redBar, blueBar);
+            attachPoliceSideWords(g, 2.2, 1.05, 0.4, 5.2, 0.85, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
+        function buildPoliceSubmarine() {
+            const g = new THREE.Group();
+            const hullMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 90 });
+            const accentMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc });
+            const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 10.5, 18), hullMat);
+            hull.rotation.x = Math.PI / 2;
+            hull.position.set(0, 1.45, 0);
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 16), hullMat);
+            nose.position.set(0, 1.45, 5.2);
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.6, 16), hullMat);
+            tail.rotation.x = -Math.PI / 2;
+            tail.position.set(0, 1.45, -6.5);
+            const sail = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.7, 2.6), accentMat);
+            sail.position.set(0, 3.1, 0.5);
+            const periscope = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 8), new THREE.MeshPhongMaterial({ color: 0x94a3b8 }));
+            periscope.position.set(0, 4.4, 0.8);
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.4), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.28, 4.05, 0.3);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.4), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.28, 4.05, 0.3);
+            g.add(hull, nose, tail, sail, periscope, redBar, blueBar);
+            attachPoliceSideWords(g, 1.45, 1.45, 0.2, 4.0, 0.68, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
+        function buildPoliceSkateboard() {
+            const g = new THREE.Group();
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 2.6), new THREE.MeshPhongMaterial({ color: 0x0f172a }));
+            deck.position.set(0, 0.32, 0);
+            const grip = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.03, 2.45), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+            grip.position.set(0, 0.39, 0);
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 1.2), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+            stripe.position.set(0, 0.32, 0);
+            g.add(deck, grip, stripe);
+            const wGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10);
+            wGeo.rotateZ(Math.PI / 2);
+            const wMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8 });
+            [[-0.38, 0.14, 0.85], [0.38, 0.14, 0.85], [-0.38, 0.14, -0.85], [0.38, 0.14, -0.85]].forEach(([wx, wy, wz]) => {
+                const w = new THREE.Mesh(wGeo, wMat);
+                w.position.set(wx, wy, wz);
+                g.add(w);
+            });
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.18), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.16, 0.44, 1.1);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.18), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.16, 0.44, 1.1);
+            g.add(redBar, blueBar);
+            attachPoliceSideWords(g, 0.43, 0.32, 0, 1.35, 0.22, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
+        function buildPoliceFourWheeler() {
+            const g = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.58, 2.3), new THREE.MeshPhongMaterial({ color: 0x0f172a }));
+            body.position.set(0, 0.78, 0);
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.26, 1.1), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+            seat.position.set(0, 1.15, -0.2);
+            const frontHood = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.32, 0.8), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+            frontHood.position.set(0, 0.98, 0.75);
+            const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), new THREE.MeshPhongMaterial({ color: 0x94a3b8 }));
+            handlebar.rotation.z = Math.PI / 2;
+            handlebar.position.set(0, 1.35, 0.62);
+            g.add(body, seat, frontHood, handlebar);
+            const wGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.34, 12);
+            wGeo.rotateZ(Math.PI / 2);
+            const wMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            [[-0.78, 0.38, 0.78], [0.78, 0.38, 0.78], [-0.78, 0.38, -0.78], [0.78, 0.38, -0.78]].forEach(([wx, wy, wz]) => {
+                const w = new THREE.Mesh(wGeo, wMat);
+                w.position.set(wx, wy, wz);
+                g.add(w);
+            });
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.22, 1.24, -0.95);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, 0.24), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.22, 1.24, -0.95);
+            g.add(redBar, blueBar);
+            attachPoliceSideWords(g, 0.68, 0.78, 0, 1.45, 0.32, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
+        function buildPoliceDirtBike() {
+            const g = new THREE.Group();
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 1.75), new THREE.MeshPhongMaterial({ color: 0x0f172a }));
+            frame.position.set(0, 0.78, 0);
+            const tank = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.32, 0.75), new THREE.MeshPhongMaterial({ color: 0xffffff }));
+            tank.position.set(0, 1.05, 0.25);
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.18, 0.85), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+            seat.position.set(0, 1.02, -0.35);
+            const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 8), new THREE.MeshPhongMaterial({ color: 0x94a3b8 }));
+            handlebar.rotation.z = Math.PI / 2;
+            handlebar.position.set(0, 1.32, 0.68);
+            g.add(frame, tank, seat, handlebar);
+            const wGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.22, 12);
+            wGeo.rotateZ(Math.PI / 2);
+            const wMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            [[0, 0.38, 0.85], [0, 0.38, -0.85]].forEach(([wx, wy, wz]) => {
+                const w = new THREE.Mesh(wGeo, wMat);
+                w.position.set(wx, wy, wz);
+                g.add(w);
+            });
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.14, 1.2, -0.85);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.14, 1.2, -0.85);
+            g.add(redBar, blueBar);
+            attachPoliceSideWords(g, 0.29, 0.78, 0.05, 1.25, 0.28, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
         function createDrivableCars() {
             const configs = [
                 { x: -8, z: 14, color: 0x111a2b, name: 'APD Police Cruiser', police: true },
-                { x: 10, z: 12, color: 0x00e5ff, name: 'Atlanta GT Coupe', police: false },
-                { x: -16, z: 8, color: 0xffd700, name: 'Georgia Taxi', police: false },
-                { x: 24, z: -10, color: 0x222222, name: 'Stealth Muscle', police: false },
-                { x: -24, z: -22, color: 0xff3366, name: 'Peachtree Roadster', police: false },
-                { x: 8, z: -26, color: 0x111a2b, name: 'GSP Highway Interceptor', police: true }
+                { x: 10, z: 12, color: 0x0f172a, name: 'APD GT Police Interceptor', police: true },
+                { x: -16, z: 8, color: 0x1e293b, name: 'APD K-9 Police Unit', police: true },
+                { x: 24, z: -10, color: 0x111827, name: 'APD Stealth Police Muscle', police: true },
+                { x: -24, z: -22, color: 0x172554, name: 'APD Peachtree Police Patrol', police: true },
+                { x: 8, z: -26, color: 0x111a2b, name: 'GSP Highway Police Interceptor', police: true }
             ];
             configs.forEach(cfg => {
-                const car = buildTrafficVehicle(cfg.color, false, !!cfg.police);
+                const car = buildTrafficVehicle(cfg.color, false, true);
                 car.position.set(cfg.x, 0, cfg.z);
                 car.userData.carName = cfg.name;
-                car.userData.isPolice = !!cfg.police;
-                const label = createUsername('[F] ' + cfg.name, '#00ffcc');
+                car.userData.isPolice = true;
+                const label = createUsername('[F] ' + cfg.name, '#38bdf8');
                 label.position.y = 3.2;
                 car.add(label);
                 car.userData.label = label;
                 scene.add(car);
                 drivableCars.push(car);
             });
+
+            // Waterfront Police Pier / Dock leading into the ocean
+            const dock = new THREE.Mesh(new THREE.BoxGeometry(36, 0.45, 7), new THREE.MeshPhongMaterial({ color: 0x6b4f35 }));
+            dock.position.set(358, 0.22, 0);
+            scene.add(dock);
+
+            const extraVehicles = [
+                { builder: buildPoliceSkateboard, x: -4, z: 6, name: 'APD Police Skateboard', speed: 26, yLabel: 2.2 },
+                { builder: buildPoliceFourWheeler, x: 14, z: -6, name: 'APD Police Four Wheeler', speed: 34, yLabel: 2.8 },
+                { builder: buildPoliceDirtBike, x: -14, z: -8, name: 'APD Police Dirt Bike', speed: 42, yLabel: 2.8 },
+                { builder: buildPoliceShip, x: 380, z: 14, name: 'APD Police Ship', speed: 32, yLabel: 6.2, isWater: true },
+                { builder: buildPoliceSubmarine, x: 392, z: -14, name: 'APD Police Submarine', speed: 30, yLabel: 5.5, isSubmarine: true }
+            ];
+            extraVehicles.forEach(cfg => {
+                const v = cfg.builder();
+                v.position.set(cfg.x, 0, cfg.z);
+                v.userData.carName = cfg.name;
+                v.userData.isPolice = true;
+                v.userData.vehicleSpeed = cfg.speed;
+                v.userData.isSubmarine = !!cfg.isSubmarine;
+                v.userData.isWater = !!cfg.isWater;
+                const label = createUsername('[F] ' + cfg.name, '#38bdf8');
+                label.position.y = cfg.yLabel;
+                v.add(label);
+                v.userData.label = label;
+                scene.add(v);
+                drivableCars.push(v);
+            });
         }
 
-        // --- C2. HELICOPTER, HIGH-ALTITUDE FLIGHT & AI TOUR MODE ---
+        // --- C2. POLICE HELICOPTER, HIGH-ALTITUDE FLIGHT & AI TOUR MODE ---
         let helicopterMesh = null;
         let tourModeActive = false;
         let tourStopIndex = 0;
@@ -1545,8 +2193,8 @@
             g.add(bodyGroup);
             g.userData.bodyGroup = bodyGroup;
 
-            const bodyMat = new THREE.MeshPhongMaterial({ color: 0x0f766e, shininess: 80 });
-            const accentMat = new THREE.MeshPhongMaterial({ color: 0xfacc15 });
+            const bodyMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 85 });
+            const accentMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc });
             const glassMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72, shininess: 120 });
             const darkMat = new THREE.MeshPhongMaterial({ color: 0x1e293b });
 
@@ -1560,8 +2208,18 @@
             bodyGroup.add(nose);
 
             const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.28, 4.42), accentMat);
-            stripe.position.set(0, 1.55, 0);
+            stripe.position.set(0, 1.35, 0);
             bodyGroup.add(stripe);
+
+            attachPoliceSideWords(bodyGroup, 1.2, 1.95, 0, 2.8, 0.55, '#0f172a', '#ffffff');
+
+            // Police light bar on helicopter roof
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.35), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.35, 2.86, 1.3);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.35), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.35, 2.86, 1.3);
+            bodyGroup.add(redBar, blueBar);
+            g.userData.lightBar = { red: redBar, blue: blueBar };
 
             // Tail boom & vertical fin
             const tailBoom = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 4.8), bodyMat);
@@ -1617,7 +2275,7 @@
             padGroup.position.set(18, 0.05, 14);
             const padCircle = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.1, 32), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
             padGroup.add(padCircle);
-            const padRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+            const padRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
             padRing.rotation.x = -Math.PI / 2;
             padRing.position.y = 0.07;
             padGroup.add(padRing);
@@ -1633,10 +2291,10 @@
 
             helicopterMesh = buildHelicopter();
             helicopterMesh.position.set(18, 0, 14);
-            helicopterMesh.userData.carName = 'SkyTour Helicopter';
+            helicopterMesh.userData.carName = 'APD Police Helicopter';
             helicopterMesh.userData.isHelicopter = true;
-            helicopterMesh.userData.isPolice = false;
-            const label = createUsername('[F] SkyTour Helicopter', '#2dd4bf');
+            helicopterMesh.userData.isPolice = true;
+            const label = createUsername('[F] APD Police Helicopter', '#38bdf8');
             label.position.y = 4.5;
             helicopterMesh.add(label);
             helicopterMesh.userData.label = label;
@@ -1644,8 +2302,10 @@
             drivableCars.push(helicopterMesh);
         }
 
-        function setHelicopterHUD(visible) {
-            ['tour-btn', 'heli-up-btn', 'heli-down-btn'].forEach(id => {
+        function setHelicopterHUD(visible, showTour = true) {
+            const tourEl = document.getElementById('tour-btn');
+            if (tourEl) tourEl.style.display = (visible && showTour) ? 'inline-block' : 'none';
+            ['heli-up-btn', 'heli-down-btn'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = visible ? 'inline-block' : 'none';
             });
@@ -1893,17 +2553,17 @@
                 model.position.copy(activeVehicle.position).add(new THREE.Vector3(3.2, 0, 0));
                 model.visible = true;
                 const exitedName = activeVehicle.userData.carName;
-                if (activeVehicle.userData.isHelicopter) {
+                if (activeVehicle.userData.isHelicopter || activeVehicle.userData.isSubmarine) {
                     stopHelicopterTour();
                     setHelicopterHUD(false);
                     model.position.y = 0;
                 }
                 activeVehicle = null;
-                onPoliceDuty = false;
+                onPoliceDuty = true;
                 policeSirenActive = false;
                 setPoliceHUD(false);
                 const btn = document.getElementById('drive-btn');
-                if (btn) btn.textContent = 'DRIVE (F)';
+                if (btn) btn.textContent = isTouchPreferred() ? 'DRIVE' : 'DRIVE (F)';
                 showNotification(`Exited ${exitedName}`);
                 return;
             }
@@ -1918,11 +2578,16 @@
                 model.visible = false;
                 characterRotationY = activeVehicle.rotation.y;
                 const btn = document.getElementById('drive-btn');
-                if (btn) btn.textContent = activeVehicle.userData.isHelicopter ? 'EXIT HELI (F)' : 'EXIT CAR (F)';
-                setHelicopterHUD(!!activeVehicle.userData.isHelicopter);
+                const touchPref = isTouchPreferred();
+                if (btn) btn.textContent = activeVehicle.userData.isHelicopter
+                    ? (touchPref ? 'EXIT HELI' : 'EXIT HELI (F)')
+                    : (touchPref ? 'EXIT' : 'EXIT CAR (F)');
+                setHelicopterHUD(!!(activeVehicle.userData.isHelicopter || activeVehicle.userData.isSubmarine), !!activeVehicle.userData.isHelicopter);
                 showNotification(activeVehicle.userData.isHelicopter
                     ? `Flying: ${activeVehicle.userData.carName} (Q/X Ascend/Descend)`
-                    : `Driving: ${activeVehicle.userData.carName}`);
+                    : activeVehicle.userData.isSubmarine
+                        ? `Submerged: ${activeVehicle.userData.carName} (Q/X Surface/Dive)`
+                        : `Driving: ${activeVehicle.userData.carName}`);
                 if (activeVehicle.userData.isPolice) {
                     onPoliceDuty = true;
                     policeSirenActive = true;
@@ -1941,16 +2606,145 @@
 
         // --- D. AUDIO, VOICE SPEECH, POLICE RP & AI JUDGE ---
         let sfxEnabled = true, audioCtx = null, lastDispatchTime = 0, sirenTimer = 0;
-        let onPoliceDuty = false, patrolCruisers = [], activeSuspect = null;
+        let onPoliceDuty = true, patrolCruisers = [], activeSuspect = null;
         let jailZonePos = new THREE.Vector3(-42, 0, -42), arrestsCount = 0;
         let playerWantedLevel = 0, playerWantedTimer = 0, isJailed = false, jailTimeRemaining = 0, lastCrimeReason = 'unlawful weapons discharge near police', offenseCounts = {}, jailCoachingStep = 0;
         let judgeCutsceneActive = false, judgeGroup = null, judgeArm = null, gavelBangsDone = 0;
+
+        let ambientAudioInit = false;
+        let masterGain = null, windGain = null, windFilter = null, waterGain = null;
+        let birdChirpTimer = 1.5, fireCrackleTimer = 0.8;
 
         function getAudioCtx() {
             if (!sfxEnabled) return null;
             if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            if (audioCtx && !ambientAudioInit) initAmbientAudio(audioCtx);
             return audioCtx;
+        }
+
+        function unlockAudioOnGesture() {
+            if (!sfxEnabled) return;
+            const ctx = getAudioCtx();
+            if (ctx && ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+        }
+        ['touchstart', 'mousedown', 'keydown', 'click'].forEach(evt => {
+            window.addEventListener(evt, unlockAudioOnGesture, { passive: true });
+        });
+
+        function initAmbientAudio(ctx) {
+            if (ambientAudioInit || !ctx) return;
+            ambientAudioInit = true;
+            try {
+                masterGain = ctx.createGain();
+                masterGain.gain.value = sfxEnabled ? 1.0 : 0.0;
+                masterGain.connect(ctx.destination);
+
+                // Create 2-second white noise buffer for wind & water ambience
+                const bufSize = ctx.sampleRate * 2;
+                const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+                const data = noiseBuf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+                // Wind / Rain / Storm layer
+                const windSrc = ctx.createBufferSource();
+                windSrc.buffer = noiseBuf;
+                windSrc.loop = true;
+                windFilter = ctx.createBiquadFilter();
+                windFilter.type = 'bandpass';
+                windFilter.frequency.value = 420;
+                windFilter.Q.value = 0.7;
+                windGain = ctx.createGain();
+                windGain.gain.value = 0.018;
+                windSrc.connect(windFilter);
+                windFilter.connect(windGain);
+                windGain.connect(masterGain);
+                windSrc.start();
+
+                // Ocean / Water waves layer
+                const waterSrc = ctx.createBufferSource();
+                waterSrc.buffer = noiseBuf;
+                waterSrc.loop = true;
+                const waterFilter = ctx.createBiquadFilter();
+                waterFilter.type = 'lowpass';
+                waterFilter.frequency.value = 280;
+                waterGain = ctx.createGain();
+                waterGain.gain.value = 0.006;
+                waterSrc.connect(waterFilter);
+                waterFilter.connect(waterGain);
+                waterGain.connect(masterGain);
+                waterSrc.start();
+            } catch (e) {}
+        }
+
+        function playBirdChirp() {
+            const ctx = getAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+            const now = ctx.currentTime;
+            [0, 0.14].forEach((offset, idx) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'sine';
+                const fStart = 2200 + Math.random() * 900;
+                osc.frequency.setValueAtTime(fStart, now + offset);
+                osc.frequency.exponentialRampToValueAtTime(fStart * (idx === 0 ? 1.35 : 0.85), now + offset + 0.09);
+                g.gain.setValueAtTime(0.001, now + offset);
+                g.gain.linearRampToValueAtTime(0.022, now + offset + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.1);
+                osc.connect(g);
+                g.connect(masterGain || ctx.destination);
+                osc.start(now + offset);
+                osc.stop(now + offset + 0.11);
+            });
+        }
+
+        function updateAmbientAudio(dt) {
+            if (!sfxEnabled || !audioCtx || audioCtx.state !== 'running') return;
+            if (masterGain) masterGain.gain.value = sfxEnabled ? 1.0 : 0.0;
+
+            const pPos = activeVehicle ? activeVehicle.position : (model ? model.position : null);
+            const distCenter = pPos ? Math.hypot(pPos.x, pPos.z) : 0;
+            const nearWater = distCenter >= 280 || weatherMode === 'flood' || !!(activeVehicle && (activeVehicle.userData.isWater || activeVehicle.userData.isSubmarine));
+            const inAir = !!(activeVehicle && activeVehicle.userData.isHelicopter && activeVehicle.position.y > 4);
+
+            // Wind & weather gain
+            if (windGain && windFilter) {
+                let targetWind = 0.016;
+                let targetFreq = 420;
+                if (weatherMode === 'rain' || weatherMode === 'flood') { targetWind = 0.065; targetFreq = 950; }
+                else if (weatherMode === 'tornado' || weatherMode === 'hurricane') { targetWind = 0.11; targetFreq = 620; }
+                else if (weatherMode === 'snow') { targetWind = 0.032; targetFreq = 360; }
+                if (inAir) { targetWind += 0.035; targetFreq = Math.max(targetFreq, 540); }
+                windGain.gain.setTargetAtTime(targetWind, audioCtx.currentTime, 0.25);
+                windFilter.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.25);
+            }
+
+            // Water / surf gain with gentle wave swell
+            if (waterGain) {
+                const wave = 0.7 + 0.3 * Math.sin(Date.now() * 0.0012);
+                const targetWater = (nearWater ? 0.055 : 0.006) * wave;
+                waterGain.gain.setTargetAtTime(targetWater, audioCtx.currentTime, 0.3);
+            }
+
+            // Daytime birds chirping
+            if (currentNightFactor < 0.5 && weatherMode !== 'hurricane' && weatherMode !== 'tornado') {
+                birdChirpTimer -= dt;
+                if (birdChirpTimer <= 0) {
+                    playBirdChirp();
+                    birdChirpTimer = 3.2 + Math.random() * 4.5;
+                }
+            }
+
+            // Subtle fire / campfire crackle near Mystery Box or city
+            if (pPos && mysteryBoxPos && pPos.distanceTo(mysteryBoxPos) < 40) {
+                fireCrackleTimer -= dt;
+                if (fireCrackleTimer <= 0) {
+                    playTone(120 + Math.random() * 180, 60, 0.045, 'sawtooth', 0.015);
+                    fireCrackleTimer = 0.25 + Math.random() * 0.45;
+                }
+            }
         }
         function playTone(f1, f2, dur, type = 'sine', vol = 0.06) {
             const ctx = getAudioCtx();
@@ -2008,7 +2802,52 @@
         document.getElementById('sfx-btn')?.addEventListener('click', (e) => {
             e.preventDefault(); sfxEnabled = !sfxEnabled;
             e.target.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+            if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(sfxEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.05);
             if (!sfxEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        });
+
+        let facecamEnabled = false;
+        let facecamStream = null;
+        async function toggleFacecam() {
+            const btn = document.getElementById('facecam-btn');
+            const box = document.getElementById('facecam-box');
+            const vid = document.getElementById('facecam-video');
+            if (!facecamEnabled) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showNotification('Live camera is not supported in this browser.');
+                    return;
+                }
+                try {
+                    facecamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                    if (vid) vid.srcObject = facecamStream;
+                    if (box) box.style.display = 'block';
+                    facecamEnabled = true;
+                    if (btn) {
+                        btn.textContent = 'FACECAM: ON';
+                        btn.style.background = 'rgba(37, 99, 235, 0.92)';
+                    }
+                    showNotification('Live Front Camera: ON');
+                } catch (err) {
+                    showNotification('Camera permission denied or unavailable.');
+                }
+            } else {
+                if (facecamStream) {
+                    facecamStream.getTracks().forEach(t => t.stop());
+                    facecamStream = null;
+                }
+                if (vid) vid.srcObject = null;
+                if (box) box.style.display = 'none';
+                facecamEnabled = false;
+                if (btn) {
+                    btn.textContent = 'FACECAM: OFF';
+                    btn.style.background = 'rgba(108, 117, 125, 0.9)';
+                }
+                showNotification('Live Front Camera: OFF');
+            }
+        }
+        document.getElementById('facecam-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleFacecam();
         });
 
         function createPoliceRPWorld() {
@@ -2535,6 +3374,35 @@
             
             new GLTFLoader().load('./examples/models/gltf/RobotExpressive/RobotExpressive.glb', (gltf) => {
                 model = gltf.scene;
+                // Police Uniform styling for Roboto + POLICE on front and back
+                model.traverse((child) => {
+                    if (child.isMesh && child.material) {
+                        const mat = child.material.clone();
+                        const cname = (child.name || '').toLowerCase();
+                        if (cname.includes('torso') || cname.includes('body') || cname.includes('chest') || cname.includes('shoulder') || cname.includes('arm') || cname.includes('leg')) {
+                            mat.color.setHex(0x0f172a);
+                        } else if (!cname.includes('eye') && !cname.includes('face') && !cname.includes('screen')) {
+                            mat.color.setHex(0x1e3a8a);
+                        }
+                        child.material = mat;
+                    }
+                });
+                const vest = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.35, 1.05), new THREE.MeshPhongMaterial({ color: 0x0f172a }));
+                vest.position.set(0, 2.05, 0);
+                const frontPolice = createPoliceSideDecal('POLICE', 1.18, 0.36, '#0f172a', '#ffffff');
+                frontPolice.position.set(0, 2.15, 0.54);
+                const backPolice = createPoliceSideDecal('POLICE', 1.18, 0.36, '#0f172a', '#ffffff');
+                backPolice.position.set(0, 2.15, -0.54);
+                backPolice.rotation.y = Math.PI;
+                const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 6), new THREE.MeshPhongMaterial({ color: 0xfacc15 }));
+                badge.rotation.x = Math.PI / 2;
+                badge.position.set(0.36, 2.46, 0.54);
+                const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.56, 0.36, 16), new THREE.MeshPhongMaterial({ color: 0x0f172a }));
+                capCrown.position.set(0, 3.85, 0);
+                const capVisor = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.48), new THREE.MeshPhongMaterial({ color: 0x111111 }));
+                capVisor.position.set(0, 3.7, 0.56);
+                model.add(vest, frontPolice, backPolice, badge, capCrown, capVisor);
+
                 scene.add(model);
                 createGUI(model, gltf.animations);
 	
@@ -2579,24 +3447,38 @@
             const leftH = document.getElementById('handle-left'), rightH = document.getElementById('handle-right');
 
             leftJoy.addEventListener("touchmove", (e) => {
+                const touch = (e.targetTouches && e.targetTouches[0]) || e.touches[0];
+                if (!touch) return;
                 const r = leftJoy.getBoundingClientRect();
-                moveX = Math.max(-1, Math.min(1, (e.touches[0].clientX - (r.left + 50)) / 50));
-                moveZ = Math.max(-1, Math.min(1, (e.touches[0].clientY - (r.top + 50)) / 50));
+                moveX = Math.max(-1, Math.min(1, (touch.clientX - (r.left + 50)) / 50));
+                moveZ = Math.max(-1, Math.min(1, (touch.clientY - (r.top + 50)) / 50));
                 leftH.style.transform = `translate(${moveX * 25}px, ${moveZ * 25}px)`;
             });
 
-            rightJoy.addEventListener("touchmove", (e) => {
+            const updateRightJoy = (e) => {
+                const touch = (e.targetTouches && e.targetTouches[0]) || e.touches[0];
+                if (!touch) return;
                 const r = rightJoy.getBoundingClientRect();
-                lookX = Math.max(-1, Math.min(1, (e.touches[0].clientX - (r.left + 50)) / 50));
-                lookY = Math.max(-1, Math.min(1, (e.touches[0].clientY - (r.top + 50)) / 50));
+                lookX = Math.max(-1, Math.min(1, (touch.clientX - (r.left + 50)) / 50));
+                lookY = Math.max(-1, Math.min(1, (touch.clientY - (r.top + 50)) / 50));
                 rightH.style.transform = `translate(${lookX * 25}px, ${lookY * 25}px)`;
+                rightJoyActive = true;
+            };
+
+            rightJoy.addEventListener("touchstart", (e) => {
+                updateRightJoy(e);
+                handlePlayerShoot();
             });
+            rightJoy.addEventListener("touchmove", updateRightJoy);
 
             document.getElementById('fire-button').addEventListener("touchstart", (e) => { e.preventDefault(); handlePlayerShoot(); });
 
-            const stop = () => { moveX = 0; moveZ = 0; lookX = 0; lookY = 0; leftH.style.transform = rightH.style.transform = "translate(0,0)"; };
-            leftJoy.addEventListener("touchend", stop);
-            rightJoy.addEventListener("touchend", stop);
+            const stopLeft = () => { moveX = 0; moveZ = 0; leftH.style.transform = "translate(0,0)"; };
+            const stopRight = () => { rightJoyActive = false; lookX = 0; lookY = 0; rightH.style.transform = "translate(0,0)"; };
+            leftJoy.addEventListener("touchend", stopLeft);
+            leftJoy.addEventListener("touchcancel", stopLeft);
+            rightJoy.addEventListener("touchend", stopRight);
+            rightJoy.addEventListener("touchcancel", stopRight);
         }
 
         function createGUI(model, animations) {
@@ -2655,6 +3537,9 @@
             }
 
             pollBluetoothControllers();
+            if (rightJoyActive && Math.hypot(lookX, lookY) > 0.22) {
+                handlePlayerShoot();
+            }
 
             let computedMoveX = moveX + (inputConfig.keys.KeyD ? 1 : 0) - (inputConfig.keys.KeyA ? 1 : 0);
             let computedMoveZ = moveZ + (inputConfig.keys.KeyS ? 1 : 0) - (inputConfig.keys.KeyW ? 1 : 0);
@@ -2683,17 +3568,36 @@
                                 );
                             }
                         }
+                    } else if (activeVehicle.userData.isSubmarine) {
+                        characterRotationY -= (lookX * dt * 3) + (computedMoveX * dt * 2.0);
+                        lookX = 0;
+                        activeVehicle.rotation.y = characterRotationY;
+                        const fwdSub = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        const subSpd = activeVehicle.userData.vehicleSpeed || 30;
+                        activeVehicle.position.add(fwdSub.multiplyScalar(computedMoveZ * dt * -subSpd));
+                        const joySubLift = Math.abs(lookY) > 0.08 ? Math.max(-1, Math.min(1, -lookY)) : 0;
+                        const keySubLift = ((inputConfig.keys.KeyQ || inputConfig.keys.ArrowUp || heliUpHeld) ? 1 : 0)
+                                         - ((inputConfig.keys.KeyX || inputConfig.keys.ArrowDown || inputConfig.keys.ShiftLeft || heliDownHeld) ? 1 : 0);
+                        const subLift = Math.max(-1, Math.min(1, joySubLift + keySubLift));
+                        activeVehicle.position.y = Math.max(-14, Math.min(0, activeVehicle.position.y + subLift * 14 * dt));
                     } else {
                         characterRotationY -= (lookX * dt * 3) + (computedMoveX * dt * 2.2);
+                        if (Math.abs(lookY) > 0.08) {
+                            aimPitch = THREE.MathUtils.clamp(aimPitch - lookY * dt * 1.8, -0.55, 0.55);
+                        }
                         lookX = 0;
                         activeVehicle.rotation.y = characterRotationY;
                         const fwdCar = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                        activeVehicle.position.add(fwdCar.multiplyScalar(computedMoveZ * dt * -38));
+                        const vSpeed = activeVehicle.userData.vehicleSpeed || 38;
+                        activeVehicle.position.add(fwdCar.multiplyScalar(computedMoveZ * dt * -vSpeed));
                     }
                     model.position.copy(activeVehicle.position);
                     model.rotation.y = characterRotationY;
                 } else {
                     characterRotationY -= lookX * dt * 3;
+                    if (Math.abs(lookY) > 0.08) {
+                        aimPitch = THREE.MathUtils.clamp(aimPitch - lookY * dt * 1.8, -0.55, 0.55);
+                    }
                     model.rotation.y = characterRotationY;
                     lookX = 0;
                     const fwdWalk = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
@@ -2719,8 +3623,10 @@
                     camera.updateProjectionMatrix();
                 }
                 if (scene.fog) {
-                    scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, (isMapView || isHighAltitude) ? 2000 : 60, 0.12);
-                    scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, (isMapView || isHighAltitude) ? 3800 : 500, 0.12);
+                    const targetFogNear = (isMapView || isHighAltitude) ? 2000 : (weatherMode === 'fog' ? 6 : 60);
+                    const targetFogFar = (isMapView || isHighAltitude) ? 3800 : (weatherMode === 'fog' ? 95 : 500);
+                    scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, targetFogNear, 0.12);
+                    scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, targetFogFar, 0.12);
                 }
 
                 if (judgeCutsceneActive && judgeGroup) {
@@ -2733,22 +3639,36 @@
                     let cameraOffset;
                     if (cameraModeIndex === 1) {
                         cameraOffset = new THREE.Vector3(0, 2.8, 0.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.2);
-                        camera.lookAt(model.position.clone().add(fwd.clone().multiplyScalar(20)).add(new THREE.Vector3(0, 2.5, 0)));
+                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.25);
+                        const lookDist = 25;
+                        const pitchY = Math.sin(aimPitch) * lookDist;
+                        camera.lookAt(model.position.clone().add(fwd.clone().multiplyScalar(Math.cos(aimPitch) * lookDist)).add(new THREE.Vector3(0, 2.8 + pitchY, 0)));
                     } else if (cameraModeIndex === 2) {
                         cameraOffset = new THREE.Vector3(0, 45, -5).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
                         camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
                         camera.lookAt(model.position.x, model.position.y, model.position.z);
                     } else {
                         const inHeliCam = !!(activeVehicle && activeVehicle.userData.isHelicopter);
-                        cameraOffset = new THREE.Vector3(0, inHeliCam ? 7.5 : 5, inHeliCam ? -21 : -15).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.1);
-                        camera.lookAt(model.position.x, model.position.y + (inHeliCam ? 2.5 : 2), model.position.z);
+                        const inSubCam = !!(activeVehicle && activeVehicle.userData.isSubmarine);
+                        const inShipCam = !!(activeVehicle && activeVehicle.userData.isWater);
+                        const camY = (inHeliCam || inSubCam || inShipCam) ? 7.5 : 4.8;
+                        const camZ = (inHeliCam || inSubCam || inShipCam) ? -21 : -14;
+                        cameraOffset = new THREE.Vector3(0, camY, camZ).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
+                        camera.position.lerp(model.position.clone().add(cameraOffset), 0.14);
+                        const aimAhead = activeVehicle ? 38 : 24;
+                        const lookBaseY = activeVehicle ? ((inHeliCam || inSubCam || inShipCam) ? 6.5 : 3.8) : 2.3;
+                        const pitchY = Math.sin(aimPitch) * aimAhead;
+                        camera.lookAt(
+                            model.position.x + fwd.x * aimAhead,
+                            model.position.y + lookBaseY + pitchY,
+                            model.position.z + fwd.z * aimAhead
+                        );
                     }
                 }
             }
 
             updateMapSkyAndWeather(dt);
+            updateAmbientAudio(dt);
             updateBullets(dt);
             updateBoss(dt);
             updateHealthPackages();
@@ -2762,6 +3682,28 @@
             updateUI();
             renderMinimap();
             renderer.render(scene, camera);
+
+            // Dynamic crosshair contrast (white on dark/black, black on light/white)
+            const crosshairEl = document.getElementById('crosshair');
+            if (crosshairEl) {
+                const showCh = gameActive && !isMapView && !judgeCutsceneActive && !isJailed;
+                crosshairEl.style.display = showCh ? 'block' : 'none';
+                if (showCh && (crosshairCheckCounter++ % 3 === 0)) {
+                    try {
+                        const gl = renderer.getContext();
+                        const cx = Math.floor(gl.drawingBufferWidth / 2);
+                        const cy = Math.floor(gl.drawingBufferHeight / 2);
+                        gl.readPixels(cx, cy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, crosshairPixelBuf);
+                        const lum = (0.299 * crosshairPixelBuf[0] + 0.587 * crosshairPixelBuf[1] + 0.114 * crosshairPixelBuf[2]) / 255;
+                        const isLightBg = lum >= 0.52;
+                        if (isLightBg !== lastCrosshairLight) {
+                            lastCrosshairLight = isLightBg;
+                            crosshairEl.style.setProperty('--ch-color', isLightBg ? '#000000' : '#ffffff');
+                            crosshairEl.style.setProperty('--ch-shadow', isLightBg ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.85)');
+                        }
+                    } catch (e) {}
+                }
+            }
         }
 
         init();

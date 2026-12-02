@@ -1,22 +1,23 @@
 // --- Service Worker Content (Subconscious) ---
-const CACHE = "localhost-wiki-v1.5.5";
-
-
-
-
+const CACHE = "localhost-wiki-v1.5.9";
 
 const FILES = [
   "./",
   "./index.html",
   "./css.html",
-  "./dompurify.js", // Cached independently as an external asset
-"js/config_vars.js",
-"js/storage_core.js",
-"js/core_functions.js",
-"js/event_listeners.js",
-  "./styles.css", 
+  "./less.html",
+  "./search.html",
+  "./dompurify.js",
+  "./js/config_vars.js",
+  "./js/storage_core.js",
+  "./js/core_functions.js",
+  "./js/event_listeners.js",
+  "./styles.css",
   "./manifest.json",
   "./icon-192.webp",
+  "./icon-152.webp",
+  "./apple-touch-icon.webp",
+  "./apple-touch-icon-180x180.webp",
   "./favicon.ico"
 ];
 
@@ -25,7 +26,7 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
       .then(cache => {
-        console.log("🌀 Perimeter cache initializing...");
+        console.log("🌀 Perimeter cache v1.5.9 initializing...");
         return cache.addAll(FILES);
       })
       .then(() => self.skipWaiting())
@@ -51,16 +52,17 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
-  
-const isCoreShell = url.pathname.endsWith('/') || 
-                    url.pathname.includes('index.html') || 
-                    url.pathname.includes('css.html') ||
-                    url.pathname.includes('dompurify.js') ||
-                    url.pathname.includes('js/config_vars.js') ||
-                    url.pathname.includes('js/storage_core.js') ||
-                    url.pathname.includes('js/core_functions.js') ||
-                    url.pathname.includes('js/event_listeners.js');
-  
+  if (url.origin !== self.location.origin) return;
+
+  const isCoreShell =
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("index.html") ||
+    url.pathname.endsWith("css.html") ||
+    url.pathname.endsWith("less.html") ||
+    url.pathname.endsWith("search.html") ||
+    url.pathname.endsWith("dompurify.js") ||
+    url.pathname.includes("/js/");
+
   if (isCoreShell) {
     event.respondWith(
       fetch(event.request)
@@ -71,11 +73,24 @@ const isCoreShell = url.pathname.endsWith('/') ||
           }
           return response;
         })
-        .catch(() => {
-          return caches.match(event.request).then(cachedResponse => {
-            return cachedResponse || caches.match("./index.html");
-          });
-        })
+        .catch(() =>
+          caches.match(event.request, { ignoreSearch: true }).then(cached => cached || caches.match("./index.html"))
+        )
     );
+    return;
   }
+
+  // Cache-first runtime caching for 3D scenes, Three.js modules, icons, and download.zip
+  event.respondWith(
+    caches.match(event.request, { ignoreSearch: true }).then(cached => {
+      if (cached) return cached;
+      return fetch(event.request).then(response => {
+        if (response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      });
+    })
+  );
 });
