@@ -1,5 +1,5 @@
 // --- Service Worker Content (Subconscious) ---
-const CACHE = "localhost-wiki-v1.5.9";
+const CACHE = "localhost-wiki-v1.6";
 
 const FILES = [
   "./",
