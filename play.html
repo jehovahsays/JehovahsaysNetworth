@@ -58,6 +58,59 @@
             justify-content: center;
         }
 
+        /* Weather Menu Icon & Drawer */
+        #weather-menu-btn {
+            position: fixed;
+            top: 125px;
+            left: 117px;
+            width: 42px;
+            height: 42px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #facc15;
+            border-radius: 8px;
+            color: white;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1002;
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
+            user-select: none;
+        }
+        #weather-panel {
+            display: none;
+            position: fixed;
+            top: 175px;
+            left: 15px;
+            width: 310px;
+            max-width: 86vw;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: rgba(10, 15, 28, 0.94);
+            border: 1px solid #facc15;
+            border-radius: 10px;
+            padding: 12px;
+            z-index: 1001;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        #weather-panel.open {
+            display: block;
+        }
+        #weather-pattern-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .weather-choice-btn {
+            padding: 8px 10px;
+            font-size: 12px;
+            flex: 1 1 45%;
+        }
+
         /* Settings Toggle Button & Collapsible HUD Drawer */
         #settings-toggle-btn {
             position: fixed;
@@ -412,6 +465,29 @@
     <div id="joystick-right" class="joystick-container"><div id="handle-right" class="handle"></div></div>
     <button id="fire-button">FIRE</button>
 
+    <!-- Weather Icon Button & Weather Patterns Drawer -->
+    <button id="weather-menu-btn" title="Weather Conditions & Sync">⛅</button>
+    <div id="weather-panel">
+        <div style="color:#facc15; font-weight:bold; font-size:13px; margin-bottom:6px; letter-spacing:0.05em;">WEATHER &amp; DISASTER CONTROLS</div>
+        <div id="weather-status-readout" style="font-size:11px; color:#cbd5e1; background:rgba(255,255,255,0.06); padding:6px 8px; border-radius:6px; margin-bottom:8px;">
+            Active: CLEAR | Clouds: 25% | Sync: OFF
+        </div>
+        <button id="weather-panel-sync-btn" class="cam-btn" style="width:100%; background: rgba(108, 117, 125, 0.9); margin-bottom:6px;">LOCAL WEATHER SYNC: OFF</button>
+        <div id="weather-pattern-grid">
+            <button class="cam-btn weather-choice-btn" data-weather="clear" style="background: rgba(14, 165, 233, 0.85);">☀️ Clear</button>
+            <button class="cam-btn weather-choice-btn" data-weather="sunny" style="background: rgba(234, 179, 8, 0.88);">🌤️ Sunny</button>
+            <button class="cam-btn weather-choice-btn" data-weather="cloudy" style="background: rgba(100, 116, 139, 0.9);">☁️ Cloudy</button>
+            <button class="cam-btn weather-choice-btn" data-weather="fog" style="background: rgba(148, 163, 184, 0.88);">🌫️ Fog</button>
+            <button class="cam-btn weather-choice-btn" data-weather="rain" style="background: rgba(37, 99, 235, 0.88);">🌧️ Rain</button>
+            <button class="cam-btn weather-choice-btn" data-weather="thunderstorm" style="background: rgba(79, 70, 229, 0.92);">⛈️ Thunderstorm</button>
+            <button class="cam-btn weather-choice-btn" data-weather="snow" style="background: rgba(56, 189, 248, 0.85);">❄️ Snow</button>
+            <button class="cam-btn weather-choice-btn" data-weather="flood" style="background: rgba(29, 78, 216, 0.9);">🌊 Flood</button>
+            <button class="cam-btn weather-choice-btn" data-weather="earthquake" style="background: rgba(180, 83, 9, 0.9);">🌋 Earthquake</button>
+            <button class="cam-btn weather-choice-btn" data-weather="tornado" style="background: rgba(71, 85, 105, 0.95);">🌪️ Tornado</button>
+            <button class="cam-btn weather-choice-btn" data-weather="hurricane" style="background: rgba(15, 23, 42, 0.95);">🌀 Hurricane</button>
+        </div>
+    </div>
+
     <!-- Settings Gear Button & Collapsible Controls Drawer -->
     <button id="settings-toggle-btn" title="Settings & Controls">⚙️</button>
     <div id="settings-panel">
@@ -523,11 +599,24 @@
             timeContainer.classList.toggle('open');
         });
 
-        // Toggle Settings Drawer on ⚙️ click
+        // Toggle Weather Drawer on ⛅ click
+        const weatherMenuBtn = document.getElementById('weather-menu-btn');
+        const weatherPanel = document.getElementById('weather-panel');
         const settingsBtn = document.getElementById('settings-toggle-btn');
         const settingsPanel = document.getElementById('settings-panel');
+
+        weatherMenuBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsPanel?.classList.remove('open');
+            timeContainer?.classList.remove('open');
+            weatherPanel?.classList.toggle('open');
+        });
+
+        // Toggle Settings Drawer on ⚙️ click
         settingsBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
+            weatherPanel?.classList.remove('open');
+            timeContainer?.classList.remove('open');
             settingsPanel?.classList.toggle('open');
         });
 
@@ -616,7 +705,7 @@
 
         window.addEventListener('mousedown', (e) => {
             if (inputConfig.mode === 'touch') return;
-            if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('.lil-gui') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) {
+            if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('.lil-gui') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#weather-menu-btn') && !e.target.closest('#weather-panel') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) {
                 renderer.domElement.requestPointerLock();
                 inputConfig.mouseLookActive = true;
             }
@@ -1312,6 +1401,8 @@
                 const x = Math.cos(angle) * radius;
                 const z = Math.sin(angle) * radius;
 
+                const groundY = getTerrainHeight(x, z);
+                if (groundY < 0.05) continue;
                 if (Math.random() > 0.45) {
                     const treeFrame = new THREE.Group();
                     const trunk = new THREE.Mesh(treeTrunkGeo, treeTrunkMat);
@@ -1319,20 +1410,73 @@
                     const top = new THREE.Mesh(treeTopGeo, treeTopMat);
                     top.position.y = 3.5;
                     treeFrame.add(trunk, top);
-                    treeFrame.position.set(x, 0, z);
+                    treeFrame.position.set(x, groundY, z);
                     scene.add(treeFrame);
                 } else {
                     const rock = new THREE.Mesh(rockGeo, rockMat);
-                    rock.position.set(x, 0.4, z);
+                    rock.position.set(x, groundY + 0.4, z);
                     rock.scale.set(Math.random() + 0.5, Math.random() * 2 + 0.5, Math.random() + 0.5);
                     scene.add(rock);
                 }
             }
         }
 
+        function getTerrainHeight(x, z) {
+            const dist = Math.hypot(x, z);
+            if (dist < 48) return 0; // Keep Downtown Atlanta core & helipad flat
+
+            // Ocean outside 360
+            if (dist >= 360) return -3.8;
+
+            // Rivers & Lakes carving
+            // 1. Chattahoochee River (NE to SW passing outside downtown)
+            const chatCenter = -0.85 * x - 48 + Math.sin(x * 0.022) * 24;
+            const chatDist = Math.abs(z - chatCenter) / 1.31;
+            // 2. Savannah River (SE corridor)
+            const savCenter = 1.15 * x - 78 + Math.cos(x * 0.025) * 18;
+            const savDist = (x > 90 && z > 15) ? Math.abs(z - savCenter) / 1.52 : 999;
+            // 3. Lake Lanier (NE) & West Point Lake (WSW)
+            const lanierDist = Math.hypot(x - 102, z + 165);
+            const westLakeDist = Math.hypot(x + 185, z - 88);
+
+            let waterCarve = 0;
+            if (dist > 60 && chatDist < 12) waterCarve = Math.max(waterCarve, (12 - chatDist) * 0.25);
+            if (savDist < 11) waterCarve = Math.max(waterCarve, (11 - savDist) * 0.24);
+            if (lanierDist < 36) waterCarve = Math.max(waterCarve, (36 - lanierDist) * 0.14);
+            if (westLakeDist < 28) waterCarve = Math.max(waterCarve, (28 - westLakeDist) * 0.14);
+
+            if (waterCarve > 0.35) {
+                return -Math.min(3.4, waterCarve);
+            }
+
+            // Smooth transition from flat downtown out into hills, valleys & mountains
+            const blend = THREE.MathUtils.clamp((dist - 48) / 40, 0, 1);
+            const coastFade = dist > 280 ? THREE.MathUtils.clamp((355 - dist) / 75, 0, 1) : 1;
+
+            // Rolling Piedmont hills & valleys
+            const hills = (Math.sin(x * 0.024) * Math.cos(z * 0.022) * 5.2)
+                        + (Math.sin((x + z) * 0.045) * 2.2);
+
+            // North Georgia / Blue Ridge Mountains (north z < -65)
+            let mountains = 0;
+            if (z < -65) {
+                const northFactor = THREE.MathUtils.clamp((-65 - z) / 140, 0, 1);
+                const ridge = Math.abs(Math.sin(x * 0.018 + Math.cos(z * 0.015)) * Math.cos(z * 0.021));
+                mountains = northFactor * (8 + ridge * 38);
+            }
+
+            // Stone Mountain granite dome near (64, -18)
+            const stoneDist = Math.hypot(x - 68, z + 18);
+            const stoneDome = stoneDist < 26 ? Math.cos((stoneDist / 26) * (Math.PI / 2)) * 16 : 0;
+
+            let h = (hills + mountains + stoneDome) * blend * coastFade;
+            if (waterCarve > 0) h -= waterCarve * 1.5;
+            return h;
+        }
+
         function createDynamicTerrain() {
             const worldSize = 2000;
-            const segments = 120;
+            const segments = 160;
             const geo = new THREE.PlaneGeometry(worldSize, worldSize, segments, segments);
             
             const colors = [];
@@ -1342,32 +1486,56 @@
             for (let i = 0; i < pos.count; i++) {
                 const vx = pos.getX(i);
                 const vy = pos.getY(i);
-                const distFromCenter = Math.sqrt(vx * vx + vy * vy);
+                const wz = -vy;
+                const distFromCenter = Math.hypot(vx, wz);
+                const h = getTerrainHeight(vx, wz);
+                pos.setZ(i, h);
 
-                if (distFromCenter < 90) {
-                    colorObj.setHex(0xcbcbcb);
-                } else if (distFromCenter > 90 && distFromCenter < 280) {
-                    colorObj.setHex(0x3b7a57);
-                } else if (distFromCenter >= 280 && distFromCenter < 360) {
-                    colorObj.setHex(0xeedd82);
+                if (distFromCenter < 68 && h >= -0.1) {
+                    colorObj.setHex(0xcbcbcb); // Downtown concrete
+                } else if (h < -0.25 || distFromCenter >= 360) {
+                    colorObj.setHex(0x1d4e89); // Riverbed, lakebed & ocean floor
+                } else if (h < 0.45 || (distFromCenter >= 285 && distFromCenter < 360)) {
+                    colorObj.setHex(0xeedd82); // Sandy riverbanks & coastal beach
+                } else if (h >= 24) {
+                    colorObj.setHex(0xf1f5f9); // Snow-capped mountain peaks
+                } else if (h >= 13) {
+                    colorObj.setHex(0x64748b); // Rocky mountain slopes
+                } else if (h >= 4.5) {
+                    colorObj.setHex(0x2d6a4f); // Forested hills
                 } else {
-                    colorObj.setHex(0x1d4e89);
+                    colorObj.setHex(0x3b7a57); // Lush valleys & lowlands
                 }
                 colors.push(colorObj.r, colorObj.g, colorObj.b);
             }
 
             geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
             
             const terrainMaterial = new THREE.MeshPhongMaterial({
                 vertexColors: true,
                 flatShading: true,
-                side: THREE.DoubleSide,
-                depthWrite: false
+                side: THREE.DoubleSide
             });
 
             const floor = new THREE.Mesh(geo, terrainMaterial);
             floor.rotation.x = -Math.PI / 2;
             scene.add(floor);
+
+            // Translucent water surface for Rivers, Lakes & Ocean
+            const waterSurface = new THREE.Mesh(
+                new THREE.PlaneGeometry(2000, 2000),
+                new THREE.MeshPhongMaterial({
+                    color: 0x0284c7,
+                    transparent: true,
+                    opacity: 0.58,
+                    shininess: 110,
+                    side: THREE.DoubleSide
+                })
+            );
+            waterSurface.rotation.x = -Math.PI / 2;
+            waterSurface.position.y = -0.15;
+            scene.add(waterSurface);
         }
 
 
@@ -1380,9 +1548,15 @@
         let proceduralCityMesh = null;
         let visibleSun = null, visibleMoon = null, sunLightRef = null, skyStars = null;
         let weatherParticles = null;
-        let weatherMode = 'clear'; // 'clear' | 'sunny' | 'rain' | 'snow' | 'fog' | 'flood' | 'earthquake' | 'tornado' | 'hurricane'
+        let weatherMode = 'clear'; // 'clear' | 'sunny' | 'rain' | 'thunderstorm' | 'snow' | 'fog' | 'flood' | 'earthquake' | 'tornado' | 'hurricane'
         let localWeatherEnabled = false;
         let localWeatherInterval = null;
+        let currentCloudCover = 25;
+        let cloudGroups = [];
+        let lightningBolts = [];
+        let lightningTimer = 3.5;
+        let lightningFlashIntensity = 0;
+        let lightningFlashLight = null;
         let floodWaterMesh = null;
         let tornadoGroup = null;
         let quakeIntensity = 0;
@@ -1465,7 +1639,8 @@
                 dummy.position.z = Math.sin(angle) * rad;
                 const scaleY = Math.random() * 9 + 1.5;
                 const d = Math.max(dummy.position.length() * 0.012, 1);
-                dummy.position.y = 0.5 * scaleY * d;
+                const baseGround = Math.max(0, getTerrainHeight(dummy.position.x, dummy.position.z));
+                dummy.position.y = baseGround + 0.5 * scaleY * d;
                 dummy.scale.set(Math.random() * 3 + 0.8, scaleY * d, Math.random() * 3 + 0.8);
                 dummy.updateMatrix();
                 proceduralCityMesh.setMatrixAt(i, dummy.matrix);
@@ -1491,6 +1666,153 @@
             starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
             skyStars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, transparent: true, opacity: 0, fog: false }));
             scene.add(skyStars);
+
+            // 3. Dynamic 3D Weather Clouds & Lightning Flash Light
+            lightningFlashLight = new THREE.PointLight(0xdbeafe, 0, 1200);
+            lightningFlashLight.position.set(0, 160, 0);
+            scene.add(lightningFlashLight);
+            createWeatherClouds();
+        }
+
+        function createWeatherClouds() {
+            const puffGeo = new THREE.SphereGeometry(1, 8, 8);
+            for (let i = 0; i < 36; i++) {
+                const cluster = new THREE.Group();
+                const mat = new THREE.MeshPhongMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.82,
+                    flatShading: true
+                });
+                const puffCount = 4 + (i % 3);
+                for (let p = 0; p < puffCount; p++) {
+                    const puff = new THREE.Mesh(puffGeo, mat);
+                    puff.position.set((p - puffCount / 2) * 7.5, (p % 2) * 2.8, (Math.random() - 0.5) * 6);
+                    puff.scale.set(9 + Math.random() * 5, 4.5 + Math.random() * 3.5, 7 + Math.random() * 4);
+                    cluster.add(puff);
+                }
+                const angle = Math.random() * Math.PI * 2;
+                const rad = 40 + Math.random() * 380;
+                const baseY = 92 + Math.random() * 48;
+                cluster.position.set(Math.cos(angle) * rad, baseY, Math.sin(angle) * rad);
+                cluster.userData = { baseY, speed: 2.2 + Math.random() * 3.5, mat, idx: i };
+                scene.add(cluster);
+                cloudGroups.push(cluster);
+            }
+            updateCloudsForWeather();
+        }
+
+        function updateCloudsForWeather() {
+            if (!cloudGroups.length) return;
+            const isStorm = (weatherMode === 'thunderstorm' || weatherMode === 'tornado' || weatherMode === 'hurricane');
+            const isRain = (weatherMode === 'rain' || weatherMode === 'flood');
+            const isCloudy = (weatherMode === 'cloudy');
+            const isFog = (weatherMode === 'fog');
+            const isSnow = (weatherMode === 'snow');
+
+            let targetFraction = currentCloudCover / 100;
+            if (isStorm || isRain || isSnow) targetFraction = Math.max(targetFraction, 0.94);
+            else if (isCloudy) targetFraction = Math.max(targetFraction, 0.82);
+            else if (isFog) targetFraction = 0.75;
+            else if (weatherMode === 'sunny') targetFraction = Math.min(targetFraction, 0.25);
+
+            const visibleCount = Math.max(3, Math.round(cloudGroups.length * targetFraction));
+            cloudGroups.forEach((cl, idx) => {
+                cl.visible = idx < visibleCount;
+                const m = cl.userData.mat;
+                if (isStorm) {
+                    m.color.setHex(0x334155);
+                    m.opacity = 0.92;
+                    cl.scale.set(1.45, 1.85, 1.45); // Towering cumulonimbus anvil clouds
+                    cl.position.y = cl.userData.baseY - 12;
+                } else if (isRain) {
+                    m.color.setHex(0x64748b);
+                    m.opacity = 0.88;
+                    cl.scale.set(1.25, 1.35, 1.25);
+                    cl.position.y = cl.userData.baseY - 6;
+                } else if (isFog) {
+                    m.color.setHex(0xcbd5e1);
+                    m.opacity = 0.55;
+                    cl.scale.set(1.6, 0.65, 1.6);
+                    cl.position.y = 26 + (idx % 5) * 6;
+                } else if (isSnow) {
+                    m.color.setHex(0xe2e8f0);
+                    m.opacity = 0.86;
+                    cl.scale.set(1.15, 1.1, 1.15);
+                    cl.position.y = cl.userData.baseY;
+                } else if (isCloudy) {
+                    m.color.setHex(0x94a3b8);
+                    m.opacity = 0.88;
+                    cl.scale.set(1.2, 1.2, 1.2);
+                    cl.position.y = cl.userData.baseY;
+                } else {
+                    m.color.setHex(0xffffff);
+                    m.opacity = 0.78;
+                    cl.scale.set(1.0, 1.0, 1.0);
+                    cl.position.y = cl.userData.baseY;
+                }
+            });
+        }
+
+        function playThunderSound() {
+            const ctx = getAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+            try {
+                const dur = 2.4;
+                const bufSize = Math.floor(ctx.sampleRate * dur);
+                const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) {
+                    const env = Math.pow(1 - i / bufSize, 1.6);
+                    data[i] = (Math.random() * 2 - 1) * env;
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const lp = ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(220, ctx.currentTime);
+                lp.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + dur);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.42, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                src.connect(lp);
+                lp.connect(g);
+                g.connect(masterGain || ctx.destination);
+                src.start();
+            } catch (e) {}
+        }
+
+        function triggerLightningBolt() {
+            const px = model ? model.position.x : 0;
+            const pz = model ? model.position.z : 0;
+            const bx = px + (Math.random() - 0.5) * 260;
+            const bz = pz + (Math.random() - 0.5) * 260;
+            const topY = 105 + Math.random() * 25;
+            const groundY = Math.max(0, getTerrainHeight(bx, bz));
+
+            const pts = [];
+            const segs = 10;
+            for (let s = 0; s <= segs; s++) {
+                const t = s / segs;
+                const jitter = (s === 0 || s === segs) ? 0 : 7.5;
+                pts.push(new THREE.Vector3(
+                    bx + (Math.random() - 0.5) * jitter,
+                    THREE.MathUtils.lerp(topY, groundY, t),
+                    bz + (Math.random() - 0.5) * jitter
+                ));
+            }
+            const boltGeo = new THREE.BufferGeometry().setFromPoints(pts);
+            const boltMat = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 1.0 });
+            const bolt = new THREE.Line(boltGeo, boltMat);
+            scene.add(bolt);
+            lightningBolts.push({ mesh: bolt, life: 0.28 });
+
+            lightningFlashIntensity = 1.0;
+            if (lightningFlashLight) {
+                lightningFlashLight.position.set(bx, topY * 0.7, bz);
+                lightningFlashLight.intensity = 18;
+            }
+            setTimeout(() => playThunderSound(), 180 + Math.random() * 650);
         }
 
         function clearSpecialWeatherFX() {
@@ -1515,7 +1837,12 @@
             const btn = document.getElementById('weather-btn');
             if (btn) btn.textContent = `WEATHER: ${type.toUpperCase()}`;
 
-            if (type === 'clear' || type === 'sunny' || type === 'fog') {
+            updateCloudsForWeather();
+            const readout = document.getElementById('weather-status-readout');
+            if (readout) {
+                readout.textContent = `Active: ${type.toUpperCase()} | Clouds: ${Math.round(currentCloudCover)}% | Sync: ${localWeatherEnabled ? 'ON' : 'OFF'}`;
+            }
+            if (type === 'clear' || type === 'sunny' || type === 'cloudy' || type === 'fog') {
                 return;
             }
 
@@ -1559,7 +1886,7 @@
                 if (type === 'hurricane') quakeIntensity = 0.14;
             }
 
-            const isRainLike = (type === 'rain' || type === 'flood' || type === 'tornado' || type === 'hurricane');
+            const isRainLike = (type === 'rain' || type === 'thunderstorm' || type === 'flood' || type === 'tornado' || type === 'hurricane');
             const isSnow = (type === 'snow');
             const count = (type === 'hurricane' || type === 'flood') ? 3200 : isRainLike ? 2500 : isSnow ? 1200 : 700;
             const geometry = new THREE.BufferGeometry();
@@ -1606,48 +1933,103 @@
                 const { latitude, longitude } = pos.coords;
                 let detectedMode = 'sunny';
                 let forecastSummary = 'Clear / Sunny';
+                let wc = 0, wind = 0, precip = 0, gusts = 0;
+
                 try {
-                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,cloud_cover,wind_speed_10m,precipitation&daily=weather_code,precipitation_sum,wind_speed_10m_max&timezone=auto`;
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,precipitation,rain,showers&timezone=auto`;
                     const res = await fetch(url);
                     const data = await res.json();
                     const cur = data.current || {};
-                    const wc = cur.weather_code ?? 0;
-                    const wind = cur.wind_speed_10m ?? 0;
-                    const precip = cur.precipitation ?? 0;
+                    wc = cur.weather_code ?? 0;
+                    wind = cur.wind_speed_10m ?? 0;
+                    gusts = cur.wind_gusts_10m ?? 0;
+                    precip = cur.precipitation ?? ((cur.rain || 0) + (cur.showers || 0));
+                    currentCloudCover = cur.cloud_cover ?? 25;
 
                     if (wind >= 95 && (wc >= 80 || precip >= 5)) {
                         detectedMode = 'hurricane';
                         forecastSummary = `Hurricane Conditions (${Math.round(wind)} km/h wind)`;
-                    } else if (wc === 95 || wc === 96 || wc === 99) {
+                    } else if ((wc === 95 || wc === 96 || wc === 99) && (wind >= 65 || gusts >= 85)) {
                         detectedMode = 'tornado';
-                        forecastSummary = 'Severe Storm / Tornado Watch';
+                        forecastSummary = 'Severe Supercell / Tornado Watch';
+                    } else if (wc === 95 || wc === 96 || wc === 99 || (precip >= 3.5 && currentCloudCover >= 80)) {
+                        detectedMode = 'thunderstorm';
+                        forecastSummary = `Cloudy, Rain & Thunderstorms (${currentCloudCover}% clouds)`;
                     } else if (precip >= 15) {
                         detectedMode = 'flood';
                         forecastSummary = `Heavy Rain / Flood (${precip} mm)`;
                     } else if ((wc >= 71 && wc <= 77) || wc === 85 || wc === 86) {
                         detectedMode = 'snow';
-                        forecastSummary = 'Local Snowfall';
-                    } else if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82)) {
+                        forecastSummary = `Local Snowfall (${currentCloudCover}% clouds)`;
+                    } else if ((wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82) || precip > 0.1) {
                         detectedMode = 'rain';
-                        forecastSummary = 'Local Rain';
+                        forecastSummary = `Cloudy & Rain (${currentCloudCover}% clouds)`;
                     } else if (wc === 45 || wc === 48) {
                         detectedMode = 'fog';
                         forecastSummary = 'Dense Local Fog';
+                    } else if (wc === 2 || wc === 3 || currentCloudCover >= 65) {
+                        detectedMode = 'cloudy';
+                        forecastSummary = `Cloudy (${currentCloudCover}% clouds)`;
                     } else {
                         detectedMode = 'sunny';
-                        forecastSummary = 'Local Sunny / Clear';
+                        forecastSummary = `Sunny / Clear (${currentCloudCover}% clouds)`;
                     }
                 } catch (e) {
-                    showNotification('Could not reach weather forecast service.');
+                    showNotification('Could not reach Open-Meteo weather service.');
                     return;
                 }
+
+                // Cross-check official NWS hourly forecast & alerts (for US locations)
+                try {
+                    const ptRes = await fetch(`https://api.weather.gov/points/${latitude.toFixed(4)},${longitude.toFixed(4)}`);
+                    if (ptRes.ok) {
+                        const ptData = await ptRes.json();
+                        const hourlyUrl = ptData.properties?.forecastHourly;
+                        if (hourlyUrl) {
+                            const hRes = await fetch(hourlyUrl);
+                            if (hRes.ok) {
+                                const hData = await hRes.json();
+                                const period = hData.properties?.periods?.[0];
+                                const shortFc = (period?.shortForecast || '').toLowerCase();
+                                if (shortFc.includes('tornado')) {
+                                    detectedMode = 'tornado';
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('hurricane')) {
+                                    detectedMode = 'hurricane';
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('thunder') || shortFc.includes('t-storm') || shortFc.includes('lightning')) {
+                                    detectedMode = 'thunderstorm';
+                                    currentCloudCover = Math.max(currentCloudCover, 92);
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('flood')) {
+                                    detectedMode = 'flood';
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('snow') || shortFc.includes('blizzard')) {
+                                    detectedMode = 'snow';
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('rain') || shortFc.includes('shower') || shortFc.includes('drizzle')) {
+                                    if (detectedMode !== 'thunderstorm' && detectedMode !== 'flood') detectedMode = 'rain';
+                                    currentCloudCover = Math.max(currentCloudCover, 85);
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('fog') || shortFc.includes('mist')) {
+                                    detectedMode = 'fog';
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                } else if (shortFc.includes('cloud') || shortFc.includes('overcast')) {
+                                    if (detectedMode === 'sunny' || detectedMode === 'clear') detectedMode = 'cloudy';
+                                    currentCloudCover = Math.max(currentCloudCover, 78);
+                                    forecastSummary = `NWS: ${period.shortForecast}`;
+                                }
+                            }
+                        }
+                    }
+                } catch (e) {}
 
                 // Optional nearby earthquake check (USGS)
                 try {
                     const qUrl = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=${latitude}&longitude=${longitude}&maxradiuskm=250&minmagnitude=2.5&limit=1`;
                     const qRes = await fetch(qUrl);
                     const qData = await qRes.json();
-                    if (qData.features && qData.features.length > 0 && detectedMode === 'sunny') {
+                    if (qData.features && qData.features.length > 0 && (detectedMode === 'sunny' || detectedMode === 'cloudy')) {
                         const mag = qData.features[0].properties?.mag;
                         detectedMode = 'earthquake';
                         forecastSummary = `Nearby Seismic Activity (M${mag})`;
@@ -1655,6 +2037,10 @@
                 } catch (e) {}
 
                 triggerPrecipitationEngine(detectedMode);
+                const readout = document.getElementById('weather-status-readout');
+                if (readout) {
+                    readout.textContent = `Active: ${detectedMode.toUpperCase()} | ${forecastSummary}`;
+                }
                 showNotification(`Local Weather Synced: ${forecastSummary}`);
             }, () => {
                 showNotification('Location consent declined — Local Weather OFF.');
@@ -1669,6 +2055,11 @@
                 btn.textContent = `LOCAL WEATHER: ${enabled ? 'ON' : 'OFF'}`;
                 btn.style.background = enabled ? 'rgba(16, 185, 129, 0.92)' : 'rgba(108, 117, 125, 0.9)';
             }
+            const panelSyncBtn = document.getElementById('weather-panel-sync-btn');
+            if (panelSyncBtn) {
+                panelSyncBtn.textContent = `LOCAL WEATHER SYNC: ${enabled ? 'ON' : 'OFF'}`;
+                panelSyncBtn.style.background = enabled ? 'rgba(16, 185, 129, 0.92)' : 'rgba(108, 117, 125, 0.9)';
+            }
             if (localWeatherInterval) {
                 clearInterval(localWeatherInterval);
                 localWeatherInterval = null;
@@ -1682,7 +2073,7 @@
         }
 
         function handleWeatherButton() {
-            const order = ['clear', 'sunny', 'rain', 'snow', 'fog', 'flood', 'earthquake', 'tornado', 'hurricane'];
+            const order = ['clear', 'sunny', 'cloudy', 'rain', 'thunderstorm', 'snow', 'fog', 'flood', 'earthquake', 'tornado', 'hurricane'];
             const nextType = order[(order.indexOf(weatherMode) + 1) % order.length];
             triggerPrecipitationEngine(nextType);
             showNotification(`Weather Mode: ${nextType.toUpperCase()}`);
@@ -1696,6 +2087,24 @@
         document.getElementById('local-weather-btn')?.addEventListener('click', (e) => {
             e.preventDefault();
             setLocalWeatherState(!localWeatherEnabled);
+        });
+
+        document.getElementById('weather-panel-sync-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            setLocalWeatherState(!localWeatherEnabled);
+        });
+
+        document.querySelectorAll('.weather-choice-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const mode = btn.getAttribute('data-weather');
+                if (!mode) return;
+                if (mode === 'cloudy') currentCloudCover = 88;
+                else if (mode === 'sunny' || mode === 'clear') currentCloudCover = 20;
+                else currentCloudCover = 95;
+                triggerPrecipitationEngine(mode);
+                showNotification(`Weather Pattern: ${mode.toUpperCase()}`);
+            });
         });
 
         function updateMapSkyAndWeather(dt) {
@@ -1726,8 +2135,15 @@
             const skyCol = daySkyColor.clone().lerp(nightSkyColor, currentNightFactor);
             if (weatherMode === 'fog') {
                 skyCol.lerp(fogSkyColor, 0.72);
-            } else if (weatherMode === 'rain' || weatherMode === 'flood' || weatherMode === 'tornado' || weatherMode === 'hurricane') {
+            } else if (weatherMode === 'cloudy') {
+                skyCol.lerp(stormSkyColor, 0.35);
+            } else if (weatherMode === 'rain' || weatherMode === 'thunderstorm' || weatherMode === 'flood' || weatherMode === 'tornado' || weatherMode === 'hurricane') {
                 skyCol.lerp(stormSkyColor, 0.55);
+            }
+            if (lightningFlashIntensity > 0.01) {
+                skyCol.lerp(new THREE.Color(0xe0f2fe), lightningFlashIntensity * 0.65);
+                lightningFlashIntensity = Math.max(0, lightningFlashIntensity - dt * 4.5);
+                if (lightningFlashLight) lightningFlashLight.intensity = lightningFlashIntensity * 18;
             }
             scene.background.copy(skyCol);
             if (scene.fog) scene.fog.color.copy(skyCol);
@@ -1755,6 +2171,32 @@
                 const tQ = Date.now() * 0.045;
                 camera.position.x += Math.sin(tQ) * quakeIntensity;
                 camera.position.y += Math.cos(tQ * 1.3) * quakeIntensity * 0.6;
+            }
+
+            // Cloud drift
+            const windMult = (weatherMode === 'hurricane' || weatherMode === 'tornado') ? 5.5 : (weatherMode === 'thunderstorm' || weatherMode === 'rain') ? 2.4 : 1.0;
+            cloudGroups.forEach(cl => {
+                if (!cl.visible) return;
+                cl.position.x += cl.userData.speed * windMult * dt;
+                if (cl.position.x > 460) cl.position.x = -460;
+            });
+
+            // Lightning & Thunder
+            if (weatherMode === 'thunderstorm' || weatherMode === 'tornado' || weatherMode === 'hurricane' || weatherMode === 'rain') {
+                lightningTimer -= dt;
+                if (lightningTimer <= 0) {
+                    triggerLightningBolt();
+                    lightningTimer = weatherMode === 'rain' ? (10 + Math.random() * 12) : (2.5 + Math.random() * 5.0);
+                }
+            }
+            for (let i = lightningBolts.length - 1; i >= 0; i--) {
+                const lb = lightningBolts[i];
+                lb.life -= dt;
+                lb.mesh.material.opacity = Math.max(0, lb.life / 0.28);
+                if (lb.life <= 0) {
+                    scene.remove(lb.mesh);
+                    lightningBolts.splice(i, 1);
+                }
             }
 
             // Fireworks
@@ -3438,7 +3880,7 @@
 
             document.addEventListener('keydown', (e) => { if(e.code === 'Space') handlePlayerShoot(); });
             document.addEventListener('mousedown', (e) => {
-                if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) handlePlayerShoot();
+                if (e.target.tagName !== 'BUTTON' && !e.target.closest('#clock-menu-btn') && !e.target.closest('#time-container') && !e.target.closest('.joystick-container') && !e.target.closest('#camera-controls-ui') && !e.target.closest('#weather-menu-btn') && !e.target.closest('#weather-panel') && !e.target.closest('#settings-panel') && !e.target.closest('#settings-toggle-btn') && !e.target.closest('#heli-quick-ui') && !e.target.closest('#police-quick-ui') && !e.target.closest('#top-right-cam-ui') && !e.target.closest('#drive-quick-ui') && !e.target.closest('#box-quick-ui') && !e.target.closest('#death-overlay')) handlePlayerShoot();
             });
         }
 
@@ -3590,6 +4032,11 @@
                         const fwdCar = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
                         const vSpeed = activeVehicle.userData.vehicleSpeed || 38;
                         activeVehicle.position.add(fwdCar.multiplyScalar(computedMoveZ * dt * -vSpeed));
+                        if (!activeVehicle.userData.isWater) {
+                            activeVehicle.position.y = Math.max(0, getTerrainHeight(activeVehicle.position.x, activeVehicle.position.z));
+                        } else {
+                            activeVehicle.position.y = 0;
+                        }
                     }
                     model.position.copy(activeVehicle.position);
                     model.rotation.y = characterRotationY;
@@ -3611,6 +4058,7 @@
                         model.position.x = Math.max(-46.5, Math.min(-37.5, model.position.x));
                         model.position.z = Math.max(-46.5, Math.min(-37.5, model.position.z));
                     }
+                    model.position.y = Math.max(0, getTerrainHeight(model.position.x, model.position.z));
                 }
                 const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
 
