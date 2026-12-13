@@ -471,14 +471,31 @@
     <div id="joystick-right" class="joystick-container"><div id="handle-right" class="handle"></div></div>
     <button id="fire-button">FIRE</button>
 
+    <div id="temp-fx-overlay" style="pointer-events:none; position:fixed; inset:0; z-index:5; transition:box-shadow 0.8s ease, background 0.8s ease;"></div>
+    <div id="compass-bar" style="pointer-events:none; position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:18; background:rgba(15,23,42,0.82); border:1px solid rgba(56,189,248,0.45); color:#e2e8f0; font-family:Arial,sans-serif; font-size:12px; font-weight:bold; padding:4px 14px; border-radius:999px; letter-spacing:0.08em;">N 0°</div>
+    <div id="sky-target-hud" style="display:none; pointer-events:none; position:fixed; top:42px; left:50%; transform:translateX(-50%); z-index:18; background:rgba(15,23,42,0.86); border:1px solid rgba(250,204,21,0.65); color:#fde68a; font-family:Arial,sans-serif; font-size:11px; font-weight:bold; padding:4px 12px; border-radius:8px;"></div>
     <!-- Weather Icon Button & Weather Patterns Drawer -->
     <button id="weather-menu-btn" title="Weather Conditions & Sync">⛅</button>
     <div id="weather-panel">
         <div style="color:#facc15; font-weight:bold; font-size:13px; margin-bottom:6px; letter-spacing:0.05em;">WEATHER &amp; DISASTER CONTROLS</div>
         <div id="weather-status-readout" style="font-size:11px; color:#cbd5e1; background:rgba(255,255,255,0.06); padding:6px 8px; border-radius:6px; margin-bottom:8px;">
-            Active: CLEAR | Clouds: 25% | Sync: OFF
+            Active: CLEAR | Clouds: 25% | Temp: 72°F (WARM) | Sync: OFF
         </div>
         <button id="weather-panel-sync-btn" class="cam-btn" style="width:100%; background: rgba(108, 117, 125, 0.9); margin-bottom:6px;">LOCAL WEATHER SYNC: OFF</button>
+        <button id="weather-radio-btn" class="cam-btn" style="width:100%; background: rgba(108, 117, 125, 0.9); margin-bottom:6px;">WEATHER RADIO: OFF</button>
+        <div id="radar-scrubber-bar" style="display:flex; align-items:center; gap:6px; margin-bottom:6px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
+            <button id="radar-play-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(14,165,233,0.9);">RADAR: PLAY</button>
+            <input id="radar-frame-slider" type="range" min="0" max="4" value="0" style="flex:1; accent-color:#38bdf8;">
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <button id="dispatch-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(234,179,8,0.9);">DISPATCH</button>
+            <button id="drone-scout-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SCOUT: OFF</button>
+            <button id="sos-beacon-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SOS: OFF</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
+            <span id="cache-status-readout" style="font-size:11px; color:#94a3b8;">Cached Tiles: 0 | Offline Ready</span>
+            <button id="clear-map-cache-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(220, 38, 38, 0.85);">CLEAR CACHE</button>
+        </div>
         <div style="display:flex; gap:6px; margin-bottom:8px;">
             <input id="location-search-input" type="text" placeholder="Address or lat,lon (e.g. 30 Almond Way, Covington GA)" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:6px; padding:6px 8px; font-size:16px; box-sizing:border-box;">
             <button id="location-search-btn" class="cam-btn" style="padding:6px 10px; font-size:11px; background:rgba(14,165,233,0.9);">GO</button>
@@ -522,6 +539,21 @@
                 <option value="gamepad">Bluetooth Gamepad</option>
             </select>
         </div>
+        <div id="offline-squad-panel" style="margin-top: 10px; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 6px; color: white; font-family: Arial; font-size: 11px;">
+            <div style="color:#38bdf8; font-weight:bold; margin-bottom:4px; letter-spacing:0.04em;">OFFLINE &amp; LOCAL SQUAD</div>
+            <div id="squad-peer-status" style="color:#a7f3d0; margin-bottom:6px; font-size:10px;">Offline Peers: 0 | Tab Sync: ON</div>
+            <input id="squad-callsign-input" type="text" placeholder="Callsign (e.g. Unit-42)" style="width:100%; box-sizing:border-box; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:5px 6px; font-size:12px; margin-bottom:6px;">
+            <div style="display:flex; gap:4px; margin-bottom:4px;">
+                <button id="p2p-host-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(14,165,233,0.9);">HOST P2P</button>
+                <button id="p2p-join-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(16,185,129,0.9);">JOIN P2P</button>
+                <button id="p2p-answer-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(139,92,246,0.9);">CONNECT</button>
+            </div>
+            <textarea id="p2p-signal-box" rows="2" placeholder="Paste P2P Offer/Answer code here (no server needed)" style="width:100%; box-sizing:border-box; background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:4px; padding:4px; font-size:10px; resize:none; margin-bottom:6px;"></textarea>
+            <div style="display:flex; gap:4px;">
+                <input id="lan-ws-url" type="text" placeholder="ws://192.168.x.x:8787" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:4px 6px; font-size:11px;">
+                <button id="lan-ws-btn" class="cam-btn" style="font-size:10px; padding:5px 8px; background:rgba(108,117,125,0.9);">LAN: OFF</button>
+            </div>
+        </div>
     </div>
 
     <!-- Always-Visible Camera Controls Above FIRE Button -->
@@ -560,6 +592,7 @@
         <button id="police-exit-btn" class="cam-btn" style="background: rgba(40, 167, 69, 0.9);">EXIT CAR (F)</button>
         <button id="police-cuff-btn" class="cam-btn" style="background: rgba(220, 53, 69, 0.9);">CUFF SUSPECT (R)</button>
         <button id="police-siren-btn" class="cam-btn" style="background: rgba(37, 99, 235, 0.9);">SIREN: ON</button>
+        <button id="siren-tone-btn" class="cam-btn" style="background: rgba(71, 85, 105, 0.9);">TONE: WAIL</button>
     </div>
 
     <div id="tour-caption" style="display: none; position: fixed; bottom: 126px; left: 50%; transform: translateX(-50%); z-index: 1200; max-width: 640px; width: 88%; background: rgba(10, 15, 28, 0.86); border: 1px solid rgba(20, 184, 166, 0.7); border-radius: 10px; padding: 12px 18px; color: #f8fafc; font-family: Arial, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.45); pointer-events: none;">
@@ -1053,14 +1086,28 @@
             }
         }
 
-        function createBullet(position, direction) {
-            const geometry = new THREE.SphereGeometry(zombiePowerUp.bigBullets ? 1.25 : 0.5, 8, 8);
-            const material = new THREE.MeshBasicMaterial({ color: zombiePowerUp.bigBullets ? 0xffd700 : 0x00ffff });
+        let tankExplosions = [];
+        function spawnTankExplosion(pos) {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.5, 2.2, 24),
+                new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.set(pos.x, Math.max(0.25, pos.y), pos.z);
+            scene.add(ring);
+            tankExplosions.push({ mesh: ring, life: 0.45 });
+        }
+
+        function createBullet(position, direction, isTankShell = false) {
+            const r = isTankShell ? 0.95 : (zombiePowerUp.bigBullets ? 1.25 : 0.5);
+            const geometry = new THREE.SphereGeometry(r, 10, 10);
+            const material = new THREE.MeshBasicMaterial({ color: isTankShell ? 0xf97316 : (zombiePowerUp.bigBullets ? 0xffd700 : 0x00ffff) });
             const bullet = new THREE.Mesh(geometry, material);
             bullet.position.set(position.x, position.y + 2, position.z);
             bullet.direction = direction.normalize();
-            bullet.speed = 2.0;
+            bullet.speed = isTankShell ? 4.2 : 2.0;
             bullet.isPlayerBullet = true;
+            bullet.isTankShell = isTankShell;
             scene.add(bullet);
             bullets.push(bullet);
         }
@@ -1078,11 +1125,27 @@
         }
 
         function updateBullets(deltaTime) {
+            for (let e = tankExplosions.length - 1; e >= 0; e--) {
+                const ex = tankExplosions[e];
+                ex.life -= deltaTime;
+                ex.mesh.scale.addScalar(deltaTime * 16);
+                ex.mesh.material.opacity = Math.max(0, ex.life / 0.45);
+                if (ex.life <= 0) {
+                    scene.remove(ex.mesh);
+                    tankExplosions.splice(e, 1);
+                }
+            }
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const bullet = bullets[i];
                 bullet.position.addScaledVector(bullet.direction, bullet.speed);
-                
-                if (model && bullet.position.distanceTo(model.position) > 120) {
+                if (bullet.isTankShell && bullet.position.y <= 0.3) {
+                    spawnTankExplosion(bullet.position);
+                    scene.remove(bullet);
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                const refP = activeVehicle ? activeVehicle.position : (model ? model.position : null);
+                if (refP && bullet.position.distanceTo(refP) > (bullet.isTankShell ? 220 : 120)) {
                     scene.remove(bullet);
                     bullets.splice(i, 1);
                     continue;
@@ -1092,8 +1155,9 @@
                     let hitZombie = false;
                     for (let z = zombies.length - 1; z >= 0; z--) {
                         const targetZ = zombies[z];
-                        if (bullet.position.distanceTo(targetZ.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0))) < (zombiePowerUp.bigBullets ? 3.0 : 2.1)) {
-                            targetZ.hp -= (zombiePowerUp.bigBullets ? 3 : 1);
+                        if (bullet.position.distanceTo(targetZ.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0))) < (bullet.isTankShell ? 4.5 : (zombiePowerUp.bigBullets ? 3.0 : 2.1))) {
+                            if (bullet.isTankShell) spawnTankExplosion(bullet.position);
+                            targetZ.hp -= (bullet.isTankShell ? 5 : (zombiePowerUp.bigBullets ? 3 : 1));
                             scene.remove(bullet); bullets.splice(i, 1); hitZombie = true;
                             if (targetZ.hp <= 0) {
                                 if (Math.random() < 0.2) spawnHealthPackage(targetZ.mesh.position);
@@ -1114,8 +1178,9 @@
                     }
                     for (let b = bosses.length - 1; b >= 0; b--) {
                         const targetBoss = bosses[b];
-                        if (bullet.position.distanceTo(targetBoss.mesh.position) < 3) {
-                            targetBoss.health--;
+                        if (bullet.position.distanceTo(targetBoss.mesh.position) < (bullet.isTankShell ? 4.8 : 3)) {
+                            if (bullet.isTankShell) spawnTankExplosion(bullet.position);
+                            targetBoss.health -= (bullet.isTankShell ? 4 : 1);
                             scene.remove(bullet);
                             bullets.splice(i, 1);
                             
@@ -1212,6 +1277,24 @@
             minimapCtx.translate(cx, cz);
             minimapCtx.rotate(-characterRotationY);
 
+            if (cachedStreetSegments.length > 0) {
+                const pRef = activeVehicle ? activeVehicle.position : model.position;
+                minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
+                minimapCtx.lineWidth = 1.8;
+                for (let s = 0; s < cachedStreetSegments.length; s++) {
+                    const seg = cachedStreetSegments[s];
+                    if (!seg.pts || seg.pts.length < 2) continue;
+                    minimapCtx.beginPath();
+                    for (let k = 0; k < seg.pts.length; k++) {
+                        const rx = (seg.pts[k].x - pRef.x) * scale;
+                        const rz = (seg.pts[k].z - pRef.z) * scale;
+                        if (k === 0) minimapCtx.moveTo(rx, rz);
+                        else minimapCtx.lineTo(rx, rz);
+                    }
+                    minimapCtx.stroke();
+                }
+            }
+
             minimapCtx.fillStyle = '#ff0000';
             bosses.forEach(b => {
                 const dx = b.mesh.position.x - model.position.x;
@@ -1302,7 +1385,9 @@
             const waveStr = zombiesEnabled ? ` / W${zombieWave}` : '';
             document.getElementById('scoreDisplay').textContent = `Score: ${playerScore} (R${currentRound}${waveStr})${wantedStr}${jailStr}`;
             const heliAltStr = (activeVehicle && (activeVehicle.userData.isHelicopter || activeVehicle.userData.isFlying || activeVehicle.userData.isRocket)) ? ` | ALT: ${Math.round(activeVehicle.position.y)}m${activeVehicle.position.y > 220 ? ' (SPACE)' : ''}` : '';
-            document.getElementById('healthDisplay').textContent = `Health: ${playerHealth}${onPoliceDuty ? ' | APD DUTY' : ''}${heliAltStr}`;
+            const streetStr = currentStreetName ? ` | RD: ${currentStreetName}` : '';
+            const tempStr = (typeof currentTemperatureF === 'number') ? ` | ${Math.round(currentTemperatureF)}°F (${currentTempLabel})` : '';
+            document.getElementById('healthDisplay').textContent = `Health: ${playerHealth}${onPoliceDuty ? ' | APD DUTY' : ''}${heliAltStr}${streetStr}${tempStr}`;
 
             const driveUi = document.getElementById('drive-quick-ui');
             const driveBtn = document.getElementById('drive-btn');
@@ -1352,7 +1437,8 @@
         function handlePlayerShoot() {
             if (gameActive && model && !isJailed) {
                 if (playerShootCooldown > 0 && !zombiePowerUp.rapidFire) return;
-                playerShootCooldown = zombiePowerUp.rapidFire ? 0.07 : 0.16;
+                const isTank = !!(activeVehicle && activeVehicle.userData && activeVehicle.userData.isTank);
+                playerShootCooldown = isTank ? 0.42 : (zombiePowerUp.rapidFire ? 0.07 : 0.16);
                 const shooterPos = activeVehicle ? activeVehicle.position.clone() : model.position.clone();
                 const fwdShoot = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
                 const muzzlePos = activeVehicle
@@ -1381,8 +1467,13 @@
                 } else {
                     direction = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
                 }
-                createBullet(muzzlePos.clone().add(new THREE.Vector3(0, -2, 0)), direction);
-                playZombieSfx('shoot');
+                createBullet(muzzlePos.clone().add(new THREE.Vector3(0, -2, 0)), direction, isTank);
+                if (isTank) {
+                    playTankCannonSound();
+                    tankRecoilKick = 1.1;
+                } else {
+                    playZombieSfx('shoot');
+                }
                 if (!onPoliceDuty) {
                     const pPos = activeVehicle ? activeVehicle.position : model.position;
                     for (let i = 0; i < patrolCruisers.length; i++) {
@@ -1443,6 +1534,444 @@
         let localRoadsGroup = null;
         let heliPadGroup = null;
         let activeLocationCenter = null; // { lat, lon }
+        let gpsWorldOrigin = null; // Fixed { lat, lon } origin so far exploration never respawns player
+        let gpsCanvasMesh = null;
+        let loadedOsmTiles = new Map(); // tileKey -> { group, segs, buildingCount, lat, lon, savedAt }
+        let cachedStreetSegments = []; // [{ name, pts: [{ x, z }] }]
+        let localUrbanDensity = 0.5;
+        let currentStreetName = '';
+        let osmStreamingInFlight = false;
+        let osmLoadSeq = 0;
+        let lastStreamedMapAnchor = null;
+        let localWeatherWatchId = null;
+        let currentTemperatureF = 72;
+        let currentApparentF = 72;
+        let currentTempLabel = 'WARM';
+        let currentWindSpeedKmh = 10;
+        let currentWindDirDeg = 240;
+        let currentKpIndex = 2.0;
+        let currentForecastSummary = 'Clear / Sunny';
+        let weatherRadioEnabled = false;
+        let weatherRadioTimer = null;
+        let auroraRibbonMesh = null;
+        let coldBreathParticles = null;
+        let lastOverpassFetchAt = 0;
+        let lastOpenSkyFetchAt = 0;
+        let lastIssFetchAt = 0;
+        let lastMoonPhaseDay = -99999;
+        let issMesh = null;
+        let liveFlightTracks = [];
+        let manualLocationSearchActive = false;
+        let globalLabeledStreets = new Set();
+        let tankRecoilKick = 0;
+        let stormRadarLayerGroup = null;
+        let stormRadarStrikeSprites = [];
+        let lastRainViewerFetchAt = 0;
+        let skyGuideGroup = null;
+        let skyConstellationLines = [];
+        let skyDeepSkyMarkers = [];
+        let peerDeviceMarkers = new Map();
+        let stormRadarPaused = false;
+        let stormRadarManualFrame = 0;
+        let sirenToneIndex = 0; // 0=WAIL, 1=YELP, 2=PHASER
+        const SIREN_TONES = ['WAIL', 'YELP', 'PHASER'];
+        let dispatchMission = null; // { street, mesh, x, z }
+        let droneScoutActive = false;
+        let droneScoutAngle = 0;
+        let sosBeaconActive = false;
+        let sosBeepTimer = 0;
+        let gridBlackoutActive = false;
+        let lastBreadcrumbPos = null;
+        let breadcrumbGroup = null;
+        let hazardRingMesh = null;
+        let vehicleHeadlightMesh = null;
+        let skyTargetObjects = [];
+
+        function playDispatchChime() {
+            const ctx = getAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+            try {
+                const now = ctx.currentTime;
+                [880, 1174].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+                    const g = ctx.createGain();
+                    g.gain.setValueAtTime(0.18, now + idx * 0.11);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.14);
+                    osc.connect(g); g.connect(masterGain || ctx.destination);
+                    osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.15);
+                });
+            } catch (e) {}
+        }
+
+        function startDispatchMission() {
+            if (dispatchMission && dispatchMission.mesh) {
+                scene.remove(dispatchMission.mesh);
+                dispatchMission = null;
+            }
+            let tx = (Math.random() - 0.5) * 260;
+            let tz = (Math.random() - 0.5) * 260;
+            let stName = 'Sector Patrol Point';
+            if (cachedStreetSegments.length > 0) {
+                const named = cachedStreetSegments.filter(s => s.name && s.pts && s.pts.length >= 2);
+                const pick = (named.length > 0 ? named : cachedStreetSegments)[Math.floor(Math.random() * (named.length > 0 ? named.length : cachedStreetSegments.length))];
+                if (pick && pick.pts && pick.pts.length > 0) {
+                    const mp = pick.pts[Math.floor(pick.pts.length / 2)];
+                    tx = mp.x; tz = mp.z;
+                    stName = pick.name || 'Nearby Street';
+                }
+            }
+            const grp = new THREE.Group();
+            const beam = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.4, 2.6, 120, 12, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+            );
+            beam.position.y = 60;
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(4, 6, 24),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.25;
+            const lbl = createUsername(`DISPATCH: ${stName}`, '#facc15');
+            lbl.position.y = 14;
+            grp.add(beam, ring, lbl);
+            grp.position.set(tx, 0, tz);
+            scene.add(grp);
+            dispatchMission = { street: stName, mesh: grp, x: tx, z: tz };
+            playDispatchChime();
+            showNotification(`DISPATCH: Respond to ${stName}!`);
+        }
+
+        function dropBreadcrumbPin(x, z, save = true) {
+            if (!breadcrumbGroup) {
+                breadcrumbGroup = new THREE.Group();
+                scene.add(breadcrumbGroup);
+            }
+            const pin = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+            );
+            pin.position.set(x, 0.45, z);
+            breadcrumbGroup.add(pin);
+            while (breadcrumbGroup.children.length > 40) {
+                const old = breadcrumbGroup.children[0];
+                breadcrumbGroup.remove(old);
+                if (old.geometry) old.geometry.dispose();
+                if (old.material) old.material.dispose();
+            }
+            if (save) {
+                try {
+                    const arr = JSON.parse(localStorage.getItem('mev_breadcrumbs') || '[]');
+                    arr.push({ x: Math.round(x), z: Math.round(z) });
+                    while (arr.length > 40) arr.shift();
+                    localStorage.setItem('mev_breadcrumbs', JSON.stringify(arr));
+                } catch (e) {}
+            }
+        }
+
+        // Offline & Local Multi-Player Sync (localStorage + BroadcastChannel + Serverless WebRTC P2P + LAN WebSocket)
+        const OFFLINE_PLAYERS_KEY = 'mev_offline_players_v1';
+        let playerTabId = '';
+        try {
+            playerTabId = sessionStorage.getItem('mev_tab_player_id') || '';
+            if (!playerTabId) {
+                playerTabId = 'unit_' + Math.random().toString(36).slice(2, 8);
+                sessionStorage.setItem('mev_tab_player_id', playerTabId);
+            }
+        } catch (e) {
+            playerTabId = 'unit_' + Math.random().toString(36).slice(2, 8);
+        }
+        let playerCallsign = '';
+        try { playerCallsign = localStorage.getItem('mev_player_callsign') || ''; } catch (e) {}
+        if (!playerCallsign) playerCallsign = 'Unit-' + playerTabId.slice(-4).toUpperCase();
+
+        const offlinePlayerChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(OFFLINE_PLAYERS_KEY) : null;
+        let p2pPeerConn = null;
+        let p2pDataChannel = null;
+        let lanWsSocket = null;
+        let lastPeerBroadcastMs = 0;
+        let lastPeerSentPos = null;
+
+        function updateSquadStatusUI() {
+            const el = document.getElementById('squad-peer-status');
+            if (!el) return;
+            const p2pState = (p2pDataChannel && p2pDataChannel.readyState === 'open') ? 'P2P: ON' : 'P2P: OFF';
+            const lanState = (lanWsSocket && lanWsSocket.readyState === WebSocket.OPEN) ? 'LAN: ON' : 'LAN: OFF';
+            el.textContent = `Offline Peers: ${peerDeviceMarkers.size} | Tab Sync: ON | ${p2pState} | ${lanState}`;
+        }
+
+        function removeOfflinePeer(id) {
+            const entry = peerDeviceMarkers.get(id);
+            if (!entry) return;
+            if (entry.mesh && entry.mesh.parent) entry.mesh.parent.remove(entry.mesh);
+            peerDeviceMarkers.delete(id);
+            updateSquadStatusUI();
+        }
+
+        function upsertOfflinePeer(data, isCompanionDevice = false) {
+            if (!data || !data.id || data.id === playerTabId) return;
+            let px = typeof data.x === 'number' ? data.x : 0;
+            let py = typeof data.y === 'number' ? data.y : 0;
+            let pz = typeof data.z === 'number' ? data.z : 0;
+            if (gpsWorldOrigin && typeof data.lat === 'number' && typeof data.lon === 'number') {
+                const cosL = Math.cos(gpsWorldOrigin.lat * Math.PI / 180);
+                px = (data.lon - gpsWorldOrigin.lon) * 111320 * cosL * 0.45;
+                pz = -(data.lat - gpsWorldOrigin.lat) * 111320 * 0.45;
+            }
+            let entry = peerDeviceMarkers.get(data.id);
+            if (!entry) {
+                const g = new THREE.Group();
+                const uniformColor = isCompanionDevice ? 0xf43f5e : 0x0284c7;
+                const emissiveColor = isCompanionDevice ? 0x9f1239 : 0x0369a1;
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.1, 1.8, 0.7),
+                    new THREE.MeshPhongMaterial({ color: uniformColor, emissive: emissiveColor, emissiveIntensity: 0.4 })
+                );
+                body.position.y = 1.4;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshPhongMaterial({ color: 0xfde68a }));
+                head.position.y = 2.7;
+                const lbl = createUsername(data.label || (isCompanionDevice ? 'Companion Device' : 'Squad Unit'), isCompanionDevice ? '#fda4af' : '#7dd3fc');
+                lbl.position.y = 4.0;
+                const sosRing = new THREE.Mesh(
+                    new THREE.RingGeometry(1.1, 1.5, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+                );
+                sosRing.rotation.x = -Math.PI / 2;
+                sosRing.position.y = 4.6;
+                sosRing.visible = !!data.sos;
+                g.add(body, head, lbl, sosRing);
+                g.position.set(px, py, pz);
+                scene.add(g);
+                entry = {
+                    mesh: g,
+                    sosRing,
+                    targetPos: new THREE.Vector3(px, py, pz),
+                    targetRotY: typeof data.rotY === 'number' ? data.rotY : 0,
+                    lastSeen: Date.now(),
+                    persistent: !!isCompanionDevice
+                };
+                peerDeviceMarkers.set(data.id, entry);
+                updateSquadStatusUI();
+            } else {
+                entry.targetPos.set(px, py, pz);
+                if (typeof data.rotY === 'number') entry.targetRotY = data.rotY;
+                if (entry.sosRing) entry.sosRing.visible = !!data.sos;
+                entry.lastSeen = Date.now();
+            }
+        }
+
+        function handleIncomingPeerPacket(raw) {
+            try {
+                const msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (!msg || !msg.id || msg.id === playerTabId) return;
+                if (msg.type === 'leave') removeOfflinePeer(msg.id);
+                else upsertOfflinePeer(msg, false);
+            } catch (e) {}
+        }
+
+        if (offlinePlayerChannel) {
+            offlinePlayerChannel.onmessage = (ev) => handleIncomingPeerPacket(ev.data);
+        }
+
+        window.addEventListener('storage', (ev) => {
+            if (ev.key !== OFFLINE_PLAYERS_KEY || !ev.newValue) return;
+            try {
+                const map = JSON.parse(ev.newValue);
+                const now = Date.now();
+                Object.keys(map).forEach(k => {
+                    if (k !== playerTabId && map[k] && (now - (map[k].ts || 0) < 6500)) {
+                        upsertOfflinePeer(map[k], false);
+                    }
+                });
+            } catch (e) {}
+        });
+
+        function broadcastOfflineState(force = false) {
+            const now = Date.now();
+            const pPos = activeVehicle ? activeVehicle.position : (model ? model.position : null);
+            if (!pPos) return;
+            const moved = !lastPeerSentPos || Math.hypot(pPos.x - lastPeerSentPos.x, pPos.z - lastPeerSentPos.z) > 0.35;
+            if (!force && now - lastPeerBroadcastMs < (moved ? 180 : 1500)) return;
+            lastPeerBroadcastMs = now;
+            lastPeerSentPos = { x: pPos.x, z: pPos.z };
+
+            let lat = null, lon = null;
+            if (gpsWorldOrigin) {
+                const cosL = Math.cos(gpsWorldOrigin.lat * Math.PI / 180);
+                lat = gpsWorldOrigin.lat - (pPos.z / (111320 * 0.45));
+                lon = gpsWorldOrigin.lon + (pPos.x / (111320 * cosL * 0.45));
+            }
+            const pkt = {
+                type: 'pos',
+                id: playerTabId,
+                label: playerCallsign,
+                x: Number(pPos.x.toFixed(2)),
+                y: Number(pPos.y.toFixed(2)),
+                z: Number(pPos.z.toFixed(2)),
+                rotY: Number(characterRotationY.toFixed(3)),
+                lat,
+                lon,
+                sos: typeof sosBeaconActive !== 'undefined' ? sosBeaconActive : false,
+                ts: now
+            };
+            if (offlinePlayerChannel) {
+                try { offlinePlayerChannel.postMessage(pkt); } catch (e) {}
+            }
+            try {
+                const raw = localStorage.getItem(OFFLINE_PLAYERS_KEY);
+                const map = raw ? JSON.parse(raw) : {};
+                Object.keys(map).forEach(k => { if (!map[k] || now - (map[k].ts || 0) > 6500) delete map[k]; });
+                map[playerTabId] = pkt;
+                localStorage.setItem(OFFLINE_PLAYERS_KEY, JSON.stringify(map));
+            } catch (e) {}
+            if (p2pDataChannel && p2pDataChannel.readyState === 'open') {
+                try { p2pDataChannel.send(JSON.stringify(pkt)); } catch (e) {}
+            }
+            if (lanWsSocket && lanWsSocket.readyState === WebSocket.OPEN) {
+                try { lanWsSocket.send(JSON.stringify(pkt)); } catch (e) {}
+            }
+        }
+
+        function cleanupOwnOfflinePresence() {
+            const bye = { type: 'leave', id: playerTabId };
+            if (offlinePlayerChannel) {
+                try { offlinePlayerChannel.postMessage(bye); } catch (e) {}
+            }
+            try {
+                const raw = localStorage.getItem(OFFLINE_PLAYERS_KEY);
+                if (raw) {
+                    const map = JSON.parse(raw);
+                    delete map[playerTabId];
+                    localStorage.setItem(OFFLINE_PLAYERS_KEY, JSON.stringify(map));
+                }
+            } catch (e) {}
+            if (p2pDataChannel && p2pDataChannel.readyState === 'open') {
+                try { p2pDataChannel.send(JSON.stringify(bye)); } catch (e) {}
+            }
+            if (lanWsSocket && lanWsSocket.readyState === WebSocket.OPEN) {
+                try { lanWsSocket.send(JSON.stringify(bye)); } catch (e) {}
+            }
+        }
+        window.addEventListener('beforeunload', cleanupOwnOfflinePresence);
+        window.addEventListener('pagehide', cleanupOwnOfflinePresence);
+
+        function waitForIceComplete(pc) {
+            return new Promise((resolve) => {
+                if (pc.iceGatheringState === 'complete') { resolve(); return; }
+                const timer = setTimeout(resolve, 2500);
+                pc.addEventListener('icegatheringstatechange', () => {
+                    if (pc.iceGatheringState === 'complete') {
+                        clearTimeout(timer);
+                        resolve();
+                    }
+                });
+            });
+        }
+
+        function wireP2PDataChannel(dc) {
+            p2pDataChannel = dc;
+            dc.onopen = () => { updateSquadStatusUI(); broadcastOfflineState(true); };
+            dc.onclose = () => updateSquadStatusUI();
+            dc.onmessage = (ev) => handleIncomingPeerPacket(ev.data);
+        }
+
+        // Opt-in companion device / peer character placement on GPS map (for explicitly shared coordinates)
+        window.updatePeerDeviceCharacter = function(id, label, lat, lon) {
+            if (!gpsWorldOrigin || typeof lat !== 'number' || typeof lon !== 'number') return;
+            upsertOfflinePeer({ id, label: label || 'Companion Device', lat, lon }, true);
+        };
+
+        function playTankCannonSound() {
+            const ctx = getAudioCtx();
+            if (!ctx || ctx.state !== 'running') return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(115, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+                const og = ctx.createGain();
+                og.gain.setValueAtTime(0.65, now);
+                og.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.connect(og);
+                og.connect(masterGain || ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } catch (e) {}
+        }
+        let sharedOsmParkGeo = null, sharedOsmParkMat = null;
+        let sharedOsmWaterGeo = null, sharedOsmWaterMat = null;
+        let sharedOsmBoxGeo = null, sharedOsmLaneMat = null;
+
+        function ensureSharedOsmAssets() {
+            if (!sharedOsmParkGeo) sharedOsmParkGeo = new THREE.PlaneGeometry(1, 1);
+            if (!sharedOsmParkMat) sharedOsmParkMat = new THREE.MeshLambertMaterial({ color: 0x166534, side: THREE.DoubleSide });
+            if (!sharedOsmWaterGeo) sharedOsmWaterGeo = new THREE.PlaneGeometry(1, 1);
+            if (!sharedOsmWaterMat) sharedOsmWaterMat = new THREE.MeshPhongMaterial({ color: 0x0284c7, shininess: 85, specular: 0xbae6fd, side: THREE.DoubleSide });
+            if (!sharedOsmBoxGeo) sharedOsmBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+            if (!sharedOsmLaneMat) sharedOsmLaneMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+        }
+
+        function disposeTileGroup(grp) {
+            if (!grp) return;
+            grp.traverse(obj => {
+                if (obj.geometry && obj.geometry !== sharedOsmParkGeo && obj.geometry !== sharedOsmWaterGeo && obj.geometry !== sharedOsmBoxGeo) {
+                    obj.geometry.dispose();
+                }
+                if (obj.material && obj.material !== sharedOsmParkMat && obj.material !== sharedOsmWaterMat && obj.material !== sharedOsmLaneMat) {
+                    if (obj.material.map) obj.material.map.dispose();
+                    obj.material.dispose();
+                }
+            });
+        }
+
+        function updateCacheStatusUI() {
+            const el = document.getElementById('cache-status-readout');
+            if (!el) return;
+            let count = 0;
+            try {
+                const idx = JSON.parse(localStorage.getItem('mev_osm_tile_idx') || '[]');
+                count = Array.isArray(idx) ? idx.length : 0;
+            } catch (e) {}
+            const hasWeather = !!localStorage.getItem('mev_weather_cache');
+            el.textContent = `Cached Tiles: ${count} | ${hasWeather || count > 0 ? 'Offline Ready' : 'Online Only'}`;
+        }
+
+        function hydrateWeatherFromCache() {
+            try {
+                const wc = JSON.parse(localStorage.getItem('mev_weather_cache') || 'null');
+                if (wc && typeof wc.lat === 'number' && typeof wc.lon === 'number') {
+                    if (typeof wc.tempF === 'number') currentTemperatureF = wc.tempF;
+                    if (typeof wc.apparentF === 'number') currentApparentF = wc.apparentF;
+                    if (typeof wc.cloudCover === 'number') currentCloudCover = wc.cloudCover;
+                    if (typeof wc.windSpeed === 'number') currentWindSpeedKmh = wc.windSpeed;
+                    if (typeof wc.windDir === 'number') currentWindDirDeg = wc.windDir;
+                    if (typeof wc.kpIndex === 'number') currentKpIndex = wc.kpIndex;
+                    if (wc.summary) currentForecastSummary = wc.summary;
+                    return wc;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        async function clearAllMapCache() {
+            try {
+                const idx = JSON.parse(localStorage.getItem('mev_osm_tile_idx') || '[]');
+                if (Array.isArray(idx)) idx.forEach(k => localStorage.removeItem('mev_osm_tile_' + k));
+                ['mev_osm_tile_idx', 'mev_weather_cache', 'mev_space_weather_cache', 'mev_opensky_cache', 'mev_iss_cache'].forEach(k => localStorage.removeItem(k));
+            } catch (e) {}
+            try {
+                const db = await openMapCacheDB();
+                if (db) {
+                    const tx = db.transaction('tiles', 'readwrite');
+                    tx.objectStore('tiles').clear();
+                }
+            } catch (e) {}
+            updateCacheStatusUI();
+            showNotification('Offline map & weather cache cleared.');
+        }
 
         // Accurate North America / USA Geographic Projection (centered near 40N, 98W)
         function usaLonLatToXZ(lon, lat) {
@@ -1674,6 +2203,13 @@
         let quakeIntensity = 0;
         let fireworks = [];
         const daySkyColor = new THREE.Color(0xb0e0e6);
+        const _skyColScratch = new THREE.Color();
+        const _lightningColScratch = new THREE.Color(0xe0f2fe);
+        const _wetSpecCol = new THREE.Color(0x60a5fa);
+        const _drySpecCol = new THREE.Color(0x111827);
+        const _upAxisVec = new THREE.Vector3(0, 1, 0);
+        const _camDirScratch = new THREE.Vector3();
+        let _perfFrameCounter = 0;
         const nightSkyColor = new THREE.Color(0x050814);
         const stormSkyColor = new THREE.Color(0x4a5568);
         const fogSkyColor = new THREE.Color(0xcbd5e1);
@@ -1808,28 +2344,179 @@
             createWeatherClouds();
         }
 
+        function createCloudPuffTexture() {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 128;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(64, 58, 8, 64, 64, 60);
+            g.addColorStop(0, 'rgba(255,255,255,0.95)');
+            g.addColorStop(0.42, 'rgba(241,245,249,0.72)');
+            g.addColorStop(0.75, 'rgba(203,213,225,0.28)');
+            g.addColorStop(1, 'rgba(203,213,225,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createLightningBadgeTexture() {
+            const c = document.createElement('canvas');
+            c.width = 96; c.height = 96;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+            ctx.beginPath(); ctx.arc(48, 48, 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(54, 16); ctx.lineTo(30, 52); ctx.lineTo(46, 52);
+            ctx.lineTo(38, 80); ctx.lineTo(66, 44); ctx.lineTo(50, 44);
+            ctx.closePath();
+            ctx.fill();
+            return new THREE.CanvasTexture(c);
+        }
+
+        let stormRadarFrames = [];
+        let stormRadarPlaneMesh = null;
+        let stormRadarAnimClock = 0;
+
+        function createRadarBandTexture(mode, frameIdx = 0) {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 512, 512);
+            const isSevere = (mode === 'thunderstorm' || mode === 'tornado' || mode === 'hurricane');
+            const isSnow = (mode === 'snow');
+            const cellCount = isSevere ? 28 : 16;
+            const driftX = (frameIdx - 2) * 34;
+            const driftY = Math.sin(frameIdx * 0.8) * 14;
+            for (let i = 0; i < cellCount; i++) {
+                const cx = ((70 + ((i * 137) % 372) + driftX) + 512) % 512;
+                const cy = ((70 + ((i * 211) % 372) + driftY) + 512) % 512;
+                const rad = 42 + (i % 4) * 26;
+                const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+                if (isSnow) {
+                    g.addColorStop(0, 'rgba(216, 180, 254, 0.78)');
+                    g.addColorStop(0.55, 'rgba(96, 165, 250, 0.48)');
+                    g.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                } else if (isSevere) {
+                    g.addColorStop(0, 'rgba(239, 68, 68, 0.88)');
+                    g.addColorStop(0.28, 'rgba(250, 204, 21, 0.78)');
+                    g.addColorStop(0.58, 'rgba(34, 197, 94, 0.62)');
+                    g.addColorStop(0.84, 'rgba(37, 99, 235, 0.40)');
+                    g.addColorStop(1, 'rgba(37, 99, 235, 0)');
+                } else {
+                    g.addColorStop(0, 'rgba(34, 197, 94, 0.72)');
+                    g.addColorStop(0.55, 'rgba(37, 99, 235, 0.48)');
+                    g.addColorStop(1, 'rgba(37, 99, 235, 0)');
+                }
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+            }
+            return new THREE.CanvasTexture(c);
+        }
+
+        function updateHighAltitudeRadarLayer(mode) {
+            if (!stormRadarLayerGroup) {
+                stormRadarLayerGroup = new THREE.Group();
+                scene.add(stormRadarLayerGroup);
+            }
+            stormRadarFrames.forEach(tex => { if (tex && tex.dispose) tex.dispose(); });
+            stormRadarFrames = [];
+            stormRadarPlaneMesh = null;
+            while (stormRadarLayerGroup.children.length > 0) {
+                const ch = stormRadarLayerGroup.children[0];
+                if (ch.geometry) ch.geometry.dispose();
+                if (ch.material) {
+                    if (ch.material.map) ch.material.map.dispose();
+                    ch.material.dispose();
+                }
+                stormRadarLayerGroup.remove(ch);
+            }
+            stormRadarStrikeSprites = [];
+            const showRadar = (mode === 'rain' || mode === 'thunderstorm' || mode === 'tornado' || mode === 'hurricane' || mode === 'snow' || mode === 'flood');
+            stormRadarLayerGroup.visible = showRadar;
+            if (!showRadar) return;
+
+            for (let f = 0; f < 5; f++) {
+                stormRadarFrames.push(createRadarBandTexture(mode, f));
+            }
+            stormRadarPlaneMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(1100, 1100),
+                new THREE.MeshBasicMaterial({ map: stormRadarFrames[0], transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide })
+            );
+            stormRadarPlaneMesh.rotation.x = -Math.PI / 2;
+            stormRadarPlaneMesh.position.y = 36;
+            stormRadarLayerGroup.add(stormRadarPlaneMesh);
+
+            if (mode === 'thunderstorm' || mode === 'tornado' || mode === 'hurricane') {
+                const badgeTex = createLightningBadgeTexture();
+                for (let i = 0; i < 20; i++) {
+                    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTex, transparent: true, opacity: 0.94, depthTest: false }));
+                    const bx = (Math.random() - 0.5) * 680;
+                    const bz = (Math.random() - 0.5) * 680;
+                    sp.position.set(bx, 42 + (i % 3) * 4, bz);
+                    sp.scale.set(22, 22, 1);
+                    sp.userData = { baseX: bx, baseZ: bz, phase: Math.random() * Math.PI * 2 };
+                    stormRadarLayerGroup.add(sp);
+                    stormRadarStrikeSprites.push(sp);
+                }
+            }
+            // Throttled public RainViewer 5-frame radar loop (at most once per 5 min)
+            const nowMs = Date.now();
+            if (nowMs - lastRainViewerFetchAt >= 300000) {
+                lastRainViewerFetchAt = nowMs;
+                try {
+                    const ctrl = new AbortController();
+                    setTimeout(() => ctrl.abort(), 5000);
+                    fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: ctrl.signal })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => {
+                            if (d && d.radar && Array.isArray(d.radar.past) && d.radar.past.length > 0) {
+                                const pastFrames = d.radar.past.slice(-5).map(p => p.path);
+                                localStorage.setItem('mev_rainviewer_cache', JSON.stringify({ host: d.host || 'https://tilecache.rainviewer.com', paths: pastFrames, savedAt: nowMs }));
+                            }
+                        }).catch(() => {});
+                } catch (e) {}
+            }
+        }
+
         function createWeatherClouds() {
-            const puffGeo = new THREE.SphereGeometry(1, 8, 8);
-            for (let i = 0; i < 36; i++) {
+            const puffTex = createCloudPuffTexture();
+            for (let i = 0; i < 48; i++) {
                 const cluster = new THREE.Group();
-                const mat = new THREE.MeshPhongMaterial({
+                const topMat = new THREE.SpriteMaterial({
+                    map: puffTex,
                     color: 0xffffff,
                     transparent: true,
-                    opacity: 0.82,
-                    flatShading: true
+                    opacity: 0.78,
+                    depthWrite: false
                 });
-                const puffCount = 4 + (i % 3);
+                const baseMat = new THREE.SpriteMaterial({
+                    map: puffTex,
+                    color: 0xcbd5e1,
+                    transparent: true,
+                    opacity: 0.72,
+                    depthWrite: false
+                });
+                const puffCount = 6 + (i % 4);
                 for (let p = 0; p < puffCount; p++) {
-                    const puff = new THREE.Mesh(puffGeo, mat);
-                    puff.position.set((p - puffCount / 2) * 7.5, (p % 2) * 2.8, (Math.random() - 0.5) * 6);
-                    puff.scale.set(9 + Math.random() * 5, 4.5 + Math.random() * 3.5, 7 + Math.random() * 4);
+                    const isBase = p < 2;
+                    const puff = new THREE.Sprite(isBase ? baseMat : topMat);
+                    puff.position.set(
+                        (p - puffCount / 2) * 8.5 + (Math.random() - 0.5) * 4,
+                        isBase ? -2.2 : (1.5 + (p % 3) * 3.2),
+                        (Math.random() - 0.5) * 10
+                    );
+                    const sc = isBase ? (26 + Math.random() * 10) : (18 + Math.random() * 12);
+                    puff.scale.set(sc * 1.35, sc * 0.82, 1);
                     cluster.add(puff);
                 }
                 const angle = Math.random() * Math.PI * 2;
-                const rad = 40 + Math.random() * 380;
-                const baseY = 92 + Math.random() * 48;
+                const rad = 30 + Math.random() * 440;
+                const baseY = 88 + Math.random() * 54;
                 cluster.position.set(Math.cos(angle) * rad, baseY, Math.sin(angle) * rad);
-                cluster.userData = { baseY, speed: 2.2 + Math.random() * 3.5, mat, idx: i };
+                cluster.userData = { baseY, speed: 2.0 + Math.random() * 3.5, mat: topMat, baseMat, idx: i };
                 scene.add(cluster);
                 cloudGroups.push(cluster);
             }
@@ -1847,41 +2534,48 @@
             let targetFraction = currentCloudCover / 100;
             if (isStorm || isRain || isSnow) targetFraction = Math.max(targetFraction, 0.94);
             else if (isCloudy) targetFraction = Math.max(targetFraction, 0.82);
-            else if (isFog) targetFraction = 0.75;
-            else if (weatherMode === 'sunny') targetFraction = Math.min(targetFraction, 0.25);
+            else if (isFog) targetFraction = 0.78;
+            else if (weatherMode === 'sunny') targetFraction = Math.min(targetFraction, 0.28);
 
             const visibleCount = Math.max(3, Math.round(cloudGroups.length * targetFraction));
             cloudGroups.forEach((cl, idx) => {
                 cl.visible = idx < visibleCount;
                 const m = cl.userData.mat;
+                const bm = cl.userData.baseMat || m;
                 if (isStorm) {
-                    m.color.setHex(0x334155);
-                    m.opacity = 0.92;
-                    cl.scale.set(1.45, 1.85, 1.45); // Towering cumulonimbus anvil clouds
-                    cl.position.y = cl.userData.baseY - 12;
-                } else if (isRain) {
                     m.color.setHex(0x64748b);
-                    m.opacity = 0.88;
-                    cl.scale.set(1.25, 1.35, 1.25);
-                    cl.position.y = cl.userData.baseY - 6;
+                    bm.color.setHex(0x1e293b);
+                    m.opacity = 0.92; bm.opacity = 0.96;
+                    cl.scale.set(1.55, 1.95, 1.55); // Volumetric cumulonimbus anvil
+                    cl.position.y = cl.userData.baseY - 14;
+                } else if (isRain) {
+                    m.color.setHex(0x94a3b8);
+                    bm.color.setHex(0x334155);
+                    m.opacity = 0.88; bm.opacity = 0.92;
+                    cl.scale.set(1.3, 1.4, 1.3);
+                    cl.position.y = cl.userData.baseY - 8;
                 } else if (isFog) {
-                    m.color.setHex(0xcbd5e1);
-                    m.opacity = 0.55;
-                    cl.scale.set(1.6, 0.65, 1.6);
-                    cl.position.y = 26 + (idx % 5) * 6;
-                } else if (isSnow) {
                     m.color.setHex(0xe2e8f0);
-                    m.opacity = 0.86;
-                    cl.scale.set(1.15, 1.1, 1.15);
+                    bm.color.setHex(0xcbd5e1);
+                    m.opacity = 0.48; bm.opacity = 0.48;
+                    cl.scale.set(1.75, 0.65, 1.75);
+                    cl.position.y = 22 + (idx % 5) * 6;
+                } else if (isSnow) {
+                    m.color.setHex(0xf1f5f9);
+                    bm.color.setHex(0x94a3b8);
+                    m.opacity = 0.88; bm.opacity = 0.88;
+                    cl.scale.set(1.2, 1.15, 1.2);
                     cl.position.y = cl.userData.baseY;
                 } else if (isCloudy) {
-                    m.color.setHex(0x94a3b8);
-                    m.opacity = 0.88;
-                    cl.scale.set(1.2, 1.2, 1.2);
+                    m.color.setHex(0xcbd5e1);
+                    bm.color.setHex(0x64748b);
+                    m.opacity = 0.84; bm.opacity = 0.86;
+                    cl.scale.set(1.25, 1.2, 1.25);
                     cl.position.y = cl.userData.baseY;
                 } else {
                     m.color.setHex(0xffffff);
-                    m.opacity = 0.78;
+                    bm.color.setHex(0xdbeafe);
+                    m.opacity = 0.74; bm.opacity = 0.68;
                     cl.scale.set(1.0, 1.0, 1.0);
                     cl.position.y = cl.userData.baseY;
                 }
@@ -1917,34 +2611,48 @@
         }
 
         function triggerLightningBolt() {
-            const px = model ? model.position.x : 0;
-            const pz = model ? model.position.z : 0;
+            const px = (activeVehicle ? activeVehicle.position.x : (model ? model.position.x : 0));
+            const pz = (activeVehicle ? activeVehicle.position.z : (model ? model.position.z : 0));
             const bx = px + (Math.random() - 0.5) * 260;
             const bz = pz + (Math.random() - 0.5) * 260;
-            const topY = 105 + Math.random() * 25;
+            const topY = 102 + Math.random() * 28;
             const groundY = Math.max(0, getTerrainHeight(bx, bz));
 
+            const boltGroup = new THREE.Group();
             const pts = [];
-            const segs = 10;
+            const segs = 14;
             for (let s = 0; s <= segs; s++) {
                 const t = s / segs;
-                const jitter = (s === 0 || s === segs) ? 0 : 7.5;
-                pts.push(new THREE.Vector3(
+                const jitter = (s === 0 || s === segs) ? 0 : 9.5;
+                const p = new THREE.Vector3(
                     bx + (Math.random() - 0.5) * jitter,
                     THREE.MathUtils.lerp(topY, groundY, t),
                     bz + (Math.random() - 0.5) * jitter
-                ));
+                );
+                pts.push(p);
+                // Add realistic forked side branches
+                if (s > 2 && s < segs - 2 && Math.random() < 0.38) {
+                    const bPts = [p.clone()];
+                    let cur = p.clone();
+                    const bDirX = (Math.random() - 0.5) * 16;
+                    const bDirZ = (Math.random() - 0.5) * 16;
+                    for (let bs = 1; bs <= 4; bs++) {
+                        cur = cur.clone().add(new THREE.Vector3(bDirX * 0.28 + (Math.random() - 0.5) * 3, -7 - Math.random() * 5, bDirZ * 0.28 + (Math.random() - 0.5) * 3));
+                        bPts.push(cur);
+                    }
+                    const branchMat = new THREE.LineBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.85 });
+                    boltGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(bPts), branchMat));
+                }
             }
-            const boltGeo = new THREE.BufferGeometry().setFromPoints(pts);
-            const boltMat = new THREE.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 1.0 });
-            const bolt = new THREE.Line(boltGeo, boltMat);
-            scene.add(bolt);
-            lightningBolts.push({ mesh: bolt, life: 0.28 });
+            const boltMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0 });
+            boltGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), boltMat));
+            scene.add(boltGroup);
+            lightningBolts.push({ mesh: boltGroup, mat: boltMat, life: 0.34 });
 
             lightningFlashIntensity = 1.0;
             if (lightningFlashLight) {
-                lightningFlashLight.position.set(bx, topY * 0.7, bz);
-                lightningFlashLight.intensity = 18;
+                lightningFlashLight.position.set(bx, topY * 0.72, bz);
+                lightningFlashLight.intensity = 24;
             }
             setTimeout(() => playThunderSound(), 180 + Math.random() * 650);
         }
@@ -1972,9 +2680,11 @@
             if (btn) btn.textContent = `WEATHER: ${type.toUpperCase()}`;
 
             updateCloudsForWeather();
+            updateHighAltitudeRadarLayer(type);
+            updateTemperatureExpression();
             const readout = document.getElementById('weather-status-readout');
             if (readout) {
-                readout.textContent = `Active: ${type.toUpperCase()} | Clouds: ${Math.round(currentCloudCover)}% | Sync: ${localWeatherEnabled ? 'ON' : 'OFF'}`;
+                readout.textContent = `Active: ${type.toUpperCase()} | Clouds: ${Math.round(currentCloudCover)}% | Temp: ${Math.round(currentTemperatureF)}°F (${currentTempLabel}) | Kp: ${currentKpIndex.toFixed(1)} | Sync: ${localWeatherEnabled ? 'ON' : 'OFF'}`;
             }
             if (type === 'clear' || type === 'sunny' || type === 'cloudy' || type === 'fog') {
                 return;
@@ -2093,14 +2803,114 @@
             }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
         }
 
-        async function applyLocationAndWeather(latitude, longitude) {
-                let detectedMode = 'sunny';
-                let forecastSummary = 'Clear / Sunny';
+        function classifyTemperatureF(tempF) {
+            if (tempF <= 45) return 'COLD';
+            if (tempF <= 62) return 'COOL';
+            if (tempF <= 82) return 'WARM';
+            return 'HOT';
+        }
+
+        function updateTemperatureExpression() {
+            currentTempLabel = classifyTemperatureF(currentTemperatureF);
+            const ov = document.getElementById('temp-fx-overlay');
+            if (ov) {
+                if (currentTemperatureF <= 45) {
+                    const str = Math.min(0.45, (48 - currentTemperatureF) * 0.015);
+                    ov.style.boxShadow = `inset 0 0 75px rgba(56, 189, 248, ${str.toFixed(2)})`;
+                    ov.style.background = `rgba(186, 230, 253, ${(str * 0.14).toFixed(3)})`;
+                } else if (currentTemperatureF >= 83) {
+                    const str = Math.min(0.42, (currentTemperatureF - 80) * 0.014);
+                    ov.style.boxShadow = `inset 0 0 75px rgba(249, 115, 22, ${str.toFixed(2)})`;
+                    ov.style.background = `rgba(251, 146, 60, ${(str * 0.14).toFixed(3)})`;
+                } else {
+                    ov.style.boxShadow = 'none';
+                    ov.style.background = 'transparent';
+                }
+            }
+            if (coldBreathParticles) {
+                coldBreathParticles.visible = (currentTemperatureF <= 45);
+            }
+        }
+
+        async function fetchSpaceWeather() {
+            try {
+                const res = await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (Array.isArray(rows) && rows.length > 1) {
+                        const last = rows[rows.length - 1];
+                        const kp = parseFloat(last[1]);
+                        if (!isNaN(kp)) {
+                            currentKpIndex = kp;
+                            try { localStorage.setItem('mev_space_weather_cache', JSON.stringify({ kp, savedAt: Date.now() })); } catch (e) {}
+                            return kp;
+                        }
+                    }
+                }
+            } catch (e) {}
+            try {
+                const cached = JSON.parse(localStorage.getItem('mev_space_weather_cache') || 'null');
+                if (cached && typeof cached.kp === 'number') currentKpIndex = cached.kp;
+            } catch (e) {}
+            return currentKpIndex;
+        }
+
+        function speakWeatherRadioBroadcast() {
+            if (!weatherRadioEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const locLabel = currentStreetName ? `near ${currentStreetName}` : (activeLocationCenter ? `at coordinates ${activeLocationCenter.lat.toFixed(2)}, ${activeLocationCenter.lon.toFixed(2)}` : 'in your patrol sector');
+                const trafficCount = trafficVehicles ? trafficVehicles.filter(t => t.mesh && t.mesh.visible).length : 0;
+                const pedCount = aiWalkers ? aiWalkers.filter(w => w.mesh && w.mesh.visible).length : 0;
+                const spaceNote = currentKpIndex >= 4 ? `Space weather alert: geomagnetic Kp index is ${currentKpIndex.toFixed(1)}, aurora activity is visible.` : `Space weather is quiet with Kp index ${currentKpIndex.toFixed(1)}.`;
+                const actionNote = (typeof playerWantedLevel === 'number' && playerWantedLevel > 0)
+                    ? `Action news: active police pursuit with ${trafficCount} patrol units and ${pedCount} pedestrians in the area.`
+                    : `Local traffic report: ${trafficCount} vehicles and ${pedCount} pedestrians active ${locLabel}.`;
+                const text = `Weather Radio update ${locLabel}. Current conditions: ${currentForecastSummary}. Temperature is ${Math.round(currentTemperatureF)} degrees Fahrenheit, feeling ${currentTempLabel.toLowerCase()}, with ${Math.round(currentCloudCover)} percent cloud cover and winds at ${Math.round(currentWindSpeedKmh)} kilometers per hour. ${spaceNote} ${actionNote}`;
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.rate = 1.02;
+                utter.pitch = 1.0;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function setWeatherRadioState(enabled) {
+            weatherRadioEnabled = enabled;
+            const btn = document.getElementById('weather-radio-btn');
+            if (btn) {
+                btn.textContent = `WEATHER RADIO: ${enabled ? 'ON' : 'OFF'}`;
+                btn.style.background = enabled ? 'rgba(14, 165, 233, 0.92)' : 'rgba(108, 117, 125, 0.9)';
+            }
+            if (weatherRadioTimer) {
+                clearInterval(weatherRadioTimer);
+                weatherRadioTimer = null;
+            }
+            if (enabled) {
+                speakWeatherRadioBroadcast();
+                weatherRadioTimer = setInterval(() => {
+                    if (weatherRadioEnabled) speakWeatherRadioBroadcast();
+                }, 45000);
+            } else if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+        }
+
+        async function applyLocationAndWeather(latitude, longitude, forceMapRebuild = false) {
+                const cachedW = hydrateWeatherFromCache();
+                if (cachedW && (forceMapRebuild || !gpsWorldOrigin)) {
+                    await rebuildWorldForLocation(latitude, longitude);
+                    triggerPrecipitationEngine(cachedW.mode || 'clear');
+                }
+                let detectedMode = cachedW ? (cachedW.mode || 'sunny') : 'sunny';
+                let forecastSummary = cachedW ? (cachedW.summary || 'Cached Weather') : 'Clear / Sunny';
                 let wc = 0, wind = 0, precip = 0, gusts = 0;
 
                 try {
-                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,precipitation,rain,showers&timezone=auto`;
-                    const res = await fetch(url);
+                    const ctrl = new AbortController();
+                    const tid = setTimeout(() => ctrl.abort(), 7000);
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,rain,showers&temperature_unit=fahrenheit&timezone=auto`;
+                    const res = await fetch(url, { signal: ctrl.signal });
+                    clearTimeout(tid);
                     const data = await res.json();
                     const cur = data.current || {};
                     wc = cur.weather_code ?? 0;
@@ -2108,6 +2918,10 @@
                     gusts = cur.wind_gusts_10m ?? 0;
                     precip = cur.precipitation ?? ((cur.rain || 0) + (cur.showers || 0));
                     currentCloudCover = cur.cloud_cover ?? 25;
+                    if (typeof cur.temperature_2m === 'number') currentTemperatureF = cur.temperature_2m;
+                    if (typeof cur.apparent_temperature === 'number') currentApparentF = cur.apparent_temperature;
+                    currentWindSpeedKmh = wind;
+                    if (typeof cur.wind_direction_10m === 'number') currentWindDirDeg = cur.wind_direction_10m;
 
                     if (wind >= 95 && (wc >= 80 || precip >= 5)) {
                         detectedMode = 'hurricane';
@@ -2138,7 +2952,18 @@
                         forecastSummary = `Sunny / Clear (${currentCloudCover}% clouds)`;
                     }
                 } catch (e) {
-                    showNotification('Could not reach Open-Meteo weather service.');
+                    if (cachedW) {
+                        const readout = document.getElementById('weather-status-readout');
+                        if (readout) readout.textContent = `Offline (Cached): ${detectedMode.toUpperCase()} | ${Math.round(currentTemperatureF)}°F (${currentTempLabel}) | ${forecastSummary}`;
+                        showNotification('Offline mode — loaded cached roads & weather.');
+                        updateCacheStatusUI();
+                        return;
+                    }
+                    if (forceMapRebuild || !gpsWorldOrigin) {
+                        await rebuildWorldForLocation(latitude, longitude);
+                    }
+                    showNotification('Weather offline — loaded cached map tiles.');
+                    updateCacheStatusUI();
                     return;
                 }
 
@@ -2187,7 +3012,7 @@
                     }
                 } catch (e) {}
 
-                // Check official NWS Active Alerts (exact Tornado / Flood alert polygons)
+                if (hazardRingMesh) { scene.remove(hazardRingMesh); hazardRingMesh = null; }
                 try {
                     const aRes = await fetch(`https://api.weather.gov/alerts/active?point=${latitude.toFixed(4)},${longitude.toFixed(4)}`);
                     if (aRes.ok) {
@@ -2226,20 +3051,54 @@
                     const qUrl = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=${latitude}&longitude=${longitude}&maxradiuskm=250&minmagnitude=2.5&limit=1`;
                     const qRes = await fetch(qUrl);
                     const qData = await qRes.json();
-                    if (qData.features && qData.features.length > 0 && (detectedMode === 'sunny' || detectedMode === 'cloudy')) {
-                        const mag = qData.features[0].properties?.mag;
-                        detectedMode = 'earthquake';
-                        forecastSummary = `Nearby Seismic Activity (M${mag})`;
+                    if (qData.features && qData.features.length > 0) {
+                        const qFeat = qData.features[0];
+                        const mag = qFeat.properties?.mag;
+                        if (qFeat.geometry && Array.isArray(qFeat.geometry.coordinates)) {
+                            const [qlon, qlat] = qFeat.geometry.coordinates;
+                            const cosL = Math.cos(latitude * Math.PI / 180);
+                            const qx = THREE.MathUtils.clamp((qlon - longitude) * 111320 * cosL * 0.45, -450, 450);
+                            const qz = THREE.MathUtils.clamp(-(qlat - latitude) * 111320 * 0.45, -450, 450);
+                            if (hazardRingMesh) scene.remove(hazardRingMesh);
+                            hazardRingMesh = new THREE.Mesh(
+                                new THREE.RingGeometry(18, 24, 32),
+                                new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+                            );
+                            hazardRingMesh.rotation.x = -Math.PI / 2;
+                            hazardRingMesh.position.set(qx, 0.35, qz);
+                            scene.add(hazardRingMesh);
+                        }
+                        if (detectedMode === 'sunny' || detectedMode === 'cloudy') {
+                            detectedMode = 'earthquake';
+                            forecastSummary = `Nearby Seismic Activity (M${mag})`;
+                        }
                     }
                 } catch (e) {}
 
-                await rebuildWorldForLocation(latitude, longitude);
+                await fetchSpaceWeather();
+                currentForecastSummary = forecastSummary;
+                try {
+                    localStorage.setItem('mev_weather_cache', JSON.stringify({
+                        lat: latitude, lon: longitude, mode: detectedMode,
+                        tempF: currentTemperatureF, apparentF: currentApparentF,
+                        cloudCover: currentCloudCover, windSpeed: currentWindSpeedKmh,
+                        windDir: currentWindDirDeg, kpIndex: currentKpIndex,
+                        summary: forecastSummary, savedAt: Date.now()
+                    }));
+                } catch (e) {}
+
+                // Only rebuild the GPS world origin if none is active or user explicitly requested a new location
+                if (forceMapRebuild || !gpsWorldOrigin || Math.hypot(latitude - gpsWorldOrigin.lat, longitude - gpsWorldOrigin.lon) > 0.45) {
+                    await rebuildWorldForLocation(latitude, longitude);
+                }
+                // Delete & replace ONLY the weather visualization, preserving cached roads & buildings
                 triggerPrecipitationEngine(detectedMode);
                 const readout = document.getElementById('weather-status-readout');
                 if (readout) {
-                    readout.textContent = `Active: ${detectedMode.toUpperCase()} | ${forecastSummary}`;
+                    readout.textContent = `Active: ${detectedMode.toUpperCase()} | ${Math.round(currentTemperatureF)}°F (${currentTempLabel}) | Kp ${currentKpIndex.toFixed(1)} | ${forecastSummary}`;
                 }
-                showNotification(`Local Weather Synced (${latitude.toFixed(4)}, ${longitude.toFixed(4)}): ${forecastSummary}`);
+                if (weatherRadioEnabled) speakWeatherRadioBroadcast();
+                showNotification(`Weather Updated (${Math.round(currentTemperatureF)}°F ${currentTempLabel}): ${forecastSummary}`);
             }
 
 
@@ -2260,7 +3119,44 @@
                 req.onerror = () => resolve(null);
             });
         }
+        function readLocalStorageTile(key) {
+            try {
+                const raw = localStorage.getItem('mev_osm_tile_' + key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+        function writeLocalStorageTile(key, payload) {
+            try {
+                const idxKey = 'mev_osm_tile_idx';
+                let idx = [];
+                try { idx = JSON.parse(localStorage.getItem(idxKey) || '[]'); } catch (e) { idx = []; }
+                idx = idx.filter(k => k !== key);
+                idx.push(key);
+                while (idx.length > 14) {
+                    const oldest = idx.shift();
+                    try { localStorage.removeItem('mev_osm_tile_' + oldest); } catch (e) {}
+                }
+                const str = JSON.stringify({ key, ...payload, savedAt: Date.now() });
+                try {
+                    localStorage.setItem('mev_osm_tile_' + key, str);
+                    localStorage.setItem(idxKey, JSON.stringify(idx));
+                    updateCacheStatusUI();
+                } catch (quotaErr) {
+                    while (idx.length > 1) {
+                        const drop = idx.shift();
+                        try { localStorage.removeItem('mev_osm_tile_' + drop); } catch (e) {}
+                        try {
+                            localStorage.setItem('mev_osm_tile_' + key, str);
+                            localStorage.setItem(idxKey, JSON.stringify(idx));
+                            break;
+                        } catch (e2) {}
+                    }
+                }
+            } catch (e) {}
+        }
         async function readCachedTile(key) {
+            const lsHit = readLocalStorageTile(key);
+            if (lsHit && lsHit.osmData) return lsHit;
             const db = await openMapCacheDB();
             if (!db) return null;
             return new Promise((resolve) => {
@@ -2271,12 +3167,46 @@
             });
         }
         async function writeCachedTile(key, payload) {
+            writeLocalStorageTile(key, payload);
             const db = await openMapCacheDB();
             if (!db) return;
             try {
                 const tx = db.transaction('tiles', 'readwrite');
                 tx.objectStore('tiles').put({ key, ...payload, savedAt: Date.now() });
             } catch (e) {}
+        }
+        async function findNearestCachedOSMTile(lat, lon, maxDeg = 0.009) {
+            try {
+                const idx = JSON.parse(localStorage.getItem('mev_osm_tile_idx') || '[]');
+                let bestLS = null, bestLSDist = maxDeg;
+                for (let i = 0; i < idx.length; i++) {
+                    const r = readLocalStorageTile(idx[i]);
+                    if (!r || !r.osmData || typeof r.lat !== 'number' || typeof r.lon !== 'number') continue;
+                    const d = Math.hypot(r.lat - lat, r.lon - lon);
+                    if (d < bestLSDist) { bestLSDist = d; bestLS = r; }
+                }
+                if (bestLS) return bestLS;
+            } catch (e) {}
+            const db = await openMapCacheDB();
+            if (!db) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction('tiles', 'readonly');
+                    const req = tx.objectStore('tiles').getAll();
+                    req.onsuccess = () => {
+                        const rows = req.result || [];
+                        let best = null, bestDist = maxDeg;
+                        for (let i = 0; i < rows.length; i++) {
+                            const r = rows[i];
+                            if (!r || !r.osmData || typeof r.lat !== 'number' || typeof r.lon !== 'number') continue;
+                            const d = Math.hypot(r.lat - lat, r.lon - lon);
+                            if (d < bestDist) { bestDist = d; best = r; }
+                        }
+                        resolve(best);
+                    };
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
         }
 
         let regionalWeatherGroup = null;
@@ -2466,25 +3396,353 @@
             scene.add(radarOverlayMesh);
         }
 
-        async function rebuildWorldForLocation(lat, lon) {
-            if (lastRebuiltLatLon && Math.hypot(lat - lastRebuiltLatLon.lat, lon - lastRebuiltLatLon.lon) < 0.002) {
+        function setGPSCanvasMode(enabled) {
+            if (terrainFloorMesh) terrainFloorMesh.visible = !enabled;
+            if (terrainWaterMesh) terrainWaterMesh.visible = !enabled;
+            if (proceduralCityMesh) proceduralCityMesh.visible = !enabled;
+            if (window.openWorldGroup) window.openWorldGroup.visible = !enabled;
+            if (window.georgiaRoadsGroup) window.georgiaRoadsGroup.visible = !enabled;
+            if (enabled) {
+                if (!gpsCanvasMesh) {
+                    const gGeo = new THREE.PlaneGeometry(1800, 1800);
+                    const gMat = new THREE.MeshPhongMaterial({ color: 0x162032, side: THREE.DoubleSide });
+                    gpsCanvasMesh = new THREE.Mesh(gGeo, gMat);
+                    gpsCanvasMesh.rotation.x = -Math.PI / 2;
+                    gpsCanvasMesh.position.y = -0.02;
+                    scene.add(gpsCanvasMesh);
+                }
+                gpsCanvasMesh.visible = true;
+            } else if (gpsCanvasMesh) {
+                gpsCanvasMesh.visible = false;
+            }
+        }
+
+        function createStreetLabel(text, color = '#facc15') {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 512; canvas.height = 80;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.beginPath();
+            ctx.roundRect(12, 10, 488, 60, 14);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            let fontSize = 32;
+            ctx.font = `bold ${fontSize}px Arial`;
+            while (ctx.measureText(text).width > 456 && fontSize > 16) {
+                fontSize -= 2;
+                ctx.font = `bold ${fontSize}px Arial`;
+            }
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 41);
+            const texture = new THREE.CanvasTexture(canvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+            sprite.scale.set(10, 1.56, 1);
+            return sprite;
+        }
+
+        async function loadRealOSMNeighborhood(lat, lon, anchorX = 0, anchorZ = 0, force = false) {
+            if (osmStreamingInFlight && !force) return;
+            const mySeq = ++osmLoadSeq;
+            osmStreamingInFlight = true;
+            lastStreamedMapAnchor = { x: anchorX, z: anchorZ, lat, lon };
+            try {
+                const gridLat = (Math.round(lat / 0.004) * 0.004).toFixed(3);
+                const gridLon = (Math.round(lon / 0.004) * 0.004).toFixed(3);
+                const tileKey = `osm_gps_${gridLat}_${gridLon}`;
+                let cached = await readCachedTile(tileKey);
+                let osmData = cached ? cached.osmData : null;
+                if (!osmData) {
+                    const nowMs = Date.now();
+                    if (nowMs - lastOverpassFetchAt >= 10000) {
+                        lastOverpassFetchAt = nowMs;
+                        const q = `[out:json][timeout:10];(way["highway"](around:850,${lat},${lon});way["building"](around:520,${lat},${lon});way["natural"="water"](around:650,${lat},${lon});way["leisure"="park"](around:650,${lat},${lon});way["amenity"~"hospital|fire_station|police"](around:850,${lat},${lon}););out body;>;out skel qt;`;
+                        const mirrors = [
+                            'https://overpass-api.de/api/interpreter',
+                            'https://overpass.kumi.systems/api/interpreter',
+                            'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+                        ];
+                        for (let mIdx = 0; mIdx < mirrors.length; mIdx++) {
+                            try {
+                                const ctrl = new AbortController();
+                                const tid = setTimeout(() => ctrl.abort(), 8000);
+                                const r = await fetch(`${mirrors[mIdx]}?data=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+                                clearTimeout(tid);
+                                if (r.ok) {
+                                    osmData = await r.json();
+                                    if (osmData && osmData.elements) break;
+                                }
+                            } catch (err) {}
+                        }
+                    }
+                    if (osmData && osmData.elements) {
+                        writeCachedTile(tileKey, { osmData, lat, lon });
+                    } else {
+                        const nearCached = await findNearestCachedOSMTile(lat, lon, 0.009);
+                        if (nearCached && nearCached.osmData) osmData = nearCached.osmData;
+                    }
+                }
+                if (mySeq !== osmLoadSeq) {
+                    osmStreamingInFlight = false;
+                    return;
+                }
+                if (osmData && osmData.elements) {
+                    if (!localBuildingsGroup) {
+                        localBuildingsGroup = new THREE.Group();
+                        scene.add(localBuildingsGroup);
+                    }
+                    ensureSharedOsmAssets();
+                    if (loadedOsmTiles.has(tileKey)) {
+                        const prevTile = loadedOsmTiles.get(tileKey);
+                        if (prevTile && prevTile.labelNames) prevTile.labelNames.forEach(n => globalLabeledStreets.delete(n));
+                        if (prevTile && prevTile.group) {
+                            localBuildingsGroup.remove(prevTile.group);
+                            disposeTileGroup(prevTile.group);
+                        }
+                        loadedOsmTiles.delete(tileKey);
+                    }
+                    const tileGroup = new THREE.Group();
+                    localBuildingsGroup.add(tileGroup);
+                    localRoadsGroup = tileGroup;
+
+                    const nodes = {};
+                    osmData.elements.forEach(el => { if (el.type === 'node') nodes[el.id] = el; });
+                    const refLat = gpsWorldOrigin ? gpsWorldOrigin.lat : (activeLocationCenter ? activeLocationCenter.lat : lat);
+                    const refLon = gpsWorldOrigin ? gpsWorldOrigin.lon : (activeLocationCenter ? activeLocationCenter.lon : lon);
+                    const cosL = Math.cos(refLat * Math.PI / 180);
+                    const mLat = 111320 * 0.45, mLon = 111320 * cosL * 0.45;
+                    const toXZ = (nLat, nLon) => ({
+                        x: (nLon - refLon) * mLon,
+                        z: -(nLat - refLat) * mLat
+                    });
+
+                    const roadPos = [];
+                    const lanePos = [];
+                    const labeled = new Set();
+                    const bSpecs = [];
+                    const parkSpecs = [];
+                    const waterSpecs = [];
+                    const safeZoneSpecs = [];
+                    const newStreetSegs = [];
+
+                    osmData.elements.forEach(el => {
+                        if (el.type !== 'way' || !el.nodes || el.nodes.length < 2) return;
+                        const tags = el.tags || {};
+                        if (tags.highway) {
+                            const pts = [];
+                            el.nodes.forEach(nid => {
+                                const nd = nodes[nid];
+                                if (nd) pts.push(toXZ(nd.lat, nd.lon));
+                            });
+                            if (pts.length >= 2) {
+                                const rName = tags.name || tags.ref || '';
+                                newStreetSegs.push({ name: rName, pts });
+                                if (rName && !labeled.has(rName) && !globalLabeledStreets.has(rName) && labeled.size < 18) {
+                                    labeled.add(rName);
+                                    globalLabeledStreets.add(rName);
+                                    const mp = pts[Math.floor(pts.length / 2)];
+                                    const rl = createStreetLabel(rName, '#facc15');
+                                    rl.position.set(mp.x, 3.0, mp.z);
+                                    localRoadsGroup.add(rl);
+                                }
+                                const hw = (tags.highway === 'motorway' || tags.highway === 'primary' || tags.highway === 'trunk') ? 3.2 :
+                                           (tags.highway === 'secondary' || tags.highway === 'tertiary') ? 2.5 : 1.9;
+                                for (let i = 0; i < pts.length - 1; i++) {
+                                    const p1 = pts[i], p2 = pts[i + 1], dx = p2.x - p1.x, dz = p2.z - p1.z, len = Math.hypot(dx, dz);
+                                    if (len < 0.05) continue;
+                                    const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+                                    roadPos.push(
+                                        p1.x + nx, 0.14, p1.z + nz, p1.x - nx, 0.14, p1.z - nz, p2.x + nx, 0.14, p2.z + nz,
+                                        p1.x - nx, 0.14, p1.z - nz, p2.x - nx, 0.14, p2.z - nz, p2.x + nx, 0.14, p2.z + nz
+                                    );
+                                    const lnx = (-dz / len) * 0.18, lnz = (dx / len) * 0.18;
+                                    lanePos.push(
+                                        p1.x + lnx, 0.18, p1.z + lnz, p1.x - lnx, 0.18, p1.z - lnz, p2.x + lnx, 0.18, p2.z + lnz,
+                                        p1.x - lnx, 0.18, p1.z - lnz, p2.x - lnx, 0.18, p2.z - lnz, p2.x + lnx, 0.18, p2.z + lnz
+                                    );
+                                }
+                            }
+                        } else if (tags.building && bSpecs.length < 360) {
+                            let bx = 0, bz = 0, cnt = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                            el.nodes.forEach(nid => {
+                                const nd = nodes[nid];
+                                if (nd) {
+                                    const wp = toXZ(nd.lat, nd.lon);
+                                    bx += wp.x; bz += wp.z; cnt++;
+                                    minX = Math.min(minX, wp.x); maxX = Math.max(maxX, wp.x);
+                                    minZ = Math.min(minZ, wp.z); maxZ = Math.max(maxZ, wp.z);
+                                }
+                            });
+                            if (cnt > 0) {
+                                const cx = bx / cnt, cz = bz / cnt;
+                                const w = Math.max(3.5, Math.min(28, maxX - minX));
+                                const d = Math.max(3.5, Math.min(28, maxZ - minZ));
+                                const levels = parseFloat(tags['building:levels']) || 0;
+                                const rawH = parseFloat(tags.height) || 0;
+                                const bh = Math.max(4.0, Math.min(48, rawH > 0 ? rawH * 0.45 : (levels > 0 ? levels * 2.8 : 6.0 + (bSpecs.length % 4) * 2.0)));
+                                bSpecs.push({ cx, cz, w, d, bh });
+                            }
+                        } else if ((tags.leisure === 'park' || tags.natural === 'water') && (parkSpecs.length + waterSpecs.length) < 60) {
+                            let bx = 0, bz = 0, cnt = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                            el.nodes.forEach(nid => {
+                                const nd = nodes[nid];
+                                if (nd) {
+                                    const wp = toXZ(nd.lat, nd.lon);
+                                    bx += wp.x; bz += wp.z; cnt++;
+                                    minX = Math.min(minX, wp.x); maxX = Math.max(maxX, wp.x);
+                                    minZ = Math.min(minZ, wp.z); maxZ = Math.max(maxZ, wp.z);
+                                }
+                            });
+                            if (cnt > 2) {
+                                const spec = { cx: bx / cnt, cz: bz / cnt, w: Math.max(6, Math.min(180, maxX - minX)), d: Math.max(6, Math.min(180, maxZ - minZ)), name: tags.name || '' };
+                                if (tags.natural === 'water') waterSpecs.push(spec);
+                                else parkSpecs.push(spec);
+                            }
+                        } else if ((tags.amenity === 'hospital' || tags.amenity === 'fire_station' || tags.amenity === 'police') && safeZoneSpecs.length < 12) {
+                            let bx = 0, bz = 0, cnt = 0;
+                            el.nodes.forEach(nid => {
+                                const nd = nodes[nid];
+                                if (nd) { const wp = toXZ(nd.lat, nd.lon); bx += wp.x; bz += wp.z; cnt++; }
+                            });
+                            if (cnt > 0) safeZoneSpecs.push({ cx: bx / cnt, cz: bz / cnt, type: tags.amenity, name: tags.name || tags.amenity.toUpperCase() });
+                        }
+                    });
+
+                    let tileBuildingMat = null;
+                    let tileLightMat = null;
+                    const lightPositions = [];
+                    newStreetSegs.forEach((seg, sIdx) => {
+                        if (!seg.pts || seg.pts.length < 2 || sIdx % 2 !== 0) return;
+                        const mp = seg.pts[Math.floor(seg.pts.length / 2)];
+                        lightPositions.push(mp.x, 4.2, mp.z);
+                    });
+                    while (loadedOsmTiles.size > 20) {
+                        const oldestKey = loadedOsmTiles.keys().next().value;
+                        const oldTile = loadedOsmTiles.get(oldestKey);
+                        if (oldTile && oldTile.labelNames) oldTile.labelNames.forEach(n => globalLabeledStreets.delete(n));
+                        if (oldTile && oldTile.group) {
+                            localBuildingsGroup.remove(oldTile.group);
+                            disposeTileGroup(oldTile.group);
+                        }
+                        loadedOsmTiles.delete(oldestKey);
+                    }
+                    const combinedSegs = [];
+                    let totalBuildings = 0;
+                    loadedOsmTiles.forEach(t => {
+                        if (t.segs) combinedSegs.push(...t.segs);
+                        totalBuildings += (t.buildingCount || 0);
+                    });
+                    cachedStreetSegments = combinedSegs;
+                    localUrbanDensity = Math.min(1, Math.max(0.2, (totalBuildings / Math.max(1, loadedOsmTiles.size)) / 120));
+
+                    let tileRoadMat = null;
+                    if (parkSpecs.length > 0) {
+                        parkSpecs.forEach(pk => {
+                            const pm = new THREE.Mesh(sharedOsmParkGeo, sharedOsmParkMat);
+                            pm.rotation.x = -Math.PI / 2;
+                            pm.position.set(pk.cx, 0.04, pk.cz);
+                            pm.scale.set(pk.w, pk.d, 1);
+                            tileGroup.add(pm);
+                            if (pk.name && !labeled.has(pk.name) && labeled.size < 72) {
+                                labeled.add(pk.name);
+                                const pl = createStreetLabel(pk.name, '#4ade80');
+                                pl.position.set(pk.cx, 4.2, pk.cz);
+                                tileGroup.add(pl);
+                            }
+                        });
+                    }
+                    if (safeZoneSpecs.length > 0) {
+                        safeZoneSpecs.forEach(sz => {
+                            const col = sz.type === 'hospital' ? 0x22c55e : (sz.type === 'fire_station' ? 0xef4444 : 0x3b82f6);
+                            const szBeam = new THREE.Mesh(
+                                new THREE.CylinderGeometry(0.6, 1.2, 36, 8, 1, true),
+                                new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })
+                            );
+                            szBeam.position.set(sz.cx, 18, sz.cz);
+                            const szLbl = createStreetLabel(`${sz.type === 'hospital' ? 'HOSPITAL' : sz.type === 'fire_station' ? 'FIRE' : 'POLICE'}: ${sz.name}`, '#4ade80');
+                            szLbl.position.set(sz.cx, 12, sz.cz);
+                            tileGroup.add(szBeam, szLbl);
+                        });
+                    }
+                    if (waterSpecs.length > 0) {
+                        waterSpecs.forEach(wt => {
+                            const wm = new THREE.Mesh(sharedOsmWaterGeo, sharedOsmWaterMat);
+                            wm.rotation.x = -Math.PI / 2;
+                            wm.position.set(wt.cx, 0.06, wt.cz);
+                            wm.scale.set(wt.w, wt.d, 1);
+                            tileGroup.add(wm);
+                        });
+                    }
+                    if (roadPos.length > 0) {
+                        const rg = new THREE.BufferGeometry();
+                        rg.setAttribute('position', new THREE.Float32BufferAttribute(roadPos, 3));
+                        rg.computeVertexNormals();
+                        tileRoadMat = new THREE.MeshPhongMaterial({ color: 0x475569, shininess: 8, specular: 0x111827, side: THREE.DoubleSide });
+                        tileGroup.add(new THREE.Mesh(rg, tileRoadMat));
+                    }
+                    if (lanePos.length > 0) {
+                        const lg = new THREE.BufferGeometry();
+                        lg.setAttribute('position', new THREE.Float32BufferAttribute(lanePos, 3));
+                        tileGroup.add(new THREE.Mesh(lg, sharedOsmLaneMat));
+                    }
+                    if (lightPositions.length > 0) {
+                        const slGeo = new THREE.BufferGeometry();
+                        slGeo.setAttribute('position', new THREE.Float32BufferAttribute(lightPositions, 3));
+                        tileLightMat = new THREE.PointsMaterial({ color: 0xfef08a, size: 3.2, transparent: true, opacity: currentNightFactor * 0.9 });
+                        tileGroup.add(new THREE.Points(slGeo, tileLightMat));
+                    }
+                    if (bSpecs.length > 0) {
+                        const bMat = new THREE.MeshPhongMaterial({ color: 0x94a3b8, emissive: 0xfde68a, emissiveIntensity: currentNightFactor * 0.35 });
+                        tileBuildingMat = bMat;
+                        const bInst = new THREE.InstancedMesh(sharedOsmBoxGeo, bMat, bSpecs.length);
+                        const dObj = new THREE.Object3D();
+                        const bCol = new THREE.Color();
+                        bSpecs.forEach((b, idx) => {
+                            dObj.position.set(b.cx, b.bh * 0.5 + 0.05, b.cz);
+                            dObj.scale.set(b.w, b.bh, b.d);
+                            dObj.updateMatrix();
+                            bInst.setMatrixAt(idx, dObj.matrix);
+                            bCol.setHSL(0.58, 0.18, 0.45 + (idx % 4) * 0.08);
+                            bInst.setColorAt(idx, bCol);
+                        });
+                        bInst.instanceMatrix.needsUpdate = true;
+                        if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
+                        tileGroup.add(bInst);
+                    }
+                    loadedOsmTiles.set(tileKey, { group: tileGroup, segs: newStreetSegs, bSpecs, labelNames: Array.from(labeled), buildingCount: bSpecs.length, buildingMat: tileBuildingMat, lightMat: tileLightMat, roadMat: tileRoadMat, lat, lon, savedAt: Date.now() });
+                }
+            } catch (e) {}
+            osmStreamingInFlight = false;
+        }
+
+        async function rebuildWorldForLocation(lat, lon, force = false) {
+            if (!force && lastRebuiltLatLon && Math.hypot(lat - lastRebuiltLatLon.lat, lon - lastRebuiltLatLon.lon) < 0.0006 && localRoadsGroup) {
                 return;
             }
             lastRebuiltLatLon = { lat, lon };
             activeLocationCenter = { lat, lon };
+            gpsWorldOrigin = { lat, lon };
+            loadedOsmTiles.clear();
+            globalLabeledStreets.clear();
+            cachedStreetSegments = [];
 
-            // Keep the North America map visible! Position player & vehicles at user's exact (lon, lat) on the map
-            const mapPt = usaLonLatToXZ(lon, lat);
-            const sx = mapPt.x, sz = mapPt.z;
+            // Start from a clean, empty GPS canvas centered at (0, 0, 0) on the user's exact road
+            setGPSCanvasMode(true);
+            if (regionalWeatherGroup) { scene.remove(regionalWeatherGroup); regionalWeatherGroup = null; }
+            if (radarOverlayMesh) { scene.remove(radarOverlayMesh); radarOverlayMesh = null; }
 
             if (localBuildingsGroup) scene.remove(localBuildingsGroup);
+            localRoadsGroup = null;
             localBuildingsGroup = new THREE.Group();
-            const hqBody = new THREE.Mesh(new THREE.BoxGeometry(10, 8, 8), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
-            hqBody.position.set(sx, 4, sz - 12);
-            const hqTrim = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.6, 8.4), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-            hqTrim.position.set(sx, 8.2, sz - 12);
-            const hqLbl = createUsername(`YOUR LOCATION (${lat.toFixed(2)}, ${lon.toFixed(2)})`, '#38bdf8');
-            hqLbl.position.set(sx, 11, sz - 12);
+            const hqBody = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+            hqBody.position.set(0, 2.5, -14);
+            const hqTrim = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.5, 6.4), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            hqTrim.position.set(0, 5.2, -14);
+            const hqLbl = createUsername(`YOUR GPS (${lat.toFixed(4)}, ${lon.toFixed(4)})`, '#38bdf8');
+            hqLbl.position.set(0, 8, -14);
             localBuildingsGroup.add(hqBody, hqTrim, hqLbl);
             scene.add(localBuildingsGroup);
 
@@ -2496,23 +3754,23 @@
             }
             if (model) {
                 model.visible = true;
-                model.position.set(sx, 0, sz);
+                model.position.set(0, 0, 0);
                 characterRotationY = 0;
             }
-            if (heliPadGroup) heliPadGroup.position.set(sx + 20, 0.05, sz + 14);
+            if (heliPadGroup) heliPadGroup.position.set(20, 0.05, 14);
             drivableCars.forEach((v, idx) => {
                 if (v.userData.isWater || v.userData.isSubmarine) return;
                 if (v.userData.isHelicopter) {
-                    v.position.set(sx + 20, 0, sz + 14);
+                    v.position.set(20, 0, 14);
                 } else {
                     const ox = ((idx % 5) - 2) * 8;
                     const oz = Math.floor(idx / 5) * 8 + 8;
-                    v.position.set(sx + ox, 0, sz + oz);
+                    v.position.set(ox, 0, oz);
                 }
             });
 
-            await updateContinentalWeatherMap(lat, lon, weatherMode);
-            showNotification(`Positioned at (${lat.toFixed(2)}, ${lon.toFixed(2)}) on North America Weather Map!`);
+            await loadRealOSMNeighborhood(lat, lon, 0, 0, true);
+            showNotification(`GPS Roads Loaded & Cached (${lat.toFixed(4)}, ${lon.toFixed(4)})!`);
         }
 
         function setLocalWeatherState(enabled) {
@@ -2532,11 +3790,43 @@
                 clearInterval(localWeatherInterval);
                 localWeatherInterval = null;
             }
+            if (localWeatherWatchId !== null && navigator.geolocation && navigator.geolocation.clearWatch) {
+                navigator.geolocation.clearWatch(localWeatherWatchId);
+                localWeatherWatchId = null;
+            }
             if (enabled) {
+                manualLocationSearchActive = false;
                 syncConsentedLocalWeather();
                 localWeatherInterval = setInterval(syncConsentedLocalWeather, 300000);
+                if (navigator.geolocation && navigator.geolocation.watchPosition) {
+                    localWeatherWatchId = navigator.geolocation.watchPosition((pos) => {
+                        if (!localWeatherEnabled || manualLocationSearchActive) return;
+                        const { latitude, longitude } = pos.coords;
+                        if (!gpsWorldOrigin) {
+                            rebuildWorldForLocation(latitude, longitude, true);
+                        } else if (!activeLocationCenter || Math.hypot(latitude - activeLocationCenter.lat, longitude - activeLocationCenter.lon) >= 0.0007) {
+                            activeLocationCenter = { lat: latitude, lon: longitude };
+                            const cosL = Math.cos(gpsWorldOrigin.lat * Math.PI / 180);
+                            const gx = (longitude - gpsWorldOrigin.lon) * 111320 * cosL * 0.45;
+                            const gz = -(latitude - gpsWorldOrigin.lat) * 111320 * 0.45;
+                            loadRealOSMNeighborhood(latitude, longitude, gx, gz, false);
+                        }
+                    }, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 });
+                }
             } else {
                 triggerPrecipitationEngine('clear');
+                setGPSCanvasMode(false);
+                if (localBuildingsGroup) { scene.remove(localBuildingsGroup); localBuildingsGroup = null; }
+                localRoadsGroup = null;
+                loadedOsmTiles.clear();
+                globalLabeledStreets.clear();
+                manualLocationSearchActive = false;
+                cachedStreetSegments = [];
+                currentStreetName = '';
+                lastStreamedMapAnchor = null;
+                activeLocationCenter = null;
+                gpsWorldOrigin = null;
+                lastRebuiltLatLon = null;
             }
         }
 
@@ -2562,6 +3852,16 @@
             setLocalWeatherState(!localWeatherEnabled);
         });
 
+        document.getElementById('weather-radio-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            setWeatherRadioState(!weatherRadioEnabled);
+        });
+
+        document.getElementById('clear-map-cache-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            clearAllMapCache();
+        });
+
         async function handleLocationSearch() {
             const inp = document.getElementById('location-search-input');
             const query = (inp?.value || '').trim();
@@ -2570,8 +3870,13 @@
             showNotification(`Searching location: ${query}...`);
             const latLonMatch = query.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
             if (latLonMatch) {
+                manualLocationSearchActive = true;
+                if (localWeatherWatchId !== null && navigator.geolocation && navigator.geolocation.clearWatch) {
+                    navigator.geolocation.clearWatch(localWeatherWatchId);
+                    localWeatherWatchId = null;
+                }
                 localWeatherEnabled = true;
-                await applyLocationAndWeather(parseFloat(latLonMatch[1]), parseFloat(latLonMatch[2]));
+                await applyLocationAndWeather(parseFloat(latLonMatch[1]), parseFloat(latLonMatch[2]), true);
                 return;
             }
             try {
@@ -2580,12 +3885,17 @@
                 if (arr && arr.length > 0) {
                     const lat = parseFloat(arr[0].lat);
                     const lon = parseFloat(arr[0].lon);
+                    manualLocationSearchActive = true;
+                    if (localWeatherWatchId !== null && navigator.geolocation && navigator.geolocation.clearWatch) {
+                        navigator.geolocation.clearWatch(localWeatherWatchId);
+                        localWeatherWatchId = null;
+                    }
                     localWeatherEnabled = true;
                     const btn = document.getElementById('local-weather-btn');
                     if (btn) { btn.textContent = 'LOCAL WEATHER: ON'; btn.style.background = 'rgba(16, 185, 129, 0.92)'; }
                     const pBtn = document.getElementById('weather-panel-sync-btn');
                     if (pBtn) { pBtn.textContent = 'LOCAL WEATHER SYNC: ON'; pBtn.style.background = 'rgba(16, 185, 129, 0.92)'; }
-                    await applyLocationAndWeather(lat, lon);
+                    await applyLocationAndWeather(lat, lon, true);
                 } else {
                     showNotification('Address not found — try adding city & state.');
                 }
@@ -2670,14 +3980,128 @@
                 currentNightFactor = THREE.MathUtils.lerp(currentNightFactor, sunHeight < 0 ? 1 : 0, 0.05);
                 if (skyStars) skyStars.material.opacity = Math.max(0, -sunHeight);
             }
+            // Real-time Astronomical Moon & Planets positioning from Julian Date + Observer Lat/Lon
+            const jd = simulationTime.getTime() / 86400000 + 2440587.5;
+            const dJ2000 = jd - 2451545.0;
+            const lstHoursNow = ((18.697374558 + 24.06570982441908 * dJ2000 + obsLon / 15) % 24 + 24) % 24;
+            const radecToSkyVec = (raHours, decDeg, dist) => {
+                const ha = ((lstHoursNow - raHours) * 15) * Math.PI / 180;
+                const dR = decDeg * Math.PI / 180;
+                const sAlt = Math.sin(obsLat) * Math.sin(dR) + Math.cos(obsLat) * Math.cos(dR) * Math.cos(ha);
+                const alt = Math.asin(THREE.MathUtils.clamp(sAlt, -1, 1));
+                const cAz = (Math.sin(dR) - Math.sin(obsLat) * sAlt) / (Math.cos(obsLat) * Math.cos(alt) || 1e-5);
+                let az = Math.acos(THREE.MathUtils.clamp(cAz, -1, 1));
+                if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
+                return new THREE.Vector3(Math.sin(az) * Math.cos(alt) * dist, Math.sin(alt) * dist, -Math.cos(az) * Math.cos(alt) * dist);
+            };
+            // Lunar ecliptic -> RA/Dec
+            const Lm = (218.316 + 13.176396 * dJ2000) * Math.PI / 180;
+            const Mm = (134.963 + 13.064993 * dJ2000) * Math.PI / 180;
+            const Fm = (93.272 + 13.229350 * dJ2000) * Math.PI / 180;
+            const mLon = Lm + (6.289 * Math.sin(Mm)) * Math.PI / 180;
+            const mLat = (5.128 * Math.sin(Fm)) * Math.PI / 180;
+            const obliq = 23.439 * Math.PI / 180;
+            const mRA = (Math.atan2(Math.sin(mLon) * Math.cos(obliq) - Math.tan(mLat) * Math.sin(obliq), Math.cos(mLon)) * 180 / Math.PI / 15 + 24) % 24;
+            const mDec = Math.asin(Math.sin(mLat) * Math.cos(obliq) + Math.cos(mLat) * Math.sin(obliq) * Math.sin(mLon)) * 180 / Math.PI;
+            const moonSkyPos = radecToSkyVec(mRA, mDec, 630);
             if (visibleMoon) {
-                visibleMoon.position.set(-visibleSun.position.x, -visibleSun.position.y, -visibleSun.position.z);
+                visibleMoon.position.copy(moonSkyPos);
+                if (Math.abs(dJ2000 - lastMoonPhaseDay) > 0.25) {
+                    lastMoonPhaseDay = dJ2000;
+                    const sunLonApprox = (280.460 + 0.9856474 * dJ2000) * Math.PI / 180;
+                    const phaseAngle = ((mLon - sunLonApprox) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                    const illum = 0.5 * (1 - Math.cos(phaseAngle));
+                    const mc = document.createElement('canvas');
+                    mc.width = 64; mc.height = 64;
+                    const mctx = mc.getContext('2d');
+                    mctx.fillStyle = '#1e293b';
+                    mctx.beginPath(); mctx.arc(32, 32, 30, 0, Math.PI * 2); mctx.fill();
+                    mctx.fillStyle = '#f1f5f9';
+                    mctx.beginPath();
+                    mctx.arc(32, 32, 30, -Math.PI / 2, Math.PI / 2, phaseAngle > Math.PI);
+                    const rx = Math.abs(Math.cos(phaseAngle)) * 30;
+                    mctx.ellipse(32, 32, rx, 30, 0, Math.PI / 2, -Math.PI / 2, (phaseAngle <= Math.PI && illum > 0.5) || (phaseAngle > Math.PI && illum <= 0.5));
+                    mctx.fill();
+                    if (visibleMoon.material.map) visibleMoon.material.map.dispose();
+                    visibleMoon.material.map = new THREE.CanvasTexture(mc);
+                    visibleMoon.material.needsUpdate = true;
+                }
+            }
+
+            // Real-time Keplerian planetary sky positions for spaceBodies
+            const planetEls = {
+                'Mercury': { a: 0.3871, e: 0.2056, i: 7.005, O: 48.331, w: 29.124, L0: 252.251, n: 4.09233445 },
+                'Venus':   { a: 0.7233, e: 0.0068, i: 3.395, O: 76.680, w: 54.884, L0: 181.979, n: 1.60213034 },
+                'Mars':    { a: 1.5237, e: 0.0934, i: 1.850, O: 49.558, w: 286.502, L0: 355.433, n: 0.52402068 },
+                'Jupiter': { a: 5.2034, e: 0.0489, i: 1.303, O: 100.464, w: 273.867, L0: 34.351, n: 0.08308529 },
+                'Saturn':  { a: 9.5371, e: 0.0565, i: 2.489, O: 113.665, w: 339.392, L0: 50.077, n: 0.03344414 },
+                'Uranus':  { a: 19.191, e: 0.0472, i: 0.773, O: 74.006, w: 96.998, L0: 314.055, n: 0.01172834 },
+                'Neptune': { a: 30.069, e: 0.0086, i: 1.770, O: 131.784, w: 273.187, L0: 304.348, n: 0.00598103 }
+            };
+            const earthLon = (100.464 + 0.985609 * dJ2000) * Math.PI / 180;
+            const ex = Math.cos(earthLon), ey = Math.sin(earthLon);
+            if (spaceBodies && spaceBodies.length) {
+                spaceBodies.forEach(sb => {
+                    if (sb.name === 'The Moon') {
+                        sb.mesh.position.copy(radecToSkyVec(mRA, mDec, 820));
+                    } else if (sb.name === 'The Sun (Star)') {
+                        sb.mesh.position.copy(visibleSun.position).normalize().multiplyScalar(2800);
+                    } else if (planetEls[sb.name]) {
+                        const pe = planetEls[sb.name];
+                        const M = ((pe.L0 + pe.n * dJ2000 - pe.w - pe.O) % 360) * Math.PI / 180;
+                        const E = M + pe.e * Math.sin(M);
+                        const xv = pe.a * (Math.cos(E) - pe.e);
+                        const yv = pe.a * Math.sqrt(1 - pe.e * pe.e) * Math.sin(E);
+                        const v = Math.atan2(yv, xv);
+                        const r = Math.hypot(xv, yv);
+                        const oR = pe.O * Math.PI / 180, wR = pe.w * Math.PI / 180, iR = pe.i * Math.PI / 180;
+                        const xh = r * (Math.cos(oR) * Math.cos(v + wR) - Math.sin(oR) * Math.sin(v + wR) * Math.cos(iR));
+                        const yh = r * (Math.sin(oR) * Math.cos(v + wR) + Math.cos(oR) * Math.sin(v + wR) * Math.cos(iR));
+                        const zh = r * (Math.sin(v + wR) * Math.sin(iR));
+                        const gx = xh - ex, gy = yh - ey, gz = zh;
+                        const xeq = gx, yeq = gy * Math.cos(obliq) - gz * Math.sin(obliq), zeq = gy * Math.sin(obliq) + gz * Math.cos(obliq);
+                        const ra = (Math.atan2(yeq, xeq) * 180 / Math.PI / 15 + 24) % 24;
+                        const dec = Math.atan2(zeq, Math.hypot(xeq, yeq)) * 180 / Math.PI;
+                        const dist = sb.y || 1400;
+                        sb.mesh.position.copy(radecToSkyVec(ra, dec, dist));
+                    }
+                });
+            }
+            if (skyGuideGroup) {
+                const skyVis = Math.max(currentNightFactor, (activeVehicle && activeVehicle.position.y > 180) ? 1 : 0);
+                skyGuideGroup.visible = skyVis > 0.15;
+                if (skyGuideGroup.visible) {
+                    skyConstellationLines.forEach(c => {
+                        const arr = c.line.geometry.attributes.position.array;
+                        let cx = 0, cy = 0, cz = 0;
+                        c.pts.forEach(([ra, dec], idx) => {
+                            const v = radecToSkyVec(ra, dec, 2100);
+                            arr[idx * 3] = v.x; arr[idx * 3 + 1] = v.y; arr[idx * 3 + 2] = v.z;
+                            cx += v.x; cy += v.y; cz += v.z;
+                        });
+                        c.line.geometry.attributes.position.needsUpdate = true;
+                        c.lbl.position.set(cx / c.pts.length, cy / c.pts.length + 55, cz / c.pts.length);
+                    });
+                    skyDeepSkyMarkers.forEach(ds => {
+                        const v = radecToSkyVec(ds.ra, ds.dec, 2050);
+                        ds.mesh.position.copy(v);
+                        if (camera) ds.mesh.lookAt(camera.position);
+                    });
+                }
+            }
+            if (auroraRibbonMesh) {
+                const showAurora = (currentKpIndex >= 4.0) || (activeVehicle && activeVehicle.position.y > 220);
+                auroraRibbonMesh.visible = showAurora && (currentNightFactor > 0.35 || (activeVehicle && activeVehicle.position.y > 220));
+                auroraRibbonMesh.rotation.y += dt * 0.04;
+                if (auroraRibbonMesh.material) {
+                    auroraRibbonMesh.material.opacity = Math.min(0.65, 0.12 + (currentKpIndex / 9) * 0.45);
+                }
             }
 
             // Blend Sky & Fog color smoothly for Day / Night / Fog / Storm
             const altSpaceFactor = (activeVehicle && activeVehicle.position.y > 220)
                 ? THREE.MathUtils.clamp((activeVehicle.position.y - 220) / 380, 0, 1) : 0;
-            const skyCol = daySkyColor.clone().lerp(nightSkyColor, Math.max(currentNightFactor, altSpaceFactor));
+            const skyCol = _skyColScratch.copy(daySkyColor).lerp(nightSkyColor, Math.max(currentNightFactor, altSpaceFactor));
             if (weatherMode === 'fog') {
                 skyCol.lerp(fogSkyColor, 0.72);
             } else if (weatherMode === 'cloudy') {
@@ -2686,7 +4110,7 @@
                 skyCol.lerp(stormSkyColor, 0.55);
             }
             if (lightningFlashIntensity > 0.01) {
-                skyCol.lerp(new THREE.Color(0xe0f2fe), lightningFlashIntensity * 0.65);
+                skyCol.lerp(_lightningColScratch, lightningFlashIntensity * 0.65);
                 lightningFlashIntensity = Math.max(0, lightningFlashIntensity - dt * 4.5);
                 if (lightningFlashLight) lightningFlashLight.intensity = lightningFlashIntensity * 18;
             }
@@ -2694,6 +4118,21 @@
             if (scene.fog) scene.fog.color.copy(skyCol);
             if (proceduralCityMesh) {
                 proceduralCityMesh.material.emissiveIntensity = 0.15 + currentNightFactor * 0.85;
+            }
+            const isWetWeather = (weatherMode === 'rain' || weatherMode === 'thunderstorm' || weatherMode === 'flood' || weatherMode === 'hurricane');
+            gridBlackoutActive = (weatherMode === 'tornado' || weatherMode === 'hurricane' || currentKpIndex >= 5.0);
+            const targetShininess = isWetWeather ? 95 : 8;
+            const targetSpec = isWetWeather ? _wetSpecCol : _drySpecCol;
+            const lightTargetOp = gridBlackoutActive ? 0.05 : Math.max(0, currentNightFactor * 0.92);
+            if (loadedOsmTiles && loadedOsmTiles.size > 0) {
+                loadedOsmTiles.forEach(t => {
+                    if (t.buildingMat) t.buildingMat.emissiveIntensity = THREE.MathUtils.lerp(t.buildingMat.emissiveIntensity, gridBlackoutActive ? 0.05 : (currentNightFactor * 0.38), Math.min(1, dt * 2.5));
+                    if (t.lightMat) t.lightMat.opacity = THREE.MathUtils.lerp(t.lightMat.opacity, lightTargetOp, Math.min(1, dt * 2.5));
+                    if (t.roadMat) {
+                        t.roadMat.shininess = THREE.MathUtils.lerp(t.roadMat.shininess, targetShininess, Math.min(1, dt * 1.8));
+                        t.roadMat.specular.lerp(targetSpec, Math.min(1, dt * 1.8));
+                    }
+                });
             }
 
             // Flood wave animation
@@ -2718,12 +4157,50 @@
                 camera.position.y += Math.cos(tQ * 1.3) * quakeIntensity * 0.6;
             }
 
-            // Cloud drift
-            const windMult = (weatherMode === 'hurricane' || weatherMode === 'tornado') ? 5.5 : (weatherMode === 'thunderstorm' || weatherMode === 'rain') ? 2.4 : 1.0;
+            if (stormRadarLayerGroup && stormRadarLayerGroup.visible) {
+                const pRef = activeVehicle ? activeVehicle.position : (model ? model.position : _upAxisVec);
+                stormRadarLayerGroup.position.x = pRef.x;
+                stormRadarLayerGroup.position.z = pRef.z;
+                const altH = activeVehicle ? activeVehicle.position.y : (model ? model.position.y : 0);
+                const highUp = (altH > 35 || isMapView);
+                const radarVis = highUp ? 0.80 : 0.16;
+                if (!stormRadarPaused) {
+                    stormRadarAnimClock += dt * 1.4;
+                    const sl = document.getElementById('radar-frame-slider');
+                    if (sl) sl.value = String(Math.floor(stormRadarAnimClock) % Math.max(1, stormRadarFrames.length));
+                }
+                const frameIdx = stormRadarPaused ? (stormRadarManualFrame % Math.max(1, stormRadarFrames.length)) : (Math.floor(stormRadarAnimClock) % Math.max(1, stormRadarFrames.length));
+                if (stormRadarPlaneMesh && stormRadarFrames[frameIdx]) {
+                    if (stormRadarPlaneMesh.material.map !== stormRadarFrames[frameIdx]) {
+                        stormRadarPlaneMesh.material.map = stormRadarFrames[frameIdx];
+                        stormRadarPlaneMesh.material.needsUpdate = true;
+                    }
+                    stormRadarPlaneMesh.material.opacity = THREE.MathUtils.lerp(stormRadarPlaneMesh.material.opacity, radarVis, Math.min(1, dt * 3));
+                }
+                const tPulse = Date.now() * 0.005;
+                const driftOff = (frameIdx - 2) * 38;
+                stormRadarStrikeSprites.forEach(sp => {
+                    sp.visible = highUp;
+                    if (!highUp) return;
+                    sp.position.x = sp.userData.baseX + driftOff;
+                    const s = 19 + Math.sin(tPulse + sp.userData.phase) * 5;
+                    sp.scale.set(s, s, 1);
+                });
+            }
+            // Wind-direction cloud drift centered around player exploration area
+            const windMult = (weatherMode === 'hurricane' || weatherMode === 'tornado') ? 5.5 : (weatherMode === 'thunderstorm' || weatherMode === 'rain') ? 2.4 : Math.max(0.8, currentWindSpeedKmh / 14);
+            const wRad = (currentWindDirDeg || 240) * Math.PI / 180;
+            const wxDir = Math.sin(wRad), wzDir = Math.cos(wRad);
+            const refPx = activeVehicle ? activeVehicle.position.x : (model ? model.position.x : 0);
+            const refPz = activeVehicle ? activeVehicle.position.z : (model ? model.position.z : 0);
             cloudGroups.forEach(cl => {
                 if (!cl.visible) return;
-                cl.position.x += cl.userData.speed * windMult * dt;
-                if (cl.position.x > 460) cl.position.x = -460;
+                cl.position.x += wxDir * cl.userData.speed * windMult * dt;
+                cl.position.z += wzDir * cl.userData.speed * windMult * dt;
+                if (cl.position.x - refPx > 480) cl.position.x -= 960;
+                if (cl.position.x - refPx < -480) cl.position.x += 960;
+                if (cl.position.z - refPz > 480) cl.position.z -= 960;
+                if (cl.position.z - refPz < -480) cl.position.z += 960;
             });
 
             // Lightning & Thunder
@@ -2737,9 +4214,19 @@
             for (let i = lightningBolts.length - 1; i >= 0; i--) {
                 const lb = lightningBolts[i];
                 lb.life -= dt;
-                lb.mesh.material.opacity = Math.max(0, lb.life / 0.28);
+                const op = Math.max(0, lb.life / 0.34);
+                if (lb.mat) lb.mat.opacity = op;
+                if (lb.mesh && lb.mesh.traverse) {
+                    lb.mesh.traverse(ch => { if (ch.material) ch.material.opacity = op; });
+                }
                 if (lb.life <= 0) {
-                    scene.remove(lb.mesh);
+                    if (lb.mesh) {
+                        lb.mesh.traverse(ch => {
+                            if (ch.geometry) ch.geometry.dispose();
+                            if (ch.material) ch.material.dispose();
+                        });
+                        scene.remove(lb.mesh);
+                    }
                     lightningBolts.splice(i, 1);
                 }
             }
@@ -2959,7 +4446,31 @@
         }
 
         function updateAmbientTraffic(dt) {
-            trafficVehicles.forEach(v => {
+            const useOSM = localWeatherEnabled && cachedStreetSegments.length > 0;
+            const maxVis = useOSM ? Math.max(8, Math.round(trafficVehicles.length * localUrbanDensity)) : trafficVehicles.length;
+            const pPos = activeVehicle ? activeVehicle.position : (model ? model.position : null);
+            trafficVehicles.forEach((v, idx) => {
+                v.mesh.visible = idx < maxVis;
+                if (!v.mesh.visible) return;
+                if (useOSM && (!v.onOSM || (pPos && v.mesh.position.distanceTo(pPos) > 460))) {
+                    const seg = cachedStreetSegments[idx % cachedStreetSegments.length];
+                    if (seg && seg.pts && seg.pts.length >= 2) {
+                        v.road = seg.pts.map(pt => new THREE.Vector3(pt.x, 0, pt.z));
+                        v.segIdx = Math.floor(Math.random() * (v.road.length - 1));
+                        v.t = Math.random();
+                        v.onOSM = true;
+                    }
+                } else if (!useOSM && v.onOSM) {
+                    const roadList = window.georgiaRoadNetwork || [];
+                    if (roadList.length > 0) {
+                        const r = roadList[idx % roadList.length];
+                        if (r && r.points && r.points.length >= 2) {
+                            v.road = r.points;
+                            v.segIdx = 0; v.t = 0; v.onOSM = false;
+                        }
+                    }
+                }
+                if (!v.road || v.road.length < 2 || v.segIdx >= v.road.length - 1) return;
                 const pA = v.road[v.segIdx], pB = v.road[v.segIdx + 1];
                 const segLen = pA.distanceTo(pB);
                 if (segLen < 0.01) return;
@@ -3243,7 +4754,64 @@
             return g;
         }
 
+        function buildPoliceTank() {
+            const g = new THREE.Group();
+            const armorMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 40 });
+            const darkMat = new THREE.MeshPhongMaterial({ color: 0x0f172a });
+            const hull = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 6.0), armorMat);
+            hull.position.set(0, 1.05, 0);
+            [-1.75, 1.75].forEach(tx => {
+                const tread = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 6.2), darkMat);
+                tread.position.set(tx, 0.48, 0);
+                g.add(tread);
+            });
+            const turret = new THREE.Group();
+            turret.position.set(0, 2.0, 0.1);
+            const tBody = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 2.6), armorMat);
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 4.4, 12), darkMat);
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(0, 0.08, 2.8);
+            turret.add(tBody, barrel);
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.35), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.4, 2.55, -0.4);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.35), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.4, 2.55, -0.4);
+            g.add(hull, turret, redBar, blueBar);
+            attachPoliceSideWords(g, 1.82, 1.15, 0, 3.2, 0.65, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            g.userData.turret = turret;
+            g.userData.isTank = true;
+            return g;
+        }
+
+        function buildPoliceSWATVan() {
+            const g = new THREE.Group();
+            const hullMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 65 });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.1, 5.8), hullMat);
+            body.position.set(0, 1.45, 0);
+            const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.75, 0.15), new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 }));
+            windshield.position.set(0, 1.95, 2.91);
+            const wGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.38, 12);
+            wGeo.rotateZ(Math.PI / 2);
+            const wMat = new THREE.MeshPhongMaterial({ color: 0x111111 });
+            [[-1.25, 0.48, 1.8], [1.25, 0.48, 1.8], [-1.25, 0.48, -1.8], [1.25, 0.48, -1.8]].forEach(([wx, wy, wz]) => {
+                const w = new THREE.Mesh(wGeo, wMat);
+                w.position.set(wx, wy, wz);
+                g.add(w);
+            });
+            const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.35), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+            redBar.position.set(-0.45, 2.6, 1.6);
+            const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.35), new THREE.MeshBasicMaterial({ color: 0x0066ff }));
+            blueBar.position.set(0.45, 2.6, 1.6);
+            g.add(body, windshield, redBar, blueBar);
+            attachPoliceSideWords(g, 1.32, 1.5, 0, 3.4, 0.68, '#0f172a', '#ffffff');
+            g.userData.lightBar = { red: redBar, blue: blueBar };
+            return g;
+        }
+
             const extraVehicles = [
+                { builder: buildPoliceTank, x: -34, z: 6, name: 'APD Armored Police Tank', speed: 24, yLabel: 3.6 },
+                { builder: buildPoliceSWATVan, x: 34, z: 12, name: 'APD SWAT Armored Van', speed: 34, yLabel: 3.6 },
                 { builder: buildPoliceSkateboard, x: -4, z: 6, name: 'APD Police Skateboard', speed: 26, yLabel: 2.2 },
                 { builder: buildPoliceFourWheeler, x: 14, z: -6, name: 'APD Police Four Wheeler', speed: 34, yLabel: 2.8 },
                 { builder: buildPoliceDirtBike, x: -14, z: -8, name: 'APD Police Dirt Bike', speed: 42, yLabel: 2.8 },
@@ -3435,6 +5003,148 @@
         document.getElementById('police-exit-btn')?.addEventListener('click', (e) => { e.preventDefault(); toggleDriveVehicle(); });
         document.getElementById('police-cuff-btn')?.addEventListener('click', (e) => { e.preventDefault(); handlePoliceCuffAction(); });
         document.getElementById('police-siren-btn')?.addEventListener('click', (e) => { e.preventDefault(); togglePoliceSiren(); });
+        document.getElementById('siren-tone-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            sirenToneIndex = (sirenToneIndex + 1) % SIREN_TONES.length;
+            e.currentTarget.textContent = `TONE: ${SIREN_TONES[sirenToneIndex]}`;
+            showNotification(`Siren Tone: ${SIREN_TONES[sirenToneIndex]}`);
+        });
+        document.getElementById('radar-play-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            stormRadarPaused = !stormRadarPaused;
+            e.currentTarget.textContent = stormRadarPaused ? 'RADAR: PAUSED' : 'RADAR: PLAY';
+            e.currentTarget.style.background = stormRadarPaused ? 'rgba(234,179,8,0.9)' : 'rgba(14,165,233,0.9)';
+        });
+        document.getElementById('radar-frame-slider')?.addEventListener('input', (e) => {
+            stormRadarPaused = true;
+            stormRadarManualFrame = parseInt(e.target.value, 10) || 0;
+            const pb = document.getElementById('radar-play-btn');
+            if (pb) { pb.textContent = 'RADAR: PAUSED'; pb.style.background = 'rgba(234,179,8,0.9)'; }
+        });
+        document.getElementById('dispatch-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            startDispatchMission();
+        });
+        document.getElementById('drone-scout-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            droneScoutActive = !droneScoutActive;
+            e.currentTarget.textContent = `SCOUT: ${droneScoutActive ? 'ON' : 'OFF'}`;
+            e.currentTarget.style.background = droneScoutActive ? 'rgba(16,185,129,0.92)' : 'rgba(108,117,125,0.9)';
+            showNotification(`Rescue Drone Scout: ${droneScoutActive ? 'LAUNCHED' : 'OFF'}`);
+        });
+        const callsignInputEl = document.getElementById('squad-callsign-input');
+        if (callsignInputEl) {
+            callsignInputEl.value = playerCallsign;
+            callsignInputEl.addEventListener('change', () => {
+                const v = callsignInputEl.value.trim();
+                if (v) {
+                    playerCallsign = v.slice(0, 20);
+                    try { localStorage.setItem('mev_player_callsign', playerCallsign); } catch (err) {}
+                    broadcastOfflineState(true);
+                }
+            });
+        }
+
+        document.getElementById('p2p-host-btn')?.addEventListener('click', async () => {
+            const box = document.getElementById('p2p-signal-box');
+            try {
+                if (p2pPeerConn) p2pPeerConn.close();
+                const cfg = { iceServers: navigator.onLine ? [{ urls: 'stun:stun.l.google.com:19302' }] : [] };
+                p2pPeerConn = new RTCPeerConnection(cfg);
+                wireP2PDataChannel(p2pPeerConn.createDataChannel('mev-squad'));
+                const offer = await p2pPeerConn.createOffer();
+                await p2pPeerConn.setLocalDescription(offer);
+                await waitForIceComplete(p2pPeerConn);
+                const token = btoa(unescape(encodeURIComponent(JSON.stringify(p2pPeerConn.localDescription))));
+                if (box) box.value = token;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(token).catch(() => {});
+                }
+            } catch (err) {
+                if (box) box.value = 'P2P Host Error: ' + err.message;
+            }
+        });
+
+        document.getElementById('p2p-join-btn')?.addEventListener('click', async () => {
+            const box = document.getElementById('p2p-signal-box');
+            if (!box || !box.value.trim()) return;
+            try {
+                if (p2pPeerConn) p2pPeerConn.close();
+                const offerDesc = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
+                const cfg = { iceServers: navigator.onLine ? [{ urls: 'stun:stun.l.google.com:19302' }] : [] };
+                p2pPeerConn = new RTCPeerConnection(cfg);
+                p2pPeerConn.ondatachannel = (ev) => wireP2PDataChannel(ev.channel);
+                await p2pPeerConn.setRemoteDescription(offerDesc);
+                const ans = await p2pPeerConn.createAnswer();
+                await p2pPeerConn.setLocalDescription(ans);
+                await waitForIceComplete(p2pPeerConn);
+                const token = btoa(unescape(encodeURIComponent(JSON.stringify(p2pPeerConn.localDescription))));
+                box.value = token;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(token).catch(() => {});
+                }
+            } catch (err) {
+                box.value = 'P2P Join Error: ' + err.message;
+            }
+        });
+
+        document.getElementById('p2p-answer-btn')?.addEventListener('click', async () => {
+            const box = document.getElementById('p2p-signal-box');
+            if (!p2pPeerConn || !box || !box.value.trim()) return;
+            try {
+                const ansDesc = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
+                await p2pPeerConn.setRemoteDescription(ansDesc);
+                box.value = 'P2P Connected!';
+            } catch (err) {
+                box.value = 'P2P Answer Error: ' + err.message;
+            }
+        });
+
+        document.getElementById('lan-ws-btn')?.addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            const urlEl = document.getElementById('lan-ws-url');
+            if (lanWsSocket && (lanWsSocket.readyState === WebSocket.OPEN || lanWsSocket.readyState === WebSocket.CONNECTING)) {
+                lanWsSocket.close();
+                lanWsSocket = null;
+                btn.textContent = 'LAN: OFF';
+                btn.style.background = 'rgba(108,117,125,0.9)';
+                updateSquadStatusUI();
+                return;
+            }
+            const url = (urlEl && urlEl.value.trim()) ? urlEl.value.trim() : `ws://${location.hostname || '127.0.0.1'}:8787`;
+            if (urlEl && !urlEl.value.trim()) urlEl.value = url;
+            try {
+                lanWsSocket = new WebSocket(url);
+                btn.textContent = 'LAN: ...';
+                lanWsSocket.onopen = () => {
+                    btn.textContent = 'LAN: ON';
+                    btn.style.background = 'rgba(16,185,129,0.9)';
+                    updateSquadStatusUI();
+                    broadcastOfflineState(true);
+                };
+                lanWsSocket.onmessage = (ev) => handleIncomingPeerPacket(ev.data);
+                lanWsSocket.onclose = () => {
+                    btn.textContent = 'LAN: OFF';
+                    btn.style.background = 'rgba(108,117,125,0.9)';
+                    updateSquadStatusUI();
+                };
+                lanWsSocket.onerror = () => {
+                    btn.textContent = 'LAN: ERR';
+                    btn.style.background = 'rgba(220,38,38,0.85)';
+                };
+            } catch (err) {
+                btn.textContent = 'LAN: ERR';
+            }
+        });
+
+        document.getElementById('sos-beacon-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            sosBeaconActive = !sosBeaconActive;
+            e.currentTarget.textContent = `SOS: ${sosBeaconActive ? 'ON' : 'OFF'}`;
+            e.currentTarget.style.background = sosBeaconActive ? 'rgba(220,38,38,0.95)' : 'rgba(108,117,125,0.9)';
+            if (sosBeaconActive) playDispatchChime();
+            showNotification(`SOS Distress Beacon: ${sosBeaconActive ? 'ACTIVE' : 'OFF'}`);
+        });
 
         function updateTourCaption(title, text, show) {
             const box = document.getElementById('tour-caption');
@@ -4428,12 +6138,52 @@
                 const pz = (Math.random() - 0.5) * 140;
                 g.position.set(px, 0, pz);
                 scene.add(g);
-                aiWalkers.push({ mesh: g, angle: Math.random() * Math.PI * 2, speed: 3.5 + Math.random() * 2.5 });
+                aiWalkers.push({ mesh: g, angle: Math.random() * Math.PI * 2, speed: 2.2 + Math.random() * 1.2, segIdx: -1, ptIdx: 0, dir: 1, pauseTimer: 0 });
             }
         }
         function updateAIPlayers(dt) {
-            aiWalkers.forEach(w => {
-                w.angle += (Math.random() - 0.5) * 0.9 * dt;
+            const maxVisibleWalkers = Math.max(4, Math.round(aiWalkers.length * localUrbanDensity));
+            aiWalkers.forEach((w, idx) => {
+                w.mesh.visible = idx < maxVisibleWalkers;
+                if (!w.mesh.visible) return;
+                if (w.pauseTimer > 0) {
+                    w.pauseTimer -= dt;
+                    return;
+                }
+                if (cachedStreetSegments.length > 0) {
+                    if (w.segIdx < 0 || w.segIdx >= cachedStreetSegments.length) {
+                        w.segIdx = Math.floor(Math.random() * cachedStreetSegments.length);
+                        const seg = cachedStreetSegments[w.segIdx];
+                        if (seg && seg.pts && seg.pts.length >= 2) {
+                            w.ptIdx = 0;
+                            w.dir = 1;
+                            w.mesh.position.set(seg.pts[0].x + 2.6, 0, seg.pts[0].z + 2.6);
+                        }
+                    }
+                    const seg = cachedStreetSegments[w.segIdx];
+                    if (seg && seg.pts && seg.pts.length >= 2) {
+                        const targetIdx = Math.max(0, Math.min(seg.pts.length - 1, w.ptIdx + w.dir));
+                        const tp = seg.pts[targetIdx];
+                        const tx = tp.x + 2.6, tz = tp.z + 2.6;
+                        const dx = tx - w.mesh.position.x, dz = tz - w.mesh.position.z;
+                        const dist = Math.hypot(dx, dz);
+                        if (dist < 1.2) {
+                            w.ptIdx = targetIdx;
+                            if (w.ptIdx <= 0 || w.ptIdx >= seg.pts.length - 1) {
+                                w.dir *= -1;
+                                w.pauseTimer = 1.0 + Math.random() * 2.0;
+                            }
+                        } else {
+                            w.mesh.position.x += (dx / dist) * w.speed * dt;
+                            w.mesh.position.z += (dz / dist) * w.speed * dt;
+                            w.mesh.lookAt(tx, 0, tz);
+                        }
+                        return;
+                    }
+                }
+                // Fallback normal sidewalk pacing with occasional turns & pauses
+                if (Math.random() < 0.004) w.pauseTimer = 1.2 + Math.random() * 1.8;
+                if (Math.random() < 0.015) w.angle += (Math.random() > 0.5 ? 1 : -1) * (Math.PI / 2);
                 w.mesh.position.x += Math.cos(w.angle) * w.speed * dt;
                 w.mesh.position.z += Math.sin(w.angle) * w.speed * dt;
                 w.mesh.lookAt(w.mesh.position.x + Math.cos(w.angle), 0, w.mesh.position.z + Math.sin(w.angle));
@@ -4486,9 +6236,150 @@
                 scene.add(g);
                 spaceBodies.push({ mesh: g, ...b });
             });
+            const aGeo = new THREE.CylinderGeometry(420, 460, 48, 48, 1, true);
+            const aMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.25, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending });
+            auroraRibbonMesh = new THREE.Mesh(aGeo, aMat);
+            auroraRibbonMesh.position.set(0, 290, 0);
+            auroraRibbonMesh.visible = false;
+            scene.add(auroraRibbonMesh);
+
+            // Sky Guide Celestial Layer: Milky Way Band, Ecliptic Line, Constellations & Deep-Sky Reticles
+            skyGuideGroup = new THREE.Group();
+            const mwCanvas = document.createElement('canvas');
+            mwCanvas.width = 512; mwCanvas.height = 128;
+            const mwCtx = mwCanvas.getContext('2d');
+            const mwGrad = mwCtx.createLinearGradient(0, 0, 0, 128);
+            mwGrad.addColorStop(0, 'rgba(30, 58, 138, 0)');
+            mwGrad.addColorStop(0.35, 'rgba(147, 197, 253, 0.18)');
+            mwGrad.addColorStop(0.5, 'rgba(253, 230, 138, 0.28)');
+            mwGrad.addColorStop(0.65, 'rgba(147, 197, 253, 0.18)');
+            mwGrad.addColorStop(1, 'rgba(30, 58, 138, 0)');
+            mwCtx.fillStyle = mwGrad;
+            mwCtx.fillRect(0, 0, 512, 128);
+            const mwTex = new THREE.CanvasTexture(mwCanvas);
+            const mwBand = new THREE.Mesh(
+                new THREE.CylinderGeometry(2600, 2600, 720, 48, 1, true),
+                new THREE.MeshBasicMaterial({ map: mwTex, transparent: true, opacity: 0.7, side: THREE.BackSide, fog: false, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            mwBand.rotation.z = 0.48;
+            mwBand.rotation.x = 0.22;
+            skyGuideGroup.add(mwBand);
+
+            // Ecliptic Line (warm gold arc)
+            const ecPts = [];
+            for (let i = 0; i <= 72; i++) {
+                const a = (i / 72) * Math.PI * 2;
+                ecPts.push(new THREE.Vector3(Math.cos(a) * 2400, Math.sin(a) * 2400 * Math.sin(23.44 * Math.PI / 180), Math.sin(a) * 2400 * Math.cos(23.44 * Math.PI / 180)));
+            }
+            const ecLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ecPts), new THREE.LineBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.45, fog: false }));
+            skyGuideGroup.add(ecLine);
+
+            // Constellations (Scorpius, Orion, Ursa Major, Capricornus)
+            const constellations = [
+                { name: 'SCORPIUS', pts: [[16.0, -22.6], [16.49, -26.43], [16.84, -34.29], [17.56, -37.1], [17.62, -42.99]] },
+                { name: 'ORION', pts: [[5.92, 7.41], [5.42, 6.35], [5.53, -0.3], [5.68, -1.94], [5.24, -8.2], [5.80, -9.67]] },
+                { name: 'URSA MAJOR', pts: [[11.06, 61.75], [11.03, 56.38], [11.90, 53.69], [12.26, 57.03], [12.90, 55.96], [13.40, 54.93], [13.79, 49.31]] },
+                { name: 'CAPRICORNUS', pts: [[20.35, -14.78], [21.05, -17.23], [21.67, -16.66], [21.78, -16.13]] }
+            ];
+            constellations.forEach(c => {
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(c.pts.length * 3), 3));
+                const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.42, fog: false }));
+                const lbl = createUsername(c.name, '#93c5fd');
+                lbl.scale.set(110, 24, 1);
+                skyGuideGroup.add(line, lbl);
+                skyConstellationLines.push({ line, lbl, pts: c.pts });
+            });
+
+            // Deep-Sky Reticle Markers
+            const deepSky = [
+                { name: 'Lagoon Nebula', ra: 18.06, dec: -24.38 },
+                { name: 'Ptolemy Cluster', ra: 17.90, dec: -34.79 },
+                { name: 'Orion Nebula (M42)', ra: 5.59, dec: -5.39 },
+                { name: 'NGC 6397', ra: 17.68, dec: -53.67 }
+            ];
+            deepSky.forEach(ds => {
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(24, 29, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xf472b6, side: THREE.DoubleSide, transparent: true, opacity: 0.72, fog: false })
+                );
+                const lbl = createUsername(ds.name, '#cbd5e1');
+                lbl.scale.set(95, 22, 1);
+                ring.add(lbl);
+                lbl.position.y = 42;
+                skyGuideGroup.add(ring);
+                skyDeepSkyMarkers.push({ mesh: ring, ra: ds.ra, dec: ds.dec });
+            });
+            scene.add(skyGuideGroup);
+        }
+
+        async function fetchPublicAirAndSpaceTraffic(lat, lon) {
+            const nowMs = Date.now();
+            // 1. Public ISS position (at most once per 60s, cached in localStorage)
+            if (nowMs - lastIssFetchAt >= 60000) {
+                lastIssFetchAt = nowMs;
+                try {
+                    const cachedIss = JSON.parse(localStorage.getItem('mev_iss_cache') || 'null');
+                    if (cachedIss && (nowMs - cachedIss.savedAt) < 60000) {
+                        if (issMesh) issMesh.userData.issPos = cachedIss;
+                    } else {
+                        const ctrl = new AbortController();
+                        const tid = setTimeout(() => ctrl.abort(), 5000);
+                        const r = await fetch('https://api.wheretheiss.at/v1/satellites/25544', { signal: ctrl.signal });
+                        clearTimeout(tid);
+                        if (r.ok) {
+                            const d = await r.json();
+                            if (typeof d.latitude === 'number' && typeof d.longitude === 'number') {
+                                const rec = { lat: d.latitude, lon: d.longitude, alt: d.altitude || 420, savedAt: nowMs };
+                                localStorage.setItem('mev_iss_cache', JSON.stringify(rec));
+                                if (issMesh) issMesh.userData.issPos = rec;
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
+            // 2. Public OpenSky anonymous airspace (at most once per 90s, cached in localStorage)
+            if (typeof lat === 'number' && typeof lon === 'number' && (nowMs - lastOpenSkyFetchAt >= 90000)) {
+                lastOpenSkyFetchAt = nowMs;
+                try {
+                    const cachedAir = JSON.parse(localStorage.getItem('mev_opensky_cache') || 'null');
+                    if (cachedAir && (nowMs - cachedAir.savedAt) < 90000 && Array.isArray(cachedAir.flights)) {
+                        liveFlightTracks = cachedAir.flights;
+                    } else {
+                        const lamin = (lat - 0.35).toFixed(3), lamax = (lat + 0.35).toFixed(3);
+                        const lomin = (lon - 0.35).toFixed(3), lomax = (lon + 0.35).toFixed(3);
+                        const ctrl = new AbortController();
+                        const tid = setTimeout(() => ctrl.abort(), 5000);
+                        const r = await fetch(`https://opensky-network.org/api/states/all?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`, { signal: ctrl.signal });
+                        clearTimeout(tid);
+                        if (r.ok) {
+                            const d = await r.json();
+                            if (d && Array.isArray(d.states)) {
+                                liveFlightTracks = d.states.slice(0, 6).map(s => ({
+                                    callsign: (s[1] || 'FLIGHT').trim(),
+                                    lon: s[5], lat: s[6], alt: Math.min(180, Math.max(70, (s[7] || 3000) * 0.02)),
+                                    vel: s[9] || 120, heading: (s[10] || 0) * Math.PI / 180
+                                })).filter(f => typeof f.lat === 'number' && typeof f.lon === 'number');
+                                localStorage.setItem('mev_opensky_cache', JSON.stringify({ flights: liveFlightTracks, savedAt: nowMs }));
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
         }
 
         function createSkyLife() {
+            // ISS orbital satellite marker
+            const issGrp = new THREE.Group();
+            const issCore = new THREE.Mesh(new THREE.BoxGeometry(6, 2.2, 2.2), new THREE.MeshPhongMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.55, fog: false }));
+            const issSolar = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 4.5), new THREE.MeshBasicMaterial({ color: 0x2563eb, fog: false }));
+            const issLbl = createUsername('ISS (LIVE ORBIT)', '#38bdf8');
+            issLbl.position.y = 6;
+            issLbl.scale.set(16, 4, 1);
+            issGrp.add(issCore, issSolar, issLbl);
+            issGrp.position.set(120, 420, -180);
+            scene.add(issGrp);
+            issMesh = issGrp;
             for (let i = 0; i < 3; i++) {
                 const plane = new THREE.Group();
                 const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.55, 9.5, 8), new THREE.MeshPhongMaterial({ color: 0xf8f9fa }));
@@ -4518,10 +6409,27 @@
         function updateSkyLife(dt) {
             spaceBodies.forEach(sb => { sb.mesh.rotation.y += dt * 0.12; });
             const blink = Math.floor(Date.now() / 400) % 2 === 0;
-            planes.forEach(p => {
-                p.angle += p.speed * dt;
-                const nx = Math.cos(p.angle) * p.radius, nz = Math.sin(p.angle) * p.radius;
-                p.mesh.lookAt(nx, p.alt, nz); p.mesh.position.set(nx, p.alt, nz);
+            if (issMesh) {
+                const tIss = Date.now() * 0.00015;
+                issMesh.position.set(Math.cos(tIss) * 340, 420, Math.sin(tIss) * 340);
+                issMesh.rotation.y += dt * 0.2;
+            }
+            if (localWeatherEnabled && activeLocationCenter) {
+                fetchPublicAirAndSpaceTraffic(activeLocationCenter.lat, activeLocationCenter.lon);
+            }
+            planes.forEach((p, pIdx) => {
+                if (localWeatherEnabled && gpsWorldOrigin && liveFlightTracks[pIdx]) {
+                    const fl = liveFlightTracks[pIdx];
+                    const cosL = Math.cos(gpsWorldOrigin.lat * Math.PI / 180);
+                    const fx = THREE.MathUtils.clamp((fl.lon - gpsWorldOrigin.lon) * 111320 * cosL * 0.45, -600, 600);
+                    const fz = THREE.MathUtils.clamp(-(fl.lat - gpsWorldOrigin.lat) * 111320 * 0.45, -600, 600);
+                    p.mesh.position.lerp(new THREE.Vector3(fx, fl.alt, fz), 0.05);
+                    p.mesh.rotation.y = fl.heading;
+                } else {
+                    p.angle += p.speed * dt;
+                    const nx = Math.cos(p.angle) * p.radius, nz = Math.sin(p.angle) * p.radius;
+                    p.mesh.lookAt(nx, p.alt, nz); p.mesh.position.set(nx, p.alt, nz);
+                }
                 p.navL.visible = blink; p.navR.visible = blink;
             });
             birds.forEach((b, idx) => {
@@ -4717,7 +6625,7 @@
             });
 
             renderer = new THREE.WebGLRenderer({ antialias: false });
-            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setAnimationLoop(animate);
             container.appendChild(renderer.domElement);
@@ -4825,7 +6733,9 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         }
 
+        let _lastAnimErrAt = 0;
         function animate() {
+            try {
             const dt = clock.getDelta();
             if (stats && statsEnabled) stats.update();
             if (mixer) mixer.update(dt);
@@ -4921,9 +6831,14 @@
                         }
                         lookX = 0;
                         activeVehicle.rotation.y = characterRotationY;
-                        const fwdCar = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
-                        const vSpeed = activeVehicle.userData.vehicleSpeed || 38;
+                        const gripMult = weatherMode === 'snow' ? 0.72 : ((weatherMode === 'rain' || weatherMode === 'flood') ? 0.88 : 1.0);
+                        const fwdCar = new THREE.Vector3(0, 0, 1).applyAxisAngle(_upAxisVec, characterRotationY);
+                        const vSpeed = (activeVehicle.userData.vehicleSpeed || 38) * gripMult;
                         activeVehicle.position.add(fwdCar.multiplyScalar(computedMoveZ * dt * -vSpeed));
+                        if ((weatherMode === 'rain' || weatherMode === 'snow' || weatherMode === 'flood') && Math.abs(computedMoveX) > 0.2) {
+                            const sideCar = new THREE.Vector3(1, 0, 0).applyAxisAngle(_upAxisVec, characterRotationY);
+                            activeVehicle.position.addScaledVector(sideCar, computedMoveX * dt * 2.8);
+                        }
                         if (!activeVehicle.userData.isWater) {
                             activeVehicle.position.y = Math.max(0, getTerrainHeight(activeVehicle.position.x, activeVehicle.position.z));
                         } else {
@@ -4951,6 +6866,32 @@
                         model.position.z = Math.max(-46.5, Math.min(-37.5, model.position.z));
                     }
                     model.position.y = Math.max(0, getTerrainHeight(model.position.x, model.position.z));
+                }
+
+                // Lightweight OSM Building AABB Collision for ground player & ground vehicles
+                if (localWeatherEnabled && loadedOsmTiles.size > 0) {
+                    const targetObj = activeVehicle || model;
+                    const isFlyingHigh = !!(activeVehicle && (activeVehicle.userData.isHelicopter || activeVehicle.userData.isFlying || activeVehicle.userData.isRocket) && targetObj.position.y > 4);
+                    if (!isFlyingHigh && targetObj.position.y < 3.5) {
+                        const pad = activeVehicle ? 1.8 : 0.85;
+                        const px = targetObj.position.x, pz = targetObj.position.z;
+                        loadedOsmTiles.forEach(tile => {
+                            if (!tile.bSpecs) return;
+                            for (let bi = 0; bi < tile.bSpecs.length; bi++) {
+                                const b = tile.bSpecs[bi];
+                                const hw = b.w * 0.5 + pad, hd = b.d * 0.5 + pad;
+                                const dx = targetObj.position.x - b.cx;
+                                const dz = targetObj.position.z - b.cz;
+                                if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+                                    const penX = hw - Math.abs(dx);
+                                    const penZ = hd - Math.abs(dz);
+                                    if (penX < penZ) targetObj.position.x += (dx >= 0 ? penX : -penX);
+                                    else targetObj.position.z += (dz >= 0 ? penZ : -penZ);
+                                }
+                            }
+                        });
+                        if (activeVehicle) model.position.copy(activeVehicle.position);
+                    }
                 }
                 const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
 
@@ -5013,14 +6954,48 @@
                 }
             }
 
+            _perfFrameCounter++;
             if (localWeatherEnabled && activeLocationCenter && model) {
                 const pPos = activeVehicle ? activeVehicle.position : model.position;
-                if (Math.hypot(pPos.x, pPos.z) > 380) {
-                    const cosL = Math.cos(activeLocationCenter.lat * Math.PI / 180);
-                    const newLat = activeLocationCenter.lat - (pPos.z / (111320 * 0.45));
-                    const newLon = activeLocationCenter.lon + (pPos.x / (111320 * cosL * 0.45));
-                    rebuildWorldForLocation(newLat, newLon);
+                if (_perfFrameCounter % 10 === 0) {
+                    if (cachedStreetSegments.length > 0 && pPos.y < 80) {
+                        let bestName = '', bestD2 = 16 * 16;
+                        for (let s = 0; s < cachedStreetSegments.length; s++) {
+                            const seg = cachedStreetSegments[s];
+                            if (!seg.name || !seg.pts) continue;
+                            for (let k = 0; k < seg.pts.length; k++) {
+                                const dx = seg.pts[k].x - pPos.x, dz = seg.pts[k].z - pPos.z;
+                                const d2 = dx * dx + dz * dz;
+                                if (d2 < bestD2) { bestD2 = d2; bestName = seg.name; }
+                            }
+                        }
+                        currentStreetName = bestName;
+                    } else {
+                        currentStreetName = '';
+                    }
                 }
+                if (gpsCanvasMesh) {
+                    gpsCanvasMesh.position.x = pPos.x;
+                    gpsCanvasMesh.position.z = pPos.z;
+                }
+                if (!lastStreamedMapAnchor || Math.hypot(pPos.x - lastStreamedMapAnchor.x, pPos.z - lastStreamedMapAnchor.z) > 120) {
+                    const origin = gpsWorldOrigin || activeLocationCenter;
+                    const cosL = Math.cos(origin.lat * Math.PI / 180);
+                    const newLat = origin.lat - (pPos.z / (111320 * 0.45));
+                    const newLon = origin.lon + (pPos.x / (111320 * cosL * 0.45));
+                    activeLocationCenter = { lat: newLat, lon: newLon };
+                    loadRealOSMNeighborhood(newLat, newLon, pPos.x, pPos.z);
+                }
+            }
+            if (activeVehicle && activeVehicle.userData && activeVehicle.userData.isTank && activeVehicle.userData.turret && camera) {
+                camera.getWorldDirection(_camDirScratch);
+                const worldYaw = Math.atan2(_camDirScratch.x, _camDirScratch.z);
+                activeVehicle.userData.turret.rotation.y = worldYaw - activeVehicle.rotation.y;
+            }
+            if (tankRecoilKick > 0.01 && camera && !isMapView) {
+                camera.position.x += (Math.random() - 0.5) * tankRecoilKick * 0.6;
+                camera.position.y += tankRecoilKick * 0.35;
+                tankRecoilKick = Math.max(0, tankRecoilKick - dt * 4.5);
             }
             updateMapSkyAndWeather(dt);
             updateAmbientAudio(dt);
@@ -5035,16 +7010,115 @@
             updateAIPlayers(dt);
             updateGeorgiaEasterEggs(dt);
             updateGeorgiaTrain(dt);
-            updateUI();
-            renderMinimap();
+            // Compass Bar, Breadcrumbs, Dispatch, Rescue Drone Scout, SOS Beacon, Headlights & Sky Target Lock
+            const pPosNow = activeVehicle ? activeVehicle.position : (model ? model.position : null);
+            if (pPosNow) {
+                if (_perfFrameCounter % 4 === 0) {
+                    const compassEl = document.getElementById('compass-bar');
+                    if (compassEl) {
+                        const deg = Math.round((((-characterRotationY * 180 / Math.PI) % 360) + 360) % 360);
+                        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+                        compassEl.textContent = `${dirs[Math.round(deg / 45) % 8]} ${deg}°${gridBlackoutActive ? ' | GRID BLACKOUT' : ''}`;
+                    }
+                }
+                if (localWeatherEnabled && (!lastBreadcrumbPos || Math.hypot(pPosNow.x - lastBreadcrumbPos.x, pPosNow.z - lastBreadcrumbPos.z) > 45)) {
+                    lastBreadcrumbPos = { x: pPosNow.x, z: pPosNow.z };
+                    dropBreadcrumbPin(pPosNow.x, pPosNow.z, true);
+                }
+                if (dispatchMission) {
+                    dispatchMission.mesh.rotation.y += dt * 1.5;
+                    if (Math.hypot(pPosNow.x - dispatchMission.x, pPosNow.z - dispatchMission.z) < 18) {
+                        playerScore += 25;
+                        playDispatchChime();
+                        showNotification(`DISPATCH COMPLETE (+25): ${dispatchMission.street}`);
+                        scene.remove(dispatchMission.mesh);
+                        dispatchMission = null;
+                    }
+                }
+                if (hazardRingMesh) {
+                    const s = 1 + Math.sin(Date.now() * 0.005) * 0.15;
+                    hazardRingMesh.scale.set(s, s, 1);
+                }
+                if (activeVehicle && (activeVehicle.userData.isHelicopter || activeVehicle.userData.isFlying) && currentWindSpeedKmh > 18) {
+                    const wR = (currentWindDirDeg || 240) * Math.PI / 180;
+                    activeVehicle.position.x += Math.sin(wR) * (currentWindSpeedKmh * 0.03) * dt;
+                    activeVehicle.position.z += Math.cos(wR) * (currentWindSpeedKmh * 0.03) * dt;
+                }
+                if (droneScoutActive) {
+                    const scoutDrone = drivableCars.find(v => v.userData && v.userData.carName === 'APD Police Drone' && v !== activeVehicle);
+                    if (scoutDrone) {
+                        droneScoutAngle += dt * 0.75;
+                        const sx = pPosNow.x + Math.cos(droneScoutAngle) * 38;
+                        const sz = pPosNow.z + Math.sin(droneScoutAngle) * 38;
+                        scoutDrone.position.lerp(new THREE.Vector3(sx, Math.max(18, pPosNow.y + 16), sz), 0.08);
+                        scoutDrone.lookAt(pPosNow.x, scoutDrone.position.y, pPosNow.z);
+                    }
+                }
+                if (sosBeaconActive) {
+                    sosBeepTimer += dt;
+                    const pulse = (Math.floor(Date.now() / 160) % 2) === 0;
+                    if (activeVehicle && activeVehicle.userData && activeVehicle.userData.lightBar) {
+                        activeVehicle.userData.lightBar.red.visible = pulse;
+                        activeVehicle.userData.lightBar.blue.visible = !pulse;
+                    }
+                    if (sosBeepTimer > 3.5) {
+                        sosBeepTimer = 0;
+                        playDispatchChime();
+                    }
+                }
+                if (_perfFrameCounter % 6 === 0 && camera) {
+                    const skyHud = document.getElementById('sky-target-hud');
+                    if (skyHud) {
+                        camera.getWorldDirection(_camDirScratch);
+                        let bestName = '';
+                        let bestCos = 0.992;
+                        const checkTarget = (obj, label) => {
+                            if (!obj || !obj.visible) return;
+                            const dir = obj.position.clone().sub(camera.position).normalize();
+                            const c = _camDirScratch.dot(dir);
+                            if (c > bestCos) { bestCos = c; bestName = label; }
+                        };
+                        checkTarget(visibleSun, 'The Sun');
+                        checkTarget(visibleMoon, 'The Moon');
+                        checkTarget(issMesh, 'ISS (Live Orbit)');
+                        spaceBodies.forEach(sb => checkTarget(sb.mesh, sb.name));
+                        if (bestName && _camDirScratch.y > 0.08) {
+                            const altDeg = Math.round(Math.asin(THREE.MathUtils.clamp(_camDirScratch.y, -1, 1)) * 180 / Math.PI);
+                            const azDeg = Math.round(((Math.atan2(_camDirScratch.x, -_camDirScratch.z) * 180 / Math.PI) + 360) % 360);
+                            skyHud.textContent = `SKY LOCK: ${bestName} | ALT ${altDeg}° | AZ ${azDeg}°`;
+                            skyHud.style.display = 'block';
+                        } else {
+                            skyHud.style.display = 'none';
+                        }
+                    }
+                }
+            }
+            broadcastOfflineState(false);
+            if (peerDeviceMarkers.size > 0) {
+                const nowMs = Date.now();
+                const lerpAlpha = Math.min(1, dt * 10);
+                peerDeviceMarkers.forEach((entry, pid) => {
+                    if (!entry.persistent && nowMs - (entry.lastSeen || 0) > 6500) {
+                        removeOfflinePeer(pid);
+                        return;
+                    }
+                    if (entry.targetPos) entry.mesh.position.lerp(entry.targetPos, lerpAlpha);
+                    if (typeof entry.targetRotY === 'number') entry.mesh.rotation.y = entry.targetRotY;
+                    if (entry.sosRing && entry.sosRing.visible) {
+                        entry.sosRing.material.opacity = 0.35 + 0.55 * Math.abs(Math.sin(nowMs * 0.008));
+                    }
+                });
+            }
+            if (_perfFrameCounter % 4 === 0) updateUI();
+            if (_perfFrameCounter % 3 === 0) renderMinimap();
             renderer.render(scene, camera);
 
-            // Dynamic crosshair contrast (white on dark/black, black on light/white)
+            // Dynamic crosshair contrast (throttled to reduce GPU readPixels stalls)
             const crosshairEl = document.getElementById('crosshair');
             if (crosshairEl) {
                 const showCh = gameActive && !isMapView && !judgeCutsceneActive && !isJailed;
                 crosshairEl.style.display = showCh ? 'block' : 'none';
-                if (showCh && (crosshairCheckCounter++ % 3 === 0)) {
+                if (showCh && (crosshairCheckCounter++ % 15 === 0)) {
                     try {
                         const gl = renderer.getContext();
                         const cx = Math.floor(gl.drawingBufferWidth / 2);
@@ -5060,12 +7134,20 @@
                     } catch (e) {}
                 }
             }
+            } catch (animErr) {
+                const nowErr = Date.now();
+                if (nowErr - _lastAnimErrAt > 5000) {
+                    _lastAnimErrAt = nowErr;
+                    console.warn('Animate recovered:', animErr);
+                }
+            }
         }
 
         let previouslyConsented = false;
         try { previouslyConsented = localStorage.getItem('mev_location_consented') === '1'; } catch (e) {}
 
         init();
+        updateCacheStatusUI();
 
         // Auto-load user's real-world surroundings & weather if geolocation was already granted/consented
         if (previouslyConsented) {
@@ -5079,5 +7161,9 @@
         }
     </script>
 </div>
+
+
+
+
 </body>
 </html>
