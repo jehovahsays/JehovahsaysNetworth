@@ -1,96 +1,91 @@
-// --- Service Worker Content (Subconscious) ---
-const CACHE = "localhost-wiki-v1.6.3";
+/**
+ * JehovahsaysNetworth v1.6.4 — Unified Offline Service Worker (sw.js)
+ * Single root-scope worker covering main wiki, Three.js scenes, and survival_pack/.
+ * Uses Promise.allSettled so one missing optional file never breaks offline install.
+ */
+const CACHE_NAME = 'jsn-unified-offline-v1.6.4';
 
-const FILES = [
-  "./",
-  "./index.html",
-  "./css.html",
-  "./less.html",
-  "./search.html",
-  "./dompurify.js",
-  "./js/config_vars.js",
-  "./js/storage_core.js",
-  "./js/core_functions.js",
-  "./js/event_listeners.js",
-  "./styles.css",
-  "./manifest.json",
-  "./icon-192.webp",
-  "./icon-152.webp",
-  "./apple-touch-icon.webp",
-  "./apple-touch-icon-180x180.webp",
-  "./favicon.ico"
+const ASSETS_TO_CACHE = [
+  // Root App & Core Pages
+  './',
+  './index.html',
+  './search.html',
+  './map.html',
+  './streets.html',
+  './play.html',
+  './gource.html',
+  './zoom.html',
+  './css.html',
+  './less.html',
+  './styles.css',
+  './manifest.json',
+  './dompurify.js',
+
+  // Modular Core JS
+  './js/config_vars.js',
+  './js/storage_core.js',
+  './js/core_functions.js',
+  './js/event_listeners.js',
+
+  // Icons
+  './icon-152.webp',
+  './icon-192.webp',
+  './apple-touch-icon.webp',
+  './apple-touch-icon-180x180.webp',
+
+  // Offline Survival Suite (survival_pack/)
+  './survival_pack/index.html',
+  './survival_pack/survival_wiki.html',
+  './survival_pack/offline_comms.html',
+  './survival_pack/offline_map.html'
 ];
 
-// Installation: Cache core perimeter assets safely
-self.addEventListener("install", event => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => {
-        console.log("🌀 Perimeter cache v1.5.9 initializing...");
-        return cache.addAll(FILES);
-      })
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      // Prevents a single missing optional asset from aborting the entire install
+      Promise.allSettled(ASSETS_TO_CACHE.map((url) => cache.add(url)))
+    )
   );
+  self.skipWaiting();
 });
 
-// Activation: Flush outdated subconscious caches instantly
-self.addEventListener("activate", event => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.map(key => {
-        if (key !== CACHE) {
-          console.log(`🧹 Clearing legacy state cache: ${key}`);
-          return caches.delete(key);
-        }
-      })
-    )).then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME && key.startsWith('jsn-'))
+          .map((key) => caches.delete(key))
+      )
+    )
   );
+  self.clients.claim();
 });
 
-// --- Hardened Fetch Listener ---
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
 
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-
-  const isCoreShell =
-    url.pathname.endsWith("/") ||
-    url.pathname.endsWith("index.html") ||
-    url.pathname.endsWith("css.html") ||
-    url.pathname.endsWith("less.html") ||
-    url.pathname.endsWith("search.html") ||
-    url.pathname.endsWith("dompurify.js") ||
-    url.pathname.includes("/js/");
-
-  if (isCoreShell) {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE).then(cache => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match(event.request, { ignoreSearch: true }).then(cached => cached || caches.match("./index.html"))
-        )
-    );
-    return;
-  }
-
-  // Cache-first runtime caching for 3D scenes, Three.js modules, icons, and download.zip
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        }
-        return response;
-      });
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        if (cached) return cached;
+
+        return fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          })
+          .catch(() => {
+            // Safe offline fallback depending on where the visitor navigated
+            if (event.request.url.includes('/survival_pack/')) {
+              return cache.match('./survival_pack/index.html');
+            }
+            return cache.match('./index.html');
+          });
+      })
+    )
   );
 });
