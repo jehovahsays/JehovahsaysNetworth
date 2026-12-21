@@ -260,7 +260,7 @@ async function showAbout() {
       <li>Voice Search Filtering</li>
       <li>Basic  Markup (==Headers, ''Bold, ''Italics, [[Links]])</li>
     </ul>
-    <p>Source Version: localhost v1.2.3</p>
+    <p>Source Version: localhost v1.6.5</p>
     </section>`;
   location.hash = "#about";
 }

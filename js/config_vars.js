@@ -3,7 +3,7 @@
  * Brace Integrity Guaranteed
  */
 
-const MEV_VERSION = "1.2.6-PerimeterFinal";
+const MEV_VERSION = "1.6.5";
 
 const handleSearch = (event) => {
     const rawInput = event.target.value;

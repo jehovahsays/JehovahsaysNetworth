@@ -1,9 +1,9 @@
 /**
- * JehovahsaysNetworth v1.6.4 — Unified Offline Service Worker (sw.js)
+ * JehovahsaysNetworth v1.6.5 — Unified Offline Service Worker (sw.js)
  * Single root-scope worker covering main wiki, Three.js scenes, and survival_pack/.
  * Uses Promise.allSettled so one missing optional file never breaks offline install.
  */
-const CACHE_NAME = 'jsn-unified-offline-v1.6.4';
+const CACHE_NAME = 'jsn-unified-offline-v1.6.5';
 
 const ASSETS_TO_CACHE = [
   // Root App & Core Pages
