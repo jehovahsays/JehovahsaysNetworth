@@ -377,7 +377,7 @@ function renderImportPage() {
                 style="width:100%; padding:10px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-page); color: var(--text-primary); font-family: monospace; resize: vertical;"
             ></textarea>
             <button 
-                onclick="runImport()" 
+                id="run-import-btn" 
                 class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-green-500 hover:bg-green-600 mt-3"
             >
                 Import Wiki Content
@@ -386,13 +386,13 @@ function renderImportPage() {
             
             <h2 class="text-xl font-semibold mt-6" style="color: var(--text-primary);">2. Export Data</h2>
             <button 
-                onclick="exportData(true)" 
+                id="export-content-btn" 
                 class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-green-500 hover:bg-green-600 mt-3"
             >
                 Show Content-Only Backup (Safe to Share)
             </button>
             <button 
-                onclick="exportData(false)" 
+                id="export-full-btn" 
                 class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-blue-500 hover:bg-blue-600 mt-3"
             >
                 Show Full Backup (Includes Users & Pins)
@@ -474,12 +474,20 @@ async function answerAI(query) {
       await showPage("Main_Page"); 
       return;
   }
+
+  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
+  const queryLower = txt.toString().toLowerCase().trim();
+  if (protectedKeywords.includes(queryLower)) {
+      console.warn("Protected keyword detected. Redirecting to verification page.");
+      localStorage.setItem('mev_breach_detected', 'true');
+      location.href = './css.html#search';
+      return;
+  }
   
   const pages = await loadData(STORAGE_KEYS.pages, {}); 
   const titles = Object.keys(pages);
-  const queryLower = txt.toLowerCase();
 
-  if (pages[txt]) {
+  if (Object.prototype.hasOwnProperty.call(pages, txt)) {
       await showPage(txt); 
       return;
   }

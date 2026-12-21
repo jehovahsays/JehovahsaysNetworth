@@ -472,7 +472,7 @@
                     return storedUser.split(':')[0];
                 }
             } catch (e) {
-                console.error('Failed reading security perimeter token:', e);
+                console.error('Failed reading active username:', e);
             }
             return '::1';
         }
@@ -494,7 +494,7 @@
                 currentChanges.unshift(gameChangeEntry);
                 localStorage.setItem(storageKey, JSON.stringify(currentChanges));
             } catch (err) {
-                console.error('Failed writing tracking token:', err);
+                console.error('Failed writing recent score:', err);
             }
         }
 

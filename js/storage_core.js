@@ -19,12 +19,14 @@
 
 document.addEventListener('click', (e) => {
     if (e.target && e.target.id === 'restore-perimeter-btn') {
-        const challenge = prompt("Perimeter Locked. Enter 'RESTORE' to return to conscious state:");
-        // Only allow exact match, no whitespace/scripts
+        const challenge = prompt("Verification check: please enter 'RESTORE' to clear the flag and return to index.html:");
         if (challenge?.trim() === 'RESTORE') {
             localStorage.removeItem('mev_breach_detected');
             localStorage.setItem('mev_human_verified', 'true');
+            alert("Verification complete. Returning to the main page...");
             window.location.href = './index.html#search';
+        } else {
+            alert("Verification skipped. Stay on this page or enter RESTORE when ready to return.");
         }
     }
 });
@@ -473,7 +475,7 @@ async function createPage(titleFromSearch = null) {
   const lowerTitle = cleanTitle.toLowerCase();
 
   if (protectedKeywords.includes(lowerTitle)) {
-      console.warn("Unauthorized property manipulation attempt detected.");
+      console.warn("Protected keyword detected. Redirecting to verification page.");
       localStorage.setItem('mev_breach_detected', 'true');
       location.href = './css.html#search'; 
       return;
@@ -527,19 +529,32 @@ async function createPage(titleFromSearch = null) {
 
 async function deletePage(title) {
   console.log("Deleting page:", title);
+  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
+  const pageKey = (title ?? '').toString().trim();
+  const lowerKey = pageKey.toLowerCase();
+
+  if (!pageKey || protectedKeywords.includes(lowerKey)) {
+      console.warn("Protected keyword detected. Redirecting to verification page.");
+      localStorage.setItem('mev_breach_detected', 'true');
+      location.href = './css.html#search';
+      return;
+  }
+
   const pages = await loadData(STORAGE_KEYS.pages, {}); 
   const changes = await loadData(STORAGE_KEYS.changes, []); 
   const user = getCurrentUser();
   
-  if (!window.confirm(`Are you sure you want to delete the page "${title}"? This cannot be undone.`)) { return; }
+  if (!window.confirm(`Are you sure you want to delete the page "${pageKey}"? This cannot be undone.`)) { return; }
   
-  if (!pages[title]) {
-      speak(`Page ${title} not found.`);
+  if (!Object.prototype.hasOwnProperty.call(pages, pageKey)) {
+      speak(`Page ${pageKey} not found.`);
       return;
   }
   
-  delete pages[title];
-  await saveData(STORAGE_KEYS.pages, pages);
+  const safePages = Object.create(null);
+  Object.assign(safePages, pages);
+  delete safePages[pageKey];
+  await saveData(STORAGE_KEYS.pages, safePages);
 
   const newChangeEntry = { 
       type:'delete', 
@@ -585,7 +600,7 @@ async function savePage(title) {
   const cleanTitle = title.toString().toLowerCase().trim();
   
   if (protectedKeywords.includes(cleanTitle)) {
-      console.warn("STOP! Unauthorized property manipulation attempt detected.");
+      console.warn("Protected keyword detected. Redirecting to verification page.");
       localStorage.setItem('mev_breach_detected', 'true');
       location.href = './css.html#search'; 
       return;
@@ -599,34 +614,22 @@ async function savePage(title) {
   
   const rawContent = editor.value;
 
-  // 🛡️ 3. SOVEREIGN ASSIGNMENT (Property Isolation - Resolves Alert #57)
-  if (!protectedKeywords.includes(cleanTitle)) {
-      // Initialize the entry using the safe hasOwnProperty check
-      if (!Object.prototype.hasOwnProperty.call(pages, title)) {
-          pages[title] = {
-              content: "",
-              lastEdited: "",
-              createdBy: ""
-          }; 
-      }
-      
-      // ISOLATION: Define a local reference to the specific page object.
-      // This tells CodeQL that we are now working on a verified object,
-      // not a dynamic property of the 'pages' map.
-      const targetPage = pages[title];
-
-      if (targetPage && typeof targetPage === 'object') {
-          targetPage.content = rawContent;
-          targetPage.lastEdited = new Date().toISOString();
-          targetPage.createdBy = user ? user.name : 'Guest';
-      }
-  } else {
-      // Perimeter Backup: Block execution
+  // 🛡️ 3. SOVEREIGN ASSIGNMENT (Null-Prototype Copy & Fresh Object - Resolves Alerts #66-#68)
+  const pageKey = title.toString().trim();
+  if (protectedKeywords.includes(pageKey.toLowerCase())) {
       return;
   }
+
+  const safePages = Object.create(null);
+  Object.assign(safePages, pages);
+  safePages[pageKey] = {
+      content: rawContent,
+      lastEdited: new Date().toISOString(),
+      createdBy: user ? user.name : 'Guest'
+  };
   
   // 4. PERSISTENCE
-  await saveData(STORAGE_KEYS.pages, pages); 
+  await saveData(STORAGE_KEYS.pages, safePages); 
 
   // 5. UPDATE CONTRIBUTION HISTORY
   const newChangeEntry = { 
@@ -798,6 +801,17 @@ document.addEventListener('click', async (e) => {
         document.getElementById('import-file-input')?.click();
     }
 
+    // 2b. Handle Import/Export Page Buttons (CSP-safe)
+    if (e.target && e.target.id === 'run-import-btn') {
+        if (typeof runImport === 'function') runImport();
+    }
+    if (e.target && e.target.id === 'export-content-btn') {
+        if (typeof exportData === 'function') exportData(true);
+    }
+    if (e.target && e.target.id === 'export-full-btn') {
+        if (typeof exportData === 'function') exportData(false);
+    }
+
     // 3. Handle Export Data Button
     if (e.target && e.target.id === 'export-data-btn') {
         const pages = await loadData(STORAGE_KEYS.pages, {});
@@ -817,27 +831,7 @@ document.addEventListener('click', async (e) => {
     }
 })();
 
-document.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'restore-perimeter-btn') {
-        const BREACH_KEY = 'mev_breach_detected';
-        
-        // Manual Challenge to verify human/partner intent
-        const challenge = prompt("Perimeter Locked. Enter 'RESTORE' to return to the conscious state:");
-        
-        if (challenge === 'RESTORE') {
-            // 1. Clear the breach flags
-            localStorage.removeItem(BREACH_KEY);
-            localStorage.setItem('mev_human_verified', 'true');
-            
-            alert("Perimeter Restored. Redirecting...");
-            
-            // 2. FIXED: Redirect to index.html (Conscious State)
-            window.location.href = './index.html#search';
-        } else {
-            alert("Verification failed. Perimeter remains locked.");
-        }
-    }
-});
+// Duplicate #restore-perimeter-btn listener consolidated at top of file.
 
 // Sovereign Local Storage Data Serialization Modules
 const SovereignDataStreams = {

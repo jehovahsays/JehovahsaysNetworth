@@ -36,26 +36,6 @@ if (searchInput) {
     document.addEventListener("dragstart", e => e.preventDefault());
 })();
 
-// Data Import Handling
-document.getElementById('import-file-input')?.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-        try {
-            const data = JSON.parse(event.target.result);
-            await saveData(STORAGE_KEYS.pages, data.pages || {});
-            alert("Data Imported Successfully into the Subconscious.");
-            window.location.reload();
-        } catch (err) {
-            console.error("Import Error:", err);
-            alert("Error: Invalid Backup File or Data Format.");
-        }
-    };
-    reader.readAsText(file);
-});
-
 async function showProfile() {
     setMainView(true);
     console.log("Navigating to Profile");
@@ -116,7 +96,7 @@ async function showPage(title) {
   // --- END MODIFICATION ---
 
   const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const page = pages[title];
+  const page = Object.prototype.hasOwnProperty.call(pages, title) ? pages[title] : null;
   const c = document.getElementById('page-container');
   if (!c) return;
   
@@ -193,7 +173,7 @@ async function editPage(title) {
     if (!user) { console.error("You must be logged in to edit sections."); speak("You must be logged in to edit pages."); return; }
   
   const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const page = pages[title];
+  const page = Object.prototype.hasOwnProperty.call(pages, title) ? pages[title] : null;
   const c = document.getElementById('page-container');
   if (!c) return;
   

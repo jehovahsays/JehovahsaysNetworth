@@ -285,20 +285,58 @@
             box-sizing: border-box;
         }
 
-        /* Top Center Responsive Minimap */
+        /* GTA 5-Style Landscape Radar Minimap */
         #minimap-ui {
             position: fixed;
-            top: 0px;
-            left: 60%;
-            transform: translateX(-50%);
-            width: 50px;
-            height: 50px;
-            background: rgba(0, 0, 0, 0.65);
-            border: 2px solid #0f0;
-            border-radius: 8px;
+            top: 6px;
+            right: 54px;
+            width: 176px;
+            height: 112px;
+            max-width: 40vw;
+            background: #242c26;
+            border: 2.5px solid #111827;
+            outline: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 5px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(0, 0, 0, 0.5);
             z-index: 500;
             pointer-events: none;
         }
+
+        /* Compact Icon Row Buttons (Split-out submenus so original panels stay small) */
+        .hud-icon-btn {
+            position: fixed;
+            top: 125px;
+            width: 42px;
+            height: 42px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 8px;
+            color: white;
+            font-size: 19px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 1002;
+            user-select: none;
+        }
+        .hud-sub-panel {
+            display: none;
+            position: fixed;
+            top: 175px;
+            left: 15px;
+            width: 280px;
+            max-width: 84vw;
+            max-height: 62vh;
+            overflow-y: auto;
+            background: rgba(10, 15, 28, 0.94);
+            border-radius: 10px;
+            padding: 12px;
+            z-index: 1001;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        .hud-sub-panel.open { display: block; }
 
         .lil-gui { z-index: 2 !important; }
 
@@ -447,7 +485,7 @@
     <div id="page-container"></div> 
   </main>
 
-  <canvas id="minimap-ui" width="120" height="120"></canvas>
+  <canvas id="minimap-ui" width="176" height="112"></canvas>
   <div id="storm-tracker-bar" style="display:none; position:fixed; top:58px; left:50%; transform:translateX(-50%); background:rgba(10,18,36,0.88); border:1px solid #38bdf8; border-radius:8px; padding:5px 12px; z-index:490; color:#fff; font-family:Arial,sans-serif; font-size:10px; pointer-events:none; text-align:center; min-width:210px;">
       <div style="font-weight:bold; margin-bottom:3px; color:#e2e8f0;">⛈️ LIVE DOPPLER STORM TRACKER</div>
       <div style="height:6px; border-radius:3px; background:linear-gradient(90deg,#1d4ed8,#22c55e,#eab308,#f97316,#dc2626,#d946ef,#38bdf8,#ffffff); margin-bottom:2px;"></div>
@@ -474,32 +512,15 @@
     <div id="temp-fx-overlay" style="pointer-events:none; position:fixed; inset:0; z-index:5; transition:box-shadow 0.8s ease, background 0.8s ease;"></div>
     <div id="compass-bar" style="pointer-events:none; position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:18; background:rgba(15,23,42,0.82); border:1px solid rgba(56,189,248,0.45); color:#e2e8f0; font-family:Arial,sans-serif; font-size:12px; font-weight:bold; padding:4px 14px; border-radius:999px; letter-spacing:0.08em;">N 0°</div>
     <div id="sky-target-hud" style="display:none; pointer-events:none; position:fixed; top:42px; left:50%; transform:translateX(-50%); z-index:18; background:rgba(15,23,42,0.86); border:1px solid rgba(250,204,21,0.65); color:#fde68a; font-family:Arial,sans-serif; font-size:11px; font-weight:bold; padding:4px 12px; border-radius:8px;"></div>
-    <!-- Weather Icon Button & Weather Patterns Drawer -->
+    <!-- Slimmed Weather Icon Button & Drawer -->
     <button id="weather-menu-btn" title="Weather Conditions & Sync">⛅</button>
     <div id="weather-panel">
-        <div style="color:#facc15; font-weight:bold; font-size:13px; margin-bottom:6px; letter-spacing:0.05em;">WEATHER &amp; DISASTER CONTROLS</div>
+        <div style="color:#facc15; font-weight:bold; font-size:12px; margin-bottom:6px; letter-spacing:0.05em;">WEATHER CONDITIONS</div>
         <div id="weather-status-readout" style="font-size:11px; color:#cbd5e1; background:rgba(255,255,255,0.06); padding:6px 8px; border-radius:6px; margin-bottom:8px;">
             Active: CLEAR | Clouds: 25% | Temp: 72°F (WARM) | Sync: OFF
         </div>
         <button id="weather-panel-sync-btn" class="cam-btn" style="width:100%; background: rgba(108, 117, 125, 0.9); margin-bottom:6px;">LOCAL WEATHER SYNC: OFF</button>
         <button id="weather-radio-btn" class="cam-btn" style="width:100%; background: rgba(108, 117, 125, 0.9); margin-bottom:6px;">WEATHER RADIO: OFF</button>
-        <div id="radar-scrubber-bar" style="display:flex; align-items:center; gap:6px; margin-bottom:6px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
-            <button id="radar-play-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(14,165,233,0.9);">RADAR: PLAY</button>
-            <input id="radar-frame-slider" type="range" min="0" max="4" value="0" style="flex:1; accent-color:#38bdf8;">
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-            <button id="dispatch-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(234,179,8,0.9);">DISPATCH</button>
-            <button id="drone-scout-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SCOUT: OFF</button>
-            <button id="sos-beacon-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SOS: OFF</button>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
-            <span id="cache-status-readout" style="font-size:11px; color:#94a3b8;">Cached Tiles: 0 | Offline Ready</span>
-            <button id="clear-map-cache-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(220, 38, 38, 0.85);">CLEAR CACHE</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-            <input id="location-search-input" type="text" placeholder="Address or lat,lon (e.g. 30 Almond Way, Covington GA)" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:6px; padding:6px 8px; font-size:16px; box-sizing:border-box;">
-            <button id="location-search-btn" class="cam-btn" style="padding:6px 10px; font-size:11px; background:rgba(14,165,233,0.9);">GO</button>
-        </div>
         <div id="weather-pattern-grid">
             <button class="cam-btn weather-choice-btn" data-weather="clear" style="background: rgba(14, 165, 233, 0.85);">☀️ Clear</button>
             <button class="cam-btn weather-choice-btn" data-weather="sunny" style="background: rgba(234, 179, 8, 0.88);">🌤️ Sunny</button>
@@ -515,10 +536,10 @@
         </div>
     </div>
 
-    <!-- Settings Gear Button & Collapsible Controls Drawer -->
+    <!-- Slimmed Settings Gear Button & Drawer -->
     <button id="settings-toggle-btn" title="Settings & Controls">⚙️</button>
     <div id="settings-panel">
-        <div style="color:#38bdf8; font-family:Arial,sans-serif; font-weight:bold; font-size:13px; margin-bottom:8px; letter-spacing:0.05em;">GAME SETTINGS & CONTROLS</div>
+        <div style="color:#38bdf8; font-family:Arial,sans-serif; font-weight:bold; font-size:12px; margin-bottom:8px; letter-spacing:0.05em;">GAME SETTINGS</div>
         <div id="camera-controls-ui">
             <button id="weather-btn" class="cam-btn" style="background: rgba(23, 162, 184, 0.85);">WEATHER: CLEAR</button>
             <button id="local-weather-btn" class="cam-btn" style="background: rgba(108, 117, 125, 0.9);">LOCAL WEATHER: OFF</button>
@@ -539,20 +560,74 @@
                 <option value="gamepad">Bluetooth Gamepad</option>
             </select>
         </div>
-        <div id="offline-squad-panel" style="margin-top: 10px; background: rgba(255,255,255,0.06); padding: 8px; border-radius: 6px; color: white; font-family: Arial; font-size: 11px;">
-            <div style="color:#38bdf8; font-weight:bold; margin-bottom:4px; letter-spacing:0.04em;">OFFLINE &amp; LOCAL SQUAD</div>
-            <div id="squad-peer-status" style="color:#a7f3d0; margin-bottom:6px; font-size:10px;">Offline Peers: 0 | Tab Sync: ON</div>
-            <input id="squad-callsign-input" type="text" placeholder="Callsign (e.g. Unit-42)" style="width:100%; box-sizing:border-box; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:5px 6px; font-size:12px; margin-bottom:6px;">
-            <div style="display:flex; gap:4px; margin-bottom:4px;">
-                <button id="p2p-host-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(14,165,233,0.9);">HOST P2P</button>
-                <button id="p2p-join-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(16,185,129,0.9);">JOIN P2P</button>
-                <button id="p2p-answer-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(139,92,246,0.9);">CONNECT</button>
-            </div>
-            <textarea id="p2p-signal-box" rows="2" placeholder="Paste P2P Offer/Answer code here (no server needed)" style="width:100%; box-sizing:border-box; background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:4px; padding:4px; font-size:10px; resize:none; margin-bottom:6px;"></textarea>
-            <div style="display:flex; gap:4px;">
-                <input id="lan-ws-url" type="text" placeholder="ws://192.168.x.x:8787" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:4px 6px; font-size:11px;">
-                <button id="lan-ws-btn" class="cam-btn" style="font-size:10px; padding:5px 8px; background:rgba(108,117,125,0.9);">LAN: OFF</button>
-            </div>
+    </div>
+
+    <!-- Dedicated Radar & Map Search Icon Button & Drawer -->
+    <button id="radar-menu-btn" class="hud-icon-btn" style="left:168px; border:1px solid #0ea5e9; box-shadow:0 0 10px rgba(14,165,233,0.3);" title="Radar & Map Location">📡</button>
+    <div id="radar-panel" class="hud-sub-panel" style="border:1px solid #0ea5e9;">
+        <div style="color:#38bdf8; font-weight:bold; font-size:12px; margin-bottom:6px; letter-spacing:0.05em;">RADAR &amp; MAP CACHE</div>
+        <div id="radar-scrubber-bar" style="display:flex; align-items:center; gap:6px; margin-bottom:8px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
+            <button id="radar-play-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(234,179,8,0.9);">RADAR: PAUSED</button>
+            <input id="radar-frame-slider" type="range" min="0" max="4" value="0" style="flex:1; accent-color:#38bdf8;">
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; background:rgba(255,255,255,0.05); padding:5px 8px; border-radius:6px;">
+            <span id="cache-status-readout" style="font-size:11px; color:#94a3b8;">Cached Tiles: 0 | Offline Ready</span>
+            <button id="clear-map-cache-btn" class="cam-btn" style="padding:4px 8px; font-size:10px; background:rgba(220, 38, 38, 0.85);">CLEAR</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+            <input id="location-search-input" type="text" placeholder="Address or lat,lon" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:6px; padding:6px 8px; font-size:14px; box-sizing:border-box;">
+            <button id="location-search-btn" class="cam-btn" style="padding:6px 10px; font-size:11px; background:rgba(14,165,233,0.9);">GO</button>
+        </div>
+    </div>
+
+    <!-- Dedicated Dispatch & Tools Icon Button & Drawer -->
+    <button id="dispatch-menu-btn" class="hud-icon-btn" style="left:219px; border:1px solid #ef4444; box-shadow:0 0 10px rgba(239,68,68,0.3);" title="Dispatch, Scout & SOS">🚨</button>
+    <div id="dispatch-panel" class="hud-sub-panel" style="border:1px solid #ef4444;">
+        <div style="color:#f87171; font-weight:bold; font-size:12px; margin-bottom:6px; letter-spacing:0.05em;">DISPATCH &amp; FLEET LOTS</div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button id="dispatch-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(234,179,8,0.9);">DISPATCH</button>
+            <button id="drone-scout-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SCOUT: OFF</button>
+            <button id="sos-beacon-btn" class="cam-btn" style="flex:1; font-size:10px; background:rgba(108,117,125,0.9);">SOS: OFF</button>
+        </div>
+        <div style="font-size:10px; color:#94a3b8; margin-bottom:5px;">JUMP TO MOTOR POOL:</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            <button class="cam-btn fleet-jump-btn" data-jump="helipads" style="flex:1 1 46%; font-size:10px; background:rgba(14,165,233,0.85);">HELIPADS</button>
+            <button class="cam-btn fleet-jump-btn" data-jump="police" style="flex:1 1 46%; font-size:10px; background:rgba(30,58,138,0.9);">POLICE</button>
+            <button class="cam-btn fleet-jump-btn" data-jump="fire_ems" style="flex:1 1 46%; font-size:10px; background:rgba(185,28,28,0.9);">FIRE / EMS</button>
+            <button class="cam-btn fleet-jump-btn" data-jump="school_fbi_army" style="flex:1 1 46%; font-size:10px; background:rgba(77,124,15,0.9);">SCHOOL / FBI / ARMY</button>
+        </div>
+    </div>
+
+    <!-- Dedicated Offline Squad Icon Button & Drawer -->
+    <button id="squad-menu-btn" class="hud-icon-btn" style="left:270px; border:1px solid #a78bfa; box-shadow:0 0 10px rgba(167,139,250,0.3);" title="Offline & Local Squad">👥</button>
+    <div id="squad-panel" class="hud-sub-panel" style="border:1px solid #a78bfa;">
+        <div style="color:#a78bfa; font-weight:bold; font-size:12px; margin-bottom:6px; letter-spacing:0.04em;">OFFLINE &amp; LOCAL SQUAD</div>
+        <div id="squad-peer-status" style="color:#a7f3d0; margin-bottom:6px; font-size:10px;">Offline Peers: 0 | Tab Sync: ON</div>
+        <input id="squad-callsign-input" type="text" placeholder="Callsign (e.g. Unit-42)" style="width:100%; box-sizing:border-box; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:5px 6px; font-size:12px; margin-bottom:6px;">
+        <div style="display:flex; gap:4px; margin-bottom:4px;">
+            <button id="p2p-host-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(14,165,233,0.9);">HOST P2P</button>
+            <button id="p2p-join-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(16,185,129,0.9);">JOIN P2P</button>
+            <button id="p2p-answer-btn" class="cam-btn" style="flex:1; font-size:10px; padding:5px; background:rgba(139,92,246,0.9);">CONNECT</button>
+        </div>
+        <textarea id="p2p-signal-box" rows="2" placeholder="Paste P2P Offer/Answer code here (no server needed)" style="width:100%; box-sizing:border-box; background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:4px; padding:4px; font-size:10px; resize:none; margin-bottom:6px;"></textarea>
+        <div style="display:flex; gap:4px;">
+            <input id="lan-ws-url" type="text" placeholder="ws://192.168.x.x:8787" style="flex:1; min-width:0; background:#111827; color:#fff; border:1px solid #475569; border-radius:4px; padding:4px 6px; font-size:11px;">
+            <button id="lan-ws-btn" class="cam-btn" style="font-size:10px; padding:5px 8px; background:rgba(108,117,125,0.9);">LAN: OFF</button>
+        </div>
+    </div>
+
+    <!-- Dedicated Holiday Theme Icon Button & Drawer -->
+    <button id="holiday-menu-btn" class="hud-icon-btn" style="left:321px; border:1px solid #22c55e; box-shadow:0 0 10px rgba(34,197,94,0.3);" title="Holiday & Seasonal Themes">🎄</button>
+    <div id="holiday-panel" class="hud-sub-panel" style="border:1px solid #22c55e;">
+        <div style="color:#4ade80; font-weight:bold; font-size:12px; margin-bottom:6px; letter-spacing:0.05em;">HOLIDAY &amp; SEASON THEME</div>
+        <div id="holiday-active-label" style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">Active: Auto (Date Match)</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+            <button class="cam-btn holiday-choice-btn" data-date="auto" style="flex:1 1 46%; font-size:10px; background:rgba(34,197,94,0.85);">Auto Date</button>
+            <button class="cam-btn holiday-choice-btn" data-date="2026-12-25" style="flex:1 1 46%; font-size:10px; background:rgba(185,28,28,0.85);">Christmas</button>
+            <button class="cam-btn holiday-choice-btn" data-date="2026-10-31" style="flex:1 1 46%; font-size:10px; background:rgba(126,34,206,0.85);">Halloween</button>
+            <button class="cam-btn holiday-choice-btn" data-date="2026-07-04" style="flex:1 1 46%; font-size:10px; background:rgba(37,99,235,0.85);">4th of July</button>
+            <button class="cam-btn holiday-choice-btn" data-date="2026-01-01" style="flex:1 1 46%; font-size:10px; background:rgba(234,179,8,0.85);">New Year's</button>
+            <button class="cam-btn holiday-choice-btn" data-date="2026-11-26" style="flex:1 1 46%; font-size:10px; background:rgba(217,119,6,0.85);">Thanksgiving</button>
         </div>
     </div>
 
@@ -649,6 +724,63 @@
         const weatherPanel = document.getElementById('weather-panel');
         const settingsBtn = document.getElementById('settings-toggle-btn');
         const settingsPanel = document.getElementById('settings-panel');
+        const radarMenuBtn = document.getElementById('radar-menu-btn');
+        const radarPanel = document.getElementById('radar-panel');
+        const dispatchMenuBtn = document.getElementById('dispatch-menu-btn');
+        const dispatchPanel = document.getElementById('dispatch-panel');
+        const squadMenuBtn = document.getElementById('squad-menu-btn');
+        const squadPanel = document.getElementById('squad-panel');
+        const holidayMenuBtn = document.getElementById('holiday-menu-btn');
+        const holidayPanel = document.getElementById('holiday-panel');
+        const allDrawerPanels = [weatherPanel, settingsPanel, radarPanel, dispatchPanel, squadPanel, holidayPanel].filter(Boolean);
+        function toggleHudDrawer(target) {
+            if (!target) return;
+            const willOpen = !target.classList.contains('open');
+            allDrawerPanels.forEach(p => p.classList.remove('open'));
+            if (willOpen) target.classList.add('open');
+        }
+        [
+            [radarMenuBtn, radarPanel],
+            [dispatchMenuBtn, dispatchPanel],
+            [squadMenuBtn, squadPanel],
+            [holidayMenuBtn, holidayPanel]
+        ].forEach(([btn, pnl]) => {
+            btn?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleHudDrawer(pnl);
+            });
+        });
+        document.querySelectorAll('.holiday-choice-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const dStr = btn.getAttribute('data-date');
+                const dt = (dStr && dStr !== 'auto') ? new Date(dStr + 'T12:00:00') : null;
+                if (typeof window.applyHolidayTheme === 'function') {
+                    const th = window.applyHolidayTheme(null, null, dt);
+                    const lbl = document.getElementById('holiday-active-label');
+                    if (lbl && th) lbl.textContent = `Active: ${th.name}`;
+                    if (typeof showNotification === 'function' && th) showNotification(`Theme: ${th.name}`);
+                }
+            });
+        });
+        document.querySelectorAll('.fleet-jump-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = btn.getAttribute('data-jump');
+                const spots = {
+                    helipads: { x: 0, z: -56, label: 'Helipad Apron (All 6 Helicopters)' },
+                    police: { x: 0, z: -12, label: 'Police Motor Pool' },
+                    fire_ems: { x: 0, z: 12, label: 'Fire & EMS Row' },
+                    school_fbi_army: { x: 0, z: 32, label: 'School / FBI / Army Row' }
+                };
+                const sp = spots[target];
+                if (sp && typeof model !== 'undefined' && model && !activeVehicle) {
+                    model.position.set(sp.x, Math.max(0, getTerrainHeight(sp.x, sp.z)), sp.z);
+                    if (typeof showNotification === 'function') showNotification(`Moved to ${sp.label}`);
+                }
+            });
+        });
 
         weatherMenuBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1263,97 +1395,232 @@
         }
 
         function renderMinimap() {
-            minimapCtx.clearRect(0, 0, 120, 120);
-            minimapCtx.fillStyle = 'rgba(15, 30, 15, 0.7)';
-            minimapCtx.fillRect(0, 0, 120, 120);
+            const W = minimapCanvas.width || 176;
+            const H = minimapCanvas.height || 112;
+            const cx = W * 0.5;
+            const cy = H * 0.60; // Slightly lower center like GTA 5 for more look-ahead distance
+            const scale = 0.62;
+
+            // Classic GTA 5 muted charcoal-olive radar base
+            minimapCtx.clearRect(0, 0, W, H);
+            minimapCtx.fillStyle = '#262f29';
+            minimapCtx.fillRect(0, 0, W, H);
 
             if (!model) return;
-
-            const cx = 60;
-            const cz = 60;
-            const scale = 0.6;
+            const pRef = activeVehicle ? activeVehicle.position : model.position;
+            const clampBox = (rx, rz, padX = 8, padY = 8) => {
+                const maxX = cx - padX;
+                const maxUp = cy - padY;
+                const maxDn = (H - cy) - padY;
+                let x = rx, y = rz;
+                if (Math.abs(x) > maxX || y < -maxUp || y > maxDn) {
+                    const sx = Math.abs(x) > maxX ? maxX / Math.abs(x) : 1;
+                    const sy = y < -maxUp ? maxUp / (-y) : (y > maxDn ? maxDn / y : 1);
+                    const k = Math.min(sx, sy);
+                    x *= k; y *= k;
+                }
+                return [x, y];
+            };
 
             minimapCtx.save();
-            minimapCtx.translate(cx, cz);
-            minimapCtx.rotate(-characterRotationY);
+            minimapCtx.translate(cx, cy);
+            // Heading-up rotation matching 3D forward vector (sin(rotY), 0, cos(rotY))
+            minimapCtx.rotate(characterRotationY + Math.PI);
 
-            if (cachedStreetSegments.length > 0) {
-                const pRef = activeVehicle ? activeVehicle.position : model.position;
-                minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.78)';
-                minimapCtx.lineWidth = 1.8;
-                for (let s = 0; s < cachedStreetSegments.length; s++) {
-                    const seg = cachedStreetSegments[s];
-                    if (!seg.pts || seg.pts.length < 2) continue;
-                    minimapCtx.beginPath();
-                    for (let k = 0; k < seg.pts.length; k++) {
-                        const rx = (seg.pts[k].x - pRef.x) * scale;
-                        const rz = (seg.pts[k].z - pRef.z) * scale;
-                        if (k === 0) minimapCtx.moveTo(rx, rz);
-                        else minimapCtx.lineTo(rx, rz);
+            // GTA 5-style green parks & crisp blue water
+            if (loadedOsmTiles.size > 0) {
+                loadedOsmTiles.forEach(tile => {
+                    if (tile.parkSpecs) {
+                        minimapCtx.fillStyle = '#385734';
+                        tile.parkSpecs.forEach(pk => {
+                            const rx = (pk.cx - pRef.x) * scale;
+                            const rz = (pk.cz - pRef.z) * scale;
+                            const rw = pk.w * scale, rd = pk.d * scale;
+                            if (Math.abs(rx) > W + 40 || Math.abs(rz) > H + 60) return;
+                            minimapCtx.fillRect(rx - rw * 0.5, rz - rd * 0.5, rw, rd);
+                        });
                     }
-                    minimapCtx.stroke();
+                    if (tile.waterSpecs) {
+                        minimapCtx.fillStyle = '#2d7bb5';
+                        tile.waterSpecs.forEach(wt => {
+                            const rx = (wt.cx - pRef.x) * scale;
+                            const rz = (wt.cz - pRef.z) * scale;
+                            const rw = wt.w * scale, rd = wt.d * scale;
+                            if (Math.abs(rx) > W + 40 || Math.abs(rz) > H + 60) return;
+                            minimapCtx.fillRect(rx - rw * 0.5, rz - rd * 0.5, rw, rd);
+                        });
+                    }
+                });
+            }
+
+            // Two-pass GTA 5 roads: dark asphalt casing + crisp cool-grey inner surface
+            if (cachedStreetSegments.length > 0) {
+                minimapCtx.lineCap = 'round';
+                minimapCtx.lineJoin = 'round';
+                const drawRoadPass = (stroke, lw) => {
+                    minimapCtx.strokeStyle = stroke;
+                    minimapCtx.lineWidth = lw;
+                    for (let s = 0; s < cachedStreetSegments.length; s++) {
+                        const seg = cachedStreetSegments[s];
+                        if (!seg.pts || seg.pts.length < 2) continue;
+                        minimapCtx.beginPath();
+                        for (let k = 0; k < seg.pts.length; k++) {
+                            const rx = (seg.pts[k].x - pRef.x) * scale;
+                            const rz = (seg.pts[k].z - pRef.z) * scale;
+                            if (k === 0) minimapCtx.moveTo(rx, rz);
+                            else minimapCtx.lineTo(rx, rz);
+                        }
+                        minimapCtx.stroke();
+                    }
+                };
+                drawRoadPass('#1a2024', 5.8);
+                drawRoadPass('#939da8', 3.4);
+            }
+
+            // GTA 5 building footprints (cool slate fill with crisp dark border;
+            // nearest/current building highlighted in cyan when location is ON)
+            const drawBuilding = (b, fill, stroke, lw = 0.8) => {
+                const rx = (b.cx - pRef.x) * scale;
+                const rz = (b.cz - pRef.z) * scale;
+                if (Math.abs(rx) > W + 30 || Math.abs(rz) > H + 40) return;
+                const bw = Math.max(2.6, b.w * scale);
+                const bd = Math.max(2.6, b.d * scale);
+                minimapCtx.fillStyle = fill;
+                minimapCtx.fillRect(rx - bw * 0.5, rz - bd * 0.5, bw, bd);
+                minimapCtx.strokeStyle = stroke;
+                minimapCtx.lineWidth = lw;
+                minimapCtx.strokeRect(rx - bw * 0.5, rz - bd * 0.5, bw, bd);
+            };
+            if (window.openWorldBuildings && window.openWorldBuildings.length > 0) {
+                for (let bi = 0; bi < window.openWorldBuildings.length; bi++) {
+                    const b = window.openWorldBuildings[bi];
+                    const fill = b.type === 'church' ? '#7b8794' : (b.type === 'store' ? '#6c7782' : '#58626b');
+                    drawBuilding(b, fill, '#1e2429', 0.9);
+                }
+            }
+            if (loadedOsmTiles.size > 0) {
+                let nearestB = null, nearestDist = Infinity;
+                loadedOsmTiles.forEach(tile => {
+                    if (!tile.bSpecs) return;
+                    for (let bi = 0; bi < tile.bSpecs.length; bi++) {
+                        const b = tile.bSpecs[bi];
+                        const dist = Math.hypot(b.cx - pRef.x, b.cz - pRef.z);
+                        if (dist < nearestDist) { nearestDist = dist; nearestB = b; }
+                        drawBuilding(b, b.type === 'church' ? '#7b8794' : '#5a646e', '#1e2429', 0.85);
+                    }
+                });
+                // Highlight the exact building the player is standing in or closest to
+                if (nearestB && nearestDist < Math.max(nearestB.w, nearestB.d) * 0.75 + 22) {
+                    drawBuilding(nearestB, '#7da1bf', '#38bdf8', 1.6);
                 }
             }
 
-            minimapCtx.fillStyle = '#ff0000';
-            bosses.forEach(b => {
-                const dx = b.mesh.position.x - model.position.x;
-                const dz = b.mesh.position.z - model.position.z;
-                
-                const radarX = dx * scale;
-                const radarZ = dz * scale;
-                
-                const mapX = Math.max(-54, Math.min(54, radarX));
-                const mapZ = Math.max(-54, Math.min(54, radarZ));
-                
+            // Helper for crisp GTA 5 dark-ringed blips
+            const drawBlip = (rx, rz, r, fill) => {
+                const [bx, bz] = clampBox(rx, rz, 7, 7);
                 minimapCtx.beginPath();
-                minimapCtx.arc(mapX, mapZ, 3.5, 0, Math.PI * 2);
+                minimapCtx.arc(bx, bz, r + 1.1, 0, Math.PI * 2);
+                minimapCtx.fillStyle = '#0f172a';
                 minimapCtx.fill();
-            });
+                minimapCtx.beginPath();
+                minimapCtx.arc(bx, bz, r, 0, Math.PI * 2);
+                minimapCtx.fillStyle = fill;
+                minimapCtx.fill();
+            };
 
-            minimapCtx.fillStyle = '#00e5ff';
+            // Vehicle blips color-coded by department
+            const deptColors = {
+                POLICE: '#38bdf8',
+                FIRE: '#ef4444',
+                EMS: '#f472b6',
+                SCHOOL: '#facc15',
+                FBI: '#a78bfa',
+                MILITARY: '#84cc16'
+            };
             drivableCars.forEach(car => {
                 if (car === activeVehicle) return;
-                const mx = Math.max(-54, Math.min(54, (car.position.x - model.position.x) * scale));
-                const mz = Math.max(-54, Math.min(54, (car.position.z - model.position.z) * scale));
-                minimapCtx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+                const rx = (car.position.x - pRef.x) * scale;
+                const rz = (car.position.z - pRef.z) * scale;
+                if (Math.abs(rx) > cx - 4 || rz < -cy + 4 || rz > (H - cy) - 4) return;
+                minimapCtx.fillStyle = '#0f172a';
+                minimapCtx.fillRect(rx - 2.6, rz - 2.6, 5.2, 5.2);
+                minimapCtx.fillStyle = deptColors[(car.userData && car.userData.department) || 'POLICE'] || '#38bdf8';
+                minimapCtx.fillRect(rx - 1.8, rz - 1.8, 3.6, 3.6);
             });
-            const jx = Math.max(-52, Math.min(52, (jailZonePos.x - model.position.x) * scale));
-            const jz = Math.max(-52, Math.min(52, (jailZonePos.z - model.position.z) * scale));
-            minimapCtx.fillStyle = '#0088ff'; minimapCtx.fillRect(jx - 5, jz - 5, 10, 10);
-            minimapCtx.fillStyle = '#ffffff'; minimapCtx.font = 'bold 8px Arial'; minimapCtx.textAlign = 'center'; minimapCtx.textBaseline = 'middle';
-            minimapCtx.fillText('J', jx, jz + 0.5);
-            if (activeSuspect) {
-                const sx = Math.max(-54, Math.min(54, (activeSuspect.mesh.position.x - model.position.x) * scale));
-                const sz = Math.max(-54, Math.min(54, (activeSuspect.mesh.position.z - model.position.z) * scale));
-                minimapCtx.fillStyle = activeSuspect.cuffed ? '#00bfff' : '#ff3333';
-                minimapCtx.beginPath(); minimapCtx.arc(sx, sz, 4.5, 0, Math.PI * 2); minimapCtx.fill();
+
+            // Jail badge
+            const [jx, jz] = clampBox((jailZonePos.x - pRef.x) * scale, (jailZonePos.z - pRef.z) * scale, 8, 8);
+            minimapCtx.fillStyle = '#0284c7';
+            minimapCtx.fillRect(jx - 4.5, jz - 4.5, 9, 9);
+            minimapCtx.strokeStyle = '#0f172a';
+            minimapCtx.lineWidth = 1.2;
+            minimapCtx.strokeRect(jx - 4.5, jz - 4.5, 9, 9);
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.font = 'bold 7px Arial';
+            minimapCtx.textAlign = 'center';
+            minimapCtx.textBaseline = 'middle';
+            minimapCtx.fillText('P', jx, jz + 0.5);
+
+            // Enemies & Targets (GTA 5 dark-outlined circular blips)
+            bosses.forEach(b => {
+                if (!b.mesh) return;
+                drawBlip((b.mesh.position.x - pRef.x) * scale, (b.mesh.position.z - pRef.z) * scale, 3.6, '#ef4444');
+            });
+            if (activeSuspect && activeSuspect.mesh) {
+                drawBlip((activeSuspect.mesh.position.x - pRef.x) * scale, (activeSuspect.mesh.position.z - pRef.z) * scale, 4.0, activeSuspect.cuffed ? '#38bdf8' : '#ef4444');
             }
-            minimapCtx.fillStyle = '#ff9900';
             zombies.forEach(z => {
-                const mx = Math.max(-54, Math.min(54, (z.mesh.position.x - model.position.x) * scale));
-                const mz = Math.max(-54, Math.min(54, (z.mesh.position.z - model.position.z) * scale));
-                minimapCtx.beginPath(); minimapCtx.arc(mx, mz, 2.2, 0, Math.PI * 2); minimapCtx.fill();
+                if (!z.mesh) return;
+                drawBlip((z.mesh.position.x - pRef.x) * scale, (z.mesh.position.z - pRef.z) * scale, 2.2, '#f59e0b');
             });
-            const bx = Math.max(-52, Math.min(52, (mysteryBoxPos.x - model.position.x) * scale));
-            const bz = Math.max(-52, Math.min(52, (mysteryBoxPos.z - model.position.z) * scale));
-            minimapCtx.fillStyle = '#ffd700'; minimapCtx.font = 'bold 10px Arial'; minimapCtx.textAlign = 'center'; minimapCtx.textBaseline = 'middle';
+
+            // Mystery Box & Easter Eggs
+            const [bx, bz] = clampBox((mysteryBoxPos.x - pRef.x) * scale, (mysteryBoxPos.z - pRef.z) * scale, 8, 8);
+            minimapCtx.fillStyle = '#facc15';
+            minimapCtx.font = 'bold 10px Arial';
+            minimapCtx.textAlign = 'center';
+            minimapCtx.textBaseline = 'middle';
             minimapCtx.fillText('?', bx, bz);
             easterEggs.forEach(egg => {
-                if (egg.found) return;
-                const mx = Math.max(-54, Math.min(54, (egg.mesh.position.x - model.position.x) * scale));
-                const mz = Math.max(-54, Math.min(54, (egg.mesh.position.z - model.position.z) * scale));
-                minimapCtx.fillRect(mx - 2.5, mz - 2.5, 5, 5);
+                if (egg.found || !egg.mesh) return;
+                drawBlip((egg.mesh.position.x - pRef.x) * scale, (egg.mesh.position.z - pRef.z) * scale, 2.0, '#fde047');
             });
-            minimapCtx.fillStyle = '#00ff00';
+
+            minimapCtx.restore();
+
+            // Subtle GTA 5 inner vignette frame
+            minimapCtx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+            minimapCtx.lineWidth = 3;
+            minimapCtx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
+            // Upright 'N' North badge riding the radar border
+            const nWorldAng = characterRotationY + Math.PI;
+            const nRawX = Math.sin(nWorldAng) * (W * 0.48);
+            const nRawY = -Math.cos(nWorldAng) * (H * 0.46);
+            const nScreenX = Math.max(9, Math.min(W - 9, cx + nRawX));
+            const nScreenY = Math.max(9, Math.min(H - 9, cy + nRawY));
+            minimapCtx.fillStyle = '#0f172a';
             minimapCtx.beginPath();
-            minimapCtx.moveTo(0, -7);
-            minimapCtx.lineTo(-5, 5);
-            minimapCtx.lineTo(5, 5);
+            minimapCtx.arc(nScreenX, nScreenY, 6.5, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.fillStyle = '#f8fafc';
+            minimapCtx.font = 'bold 8px Arial';
+            minimapCtx.textAlign = 'center';
+            minimapCtx.textBaseline = 'middle';
+            minimapCtx.fillText('N', nScreenX, nScreenY + 0.5);
+
+            // Classic GTA 5 crisp white player navigation chevron with dark outline
+            minimapCtx.fillStyle = '#ffffff';
+            minimapCtx.strokeStyle = '#0f172a';
+            minimapCtx.lineWidth = 1.6;
+            minimapCtx.beginPath();
+            minimapCtx.moveTo(cx, cy - 8);
+            minimapCtx.lineTo(cx - 5.2, cy + 5.5);
+            minimapCtx.lineTo(cx, cy + 2.5);
+            minimapCtx.lineTo(cx + 5.2, cy + 5.5);
             minimapCtx.closePath();
             minimapCtx.fill();
-            
-            minimapCtx.restore();
+            minimapCtx.stroke();
         }
 
         function updatePlayerSize() {
@@ -1483,45 +1750,208 @@
             }
         }
 
+        // Shared architectural building factory (recognizable church, store, house, office)
+        function createArchitecturalBuilding(type, w, d, h) {
+            const g = new THREE.Group();
+            const winMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd });
+            const darkWinMat = new THREE.MeshBasicMaterial({ color: 0x1e3a8a });
+            const trimMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc });
+
+            if (type === 'church') {
+                const naveH = Math.max(6.2, h * 0.72);
+                const nave = new THREE.Mesh(new THREE.BoxGeometry(w, naveH, d), new THREE.MeshPhongMaterial({ color: 0xf1f5f9 }));
+                nave.position.y = naveH * 0.5;
+                g.add(nave);
+
+                const roofGeo = new THREE.ConeGeometry(Math.max(w, d) * 0.68, 3.8, 4);
+                roofGeo.rotateY(Math.PI / 4);
+                const roof = new THREE.Mesh(roofGeo, new THREE.MeshPhongMaterial({ color: 0x334155 }));
+                roof.position.y = naveH + 1.9;
+                roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+                g.add(roof);
+
+                // Steeple tower + cross
+                const steepleBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.5, 3.2), trimMat);
+                steepleBase.position.set(0, naveH + 2.6, d * 0.34);
+                const spire = new THREE.Mesh(new THREE.ConeGeometry(2.1, 6.2, 4), new THREE.MeshPhongMaterial({ color: 0xf8fafc }));
+                spire.rotation.y = Math.PI / 4;
+                spire.position.set(0, naveH + 8.3, d * 0.34);
+                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.1, 0.28), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+                crossV.position.set(0, naveH + 12.1, d * 0.34);
+                const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.28, 0.28), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+                crossH.position.set(0, naveH + 12.4, d * 0.34);
+                g.add(steepleBase, spire, crossV, crossH);
+
+                // Door & arched stained-glass style windows
+                const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.25), new THREE.MeshPhongMaterial({ color: 0x7c2d12 }));
+                door.position.set(0, 1.6, d * 0.5 + 0.08);
+                g.add(door);
+                [-0.3, 0.3].forEach(fx => {
+                    const sw = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.6, 0.2), darkWinMat);
+                    sw.position.set(w * fx, naveH * 0.55, d * 0.5 + 0.08);
+                    const swB = sw.clone(); swB.position.z = -d * 0.5 - 0.08;
+                    g.add(sw, swB);
+                });
+            } else if (type === 'store') {
+                const storeColors = [0xe2e8f0, 0xfef3c7, 0xdbeafe, 0xfecaca];
+                const awningColors = [0xdc2626, 0x2563eb, 0x16a34a, 0xd97706];
+                const idx = Math.abs(Math.floor(w + d + h)) % storeColors.length;
+                const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhongMaterial({ color: storeColors[idx] }));
+                body.position.y = h * 0.5;
+                g.add(body);
+
+                const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.9, d + 0.4), new THREE.MeshPhongMaterial({ color: 0x475569 }));
+                parapet.position.y = h + 0.45;
+                g.add(parapet);
+
+                const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.35, 2.1), new THREE.MeshPhongMaterial({ color: awningColors[idx] }));
+                awning.position.set(0, 3.3, d * 0.5 + 0.95);
+                awning.rotation.x = 0.25;
+                g.add(awning);
+
+                const glass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 2.2, 0.2), winMat);
+                glass.position.set(0, 1.5, d * 0.5 + 0.08);
+                g.add(glass);
+
+                const signBand = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 1.0, 0.25), new THREE.MeshBasicMaterial({ color: awningColors[idx] }));
+                signBand.position.set(0, h - 0.9, d * 0.5 + 0.1);
+                g.add(signBand);
+            } else if (type === 'house') {
+                const wallColors = [0xfef9c3, 0xe2e8f0, 0xfed7aa, 0xdcfce7, 0xe0f2fe];
+                const roofColors = [0x7c2d12, 0x334155, 0x57534e, 0x9a3412];
+                const idx = Math.abs(Math.floor(w * 3 + d * 2)) % wallColors.length;
+                const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhongMaterial({ color: wallColors[idx] }));
+                walls.position.y = h * 0.5;
+                g.add(walls);
+
+                const rGeo = new THREE.ConeGeometry(Math.max(w, d) * 0.76, 3.4, 4);
+                rGeo.rotateY(Math.PI / 4);
+                const roof = new THREE.Mesh(rGeo, new THREE.MeshPhongMaterial({ color: roofColors[idx % roofColors.length] }));
+                roof.position.y = h + 1.65;
+                roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+                g.add(roof);
+
+                const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.6, 0.95), new THREE.MeshPhongMaterial({ color: 0x7f1d1d }));
+                chimney.position.set(w * 0.25, h + 2.4, -d * 0.15);
+                g.add(chimney);
+
+                const door = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.5, 0.2), new THREE.MeshPhongMaterial({ color: 0x78350f }));
+                door.position.set(0, 1.25, d * 0.5 + 0.08);
+                g.add(door);
+
+                [-0.28, 0.28].forEach(fx => {
+                    const wn = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 0.2), winMat);
+                    wn.position.set(w * fx, h * 0.58, d * 0.5 + 0.08);
+                    const wnB = wn.clone(); wnB.position.z = -d * 0.5 - 0.08;
+                    g.add(wn, wnB);
+                });
+            } else {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshPhongMaterial({ color: 0x64748b }));
+                body.position.y = h * 0.5;
+                g.add(body);
+                const rows = Math.max(1, Math.floor(h / 3.8));
+                for (let r = 0; r < rows; r++) {
+                    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 1.1, 0.16), winMat);
+                    band.position.set(0, 2.4 + r * 3.5, d * 0.5 + 0.06);
+                    const bandB = band.clone(); bandB.position.z = -d * 0.5 - 0.06;
+                    g.add(band, bandB);
+                }
+            }
+            return g;
+        }
+
+        window.openWorldBuildings = [];
+        window.openWorldTreeMeshes = [];
+
         function createOpenWorld() {
             window.openWorldGroup = new THREE.Group();
             scene.add(window.openWorldGroup);
-            const buildingMaterial = new THREE.MeshPhongMaterial({ color: 0x555555 });
-            for (let i = 0; i < 50; i++) {
-                const h = Math.random() * 10 + 5;
-                const b = new THREE.Mesh(new THREE.BoxGeometry(Math.random()*2+1, h, Math.random()*2+1), buildingMaterial);
-                b.position.set(Math.random()*80-40, h/2, Math.random()*80-40);
-                window.openWorldGroup.add(b);
-            }
+            window.openWorldBuildings = [];
+            window.openWorldTreeMeshes = [];
 
-            const treeTrunkGeo = new THREE.CylinderGeometry(0.2, 0.4, 2, 8);
+            // Reliably loaded, realistically scaled neighborhood buildings around the town plaza
+            // (Kept outside central spawn radius so vehicles & player start clear)
+            const townLayout = [
+                // Churches
+                { type: 'church', cx: -78, cz: -58, w: 14, d: 22, h: 10 },
+                { type: 'church', cx: 88, cz: 72, w: 13, d: 20, h: 9.5 },
+                // Stores / Commercial strip
+                { type: 'store', cx: -58, cz: -18, w: 16, d: 11, h: 6.2 },
+                { type: 'store', cx: -58, cz: 2, w: 14, d: 11, h: 5.8 },
+                { type: 'store', cx: 64, cz: -16, w: 18, d: 12, h: 6.5 },
+                { type: 'store', cx: 64, cz: 6, w: 15, d: 11, h: 6.0 },
+                { type: 'store', cx: -22, cz: -72, w: 20, d: 12, h: 6.8 },
+                { type: 'store', cx: 24, cz: -72, w: 16, d: 12, h: 6.2 },
+                // Realistic houses (proper human & vehicle scale)
+                { type: 'house', cx: -86, cz: 28, w: 11, d: 9.5, h: 5.6 },
+                { type: 'house', cx: -86, cz: 48, w: 10.5, d: 9.5, h: 5.2 },
+                { type: 'house', cx: -64, cz: 58, w: 11.5, d: 10, h: 5.8 },
+                { type: 'house', cx: -40, cz: 64, w: 10.5, d: 9, h: 5.4 },
+                { type: 'house', cx: 40, cz: 66, w: 11, d: 9.5, h: 5.5 },
+                { type: 'house', cx: 62, cz: 62, w: 10.5, d: 9, h: 5.2 },
+                { type: 'house', cx: 92, cz: 24, w: 11.5, d: 10, h: 5.8 },
+                { type: 'house', cx: 92, cz: -38, w: 10.5, d: 9, h: 5.3 },
+                { type: 'house', cx: -86, cz: -34, w: 11, d: 9.5, h: 5.5 },
+                { type: 'house', cx: 52, cz: -68, w: 11, d: 10, h: 5.6 },
+                // Multi-story offices / civic blocks
+                { type: 'office', cx: -52, cz: -74, w: 16, d: 14, h: 16 },
+                { type: 'office', cx: 78, cz: -64, w: 17, d: 15, h: 18 },
+                { type: 'office', cx: -92, cz: 76, w: 16, d: 14, h: 14 },
+                { type: 'office', cx: 0, cz: 84, w: 20, d: 14, h: 15 }
+            ];
+
+            townLayout.forEach(spec => {
+                const bMesh = createArchitecturalBuilding(spec.type, spec.w, spec.d, spec.h);
+                bMesh.position.set(spec.cx, Math.max(0, getTerrainHeight(spec.cx, spec.cz)), spec.cz);
+                window.openWorldGroup.add(bMesh);
+                window.openWorldBuildings.push({ cx: spec.cx, cz: spec.cz, w: spec.w, d: spec.d, h: spec.h, type: spec.type, mesh: bMesh });
+            });
+
+            // Vegetation-aware trees (strictly green, never in water or bare arid zones)
+            const treeTrunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 2.4, 8);
             const treeTrunkMat = new THREE.MeshPhongMaterial({ color: 0x5c4033 });
-            const treeTopGeo = new THREE.ConeGeometry(1.5, 4, 8);
-            const treeTopMat = new THREE.MeshPhongMaterial({ color: 0x2e8b57 });
+            const treeTopGeo = new THREE.ConeGeometry(1.75, 4.6, 8);
+            const treeTopMat = new THREE.MeshPhongMaterial({ color: 0x228b22 });
+            const treeAltTopMat = new THREE.MeshPhongMaterial({ color: 0x2e8b57 });
             const rockGeo = new THREE.DodecahedronGeometry(1.5);
-            const rockMat = new THREE.MeshPhongMaterial({ color: 0x888888 });
+            const rockMat = new THREE.MeshPhongMaterial({ color: 0x8b8680 });
 
-            for (let i = 0; i < 350; i++) {
+            for (let i = 0; i < 420; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const radius = 50 + Math.random() * 450; 
+                const radius = 58 + Math.random() * 430;
                 const x = Math.cos(angle) * radius;
                 const z = Math.sin(angle) * radius;
 
-                const groundY = getTerrainHeight(x, z);
-                if (groundY < 0.05) continue;
-                if (Math.random() > 0.45) {
+                // Avoid overlapping spawn town buildings
+                let hitsBldg = false;
+                for (let bi = 0; bi < window.openWorldBuildings.length; bi++) {
+                    const b = window.openWorldBuildings[bi];
+                    if (Math.abs(x - b.cx) < b.w * 0.65 + 4 && Math.abs(z - b.cz) < b.d * 0.65 + 4) { hitsBldg = true; break; }
+                }
+                if (hitsBldg) continue;
+
+                const elev = getMapElevationMetric(x, z);
+                // Skip water & beaches so trees never appear in water
+                if (elev < 1.1) continue;
+                const veg = getBiomeVegetationFactor(x, z, elev);
+                const groundY = Math.max(0, getTerrainHeight(x, z));
+
+                if (veg > 0.35 && Math.random() < veg) {
                     const treeFrame = new THREE.Group();
                     const trunk = new THREE.Mesh(treeTrunkGeo, treeTrunkMat);
-                    trunk.position.y = 1;
-                    const top = new THREE.Mesh(treeTopGeo, treeTopMat);
-                    top.position.y = 3.5;
+                    trunk.position.y = 1.2;
+                    const top = new THREE.Mesh(treeTopGeo, (i % 2 === 0) ? treeTopMat : treeAltTopMat);
+                    top.position.y = 4.0;
                     treeFrame.add(trunk, top);
                     treeFrame.position.set(x, groundY, z);
+                    const s = 0.85 + Math.random() * 0.55;
+                    treeFrame.scale.set(s, s, s);
                     window.openWorldGroup.add(treeFrame);
-                } else {
+                    window.openWorldTreeMeshes.push(treeFrame);
+                } else if (Math.random() > 0.68) {
                     const rock = new THREE.Mesh(rockGeo, rockMat);
                     rock.position.set(x, groundY + 0.4, z);
-                    rock.scale.set(Math.random() + 0.5, Math.random() * 2 + 0.5, Math.random() + 0.5);
+                    rock.scale.set(Math.random() + 0.5, Math.random() * 1.8 + 0.5, Math.random() + 0.5);
                     window.openWorldGroup.add(rock);
                 }
             }
@@ -1558,6 +1988,7 @@
         let lastOverpassFetchAt = 0;
         let lastOpenSkyFetchAt = 0;
         let lastIssFetchAt = 0;
+        let cachedIssPos = null;
         let lastMoonPhaseDay = -99999;
         let issMesh = null;
         let liveFlightTracks = [];
@@ -1571,7 +2002,7 @@
         let skyConstellationLines = [];
         let skyDeepSkyMarkers = [];
         let peerDeviceMarkers = new Map();
-        let stormRadarPaused = false;
+        let stormRadarPaused = true;
         let stormRadarManualFrame = 0;
         let sirenToneIndex = 0; // 0=WAIL, 1=YELP, 2=PHASER
         const SIREN_TONES = ['WAIL', 'YELP', 'PHASER'];
@@ -1942,7 +2373,7 @@
         function hydrateWeatherFromCache() {
             try {
                 const wc = JSON.parse(localStorage.getItem('mev_weather_cache') || 'null');
-                if (wc && typeof wc.lat === 'number' && typeof wc.lon === 'number') {
+                if (wc && typeof wc === 'object') {
                     if (typeof wc.tempF === 'number') currentTemperatureF = wc.tempF;
                     if (typeof wc.apparentF === 'number') currentApparentF = wc.apparentF;
                     if (typeof wc.cloudCover === 'number') currentCloudCover = wc.cloudCover;
@@ -1960,6 +2391,7 @@
             try {
                 const idx = JSON.parse(localStorage.getItem('mev_osm_tile_idx') || '[]');
                 if (Array.isArray(idx)) idx.forEach(k => localStorage.removeItem('mev_osm_tile_' + k));
+                cachedIssPos = null;
                 ['mev_osm_tile_idx', 'mev_weather_cache', 'mev_space_weather_cache', 'mev_opensky_cache', 'mev_iss_cache'].forEach(k => localStorage.removeItem(k));
             } catch (e) {}
             try {
@@ -2050,6 +2482,75 @@
             return 0; // Terrain elevations removed for flat, clean driving & North America map
         }
 
+        function getBiomeVegetationFactor(vx, wz, h) {
+            if (h < 1.1 || h >= 30) return 0; // Water, shoreline, or high alpine snow
+            // Arid Southwest desert & high bare plains (west of center, south)
+            const aridDist = Math.hypot((vx + 135) * 0.9, (wz - 45) * 1.1);
+            if (aridDist < 120) return Math.max(0.05, (aridDist / 120) * 0.35);
+            // High rocky ridges are sparsely vegetated / bare
+            if (h >= 22) return 0.15;
+            if (h >= 15) return 0.38;
+            // Weather-aware moisture modulation
+            const isWet = (weatherMode === 'rain' || weatherMode === 'thunderstorm' || weatherMode === 'flood' || weatherMode === 'hurricane');
+            const isCold = (typeof currentTemperatureF === 'number' && currentTemperatureF <= 34);
+            // Eastern US, Southeast (Georgia), and Pacific NW carry lush vegetation
+            const eastBonus = vx > -40 ? 0.25 : 0;
+            const pnwBonus = (vx < -140 && wz < -40) ? 0.35 : 0;
+            const wave = 0.5 + 0.5 * Math.sin(vx * 0.025) * Math.cos(wz * 0.028);
+            const base = 0.42 + eastBonus + pnwBonus + wave * 0.28 + (isWet ? 0.12 : 0) - (isCold ? 0.18 : 0);
+            return Math.max(0, Math.min(1, base));
+        }
+
+        function getBiomeColor(vx, wz, h, outColor) {
+            if (h < -0.25) {
+                return outColor.setHex(0x1d4ed8); // Deep blue water (ocean, Great Lakes, rivers)
+            }
+            if (h < 0.2) {
+                return outColor.setHex(0x0284c7); // Shallow blue coastal water
+            }
+            if (h < 1.1) {
+                return outColor.setHex(0xe5d3a1); // Sandy shoreline
+            }
+            if (h >= 34 || (typeof currentTemperatureF === 'number' && currentTemperatureF <= 30 && h >= 18)) {
+                return outColor.setHex(0xf1f5f9); // Snow-capped peaks
+            }
+            if (h >= 24) {
+                return outColor.setHex(0x8d8276); // Bare rocky mountain ridges
+            }
+            const veg = getBiomeVegetationFactor(vx, wz, h);
+            if (veg < 0.22) {
+                // Bare earth / arid desert / sparse ground
+                return outColor.setHex(0xc2a87d);
+            }
+            if (veg < 0.42) {
+                // Dry prairie / scrubland transitioning from bare to green
+                return outColor.setHex(0x8c9b52);
+            }
+            if (veg >= 0.72) {
+                // Lush green forests & vegetation zones
+                return outColor.setHex(0x2e7d32);
+            }
+            return outColor.setHex(0x4d8b3e); // Healthy green plant life
+        }
+
+        function applyWeatherMapColoring() {
+            if (!terrainFloorMesh || !terrainFloorMesh.geometry) return;
+            const geo = terrainFloorMesh.geometry;
+            const pos = geo.attributes.position;
+            const colAttr = geo.attributes.color;
+            if (!pos || !colAttr) return;
+            const tmp = new THREE.Color();
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i);
+                const wz = -pos.getY(i);
+                const h = getMapElevationMetric(vx, wz);
+                getBiomeColor(vx, wz, h, tmp);
+                colAttr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+            }
+            colAttr.needsUpdate = true;
+        }
+        window.applyWeatherMapColoring = applyWeatherMapColoring;
+
         function createDynamicTerrain() {
             const worldSize = 1500;
             const segments = 220;
@@ -2065,22 +2566,7 @@
                 const wz = -vy;
                 const h = getMapElevationMetric(vx, wz);
                 pos.setZ(i, 0);
-
-                if (h < -0.25) {
-                    colorObj.setHex(0x1e40af); // Deep Ocean, Great Lakes & Mississippi
-                } else if (h < 1.1) {
-                    colorObj.setHex(0xeedd82); // Coastal sand beaches & riverbanks
-                } else if (h >= 34) {
-                    colorObj.setHex(0xfefcbf); // Snow-capped high Rocky peaks
-                } else if (h >= 24) {
-                    colorObj.setHex(0xdd6b20); // High terracotta-amber mountain ridges
-                } else if (h >= 15) {
-                    colorObj.setHex(0xd69e2e); // Golden-ochre plateaus & foothills
-                } else if (h >= 7.5) {
-                    colorObj.setHex(0x4d7c4f); // Olive/forest green slopes
-                } else {
-                    colorObj.setHex(0x3b6e8c); // Blue-teal continental lowlands (matching USA relief map)
-                }
+                getBiomeColor(vx, wz, h, colorObj);
                 colors.push(colorObj.r, colorObj.g, colorObj.b);
             }
 
@@ -3079,7 +3565,7 @@
                 currentForecastSummary = forecastSummary;
                 try {
                     localStorage.setItem('mev_weather_cache', JSON.stringify({
-                        lat: latitude, lon: longitude, mode: detectedMode,
+                        mode: detectedMode,
                         tempF: currentTemperatureF, apparentF: currentApparentF,
                         cloudCover: currentCloudCover, windSpeed: currentWindSpeedKmh,
                         windDir: currentWindDirDeg, kpIndex: currentKpIndex,
@@ -3093,6 +3579,7 @@
                 }
                 // Delete & replace ONLY the weather visualization, preserving cached roads & buildings
                 triggerPrecipitationEngine(detectedMode);
+                if (typeof applyWeatherMapColoring === 'function') applyWeatherMapColoring();
                 const readout = document.getElementById('weather-status-readout');
                 if (readout) {
                     readout.textContent = `Active: ${detectedMode.toUpperCase()} | ${Math.round(currentTemperatureF)}°F (${currentTempLabel}) | Kp ${currentKpIndex.toFixed(1)} | ${forecastSummary}`;
@@ -3548,8 +4035,9 @@
                                     rl.position.set(mp.x, 3.0, mp.z);
                                     localRoadsGroup.add(rl);
                                 }
-                                const hw = (tags.highway === 'motorway' || tags.highway === 'primary' || tags.highway === 'trunk') ? 3.2 :
-                                           (tags.highway === 'secondary' || tags.highway === 'tertiary') ? 2.5 : 1.9;
+                                // Properly scaled two-way U.S. street half-widths (wide enough for cars on both sides)
+                                const hw = (tags.highway === 'motorway' || tags.highway === 'primary' || tags.highway === 'trunk') ? 6.0 :
+                                           (tags.highway === 'secondary' || tags.highway === 'tertiary') ? 4.6 : 3.6;
                                 for (let i = 0; i < pts.length - 1; i++) {
                                     const p1 = pts[i], p2 = pts[i + 1], dx = p2.x - p1.x, dz = p2.z - p1.z, len = Math.hypot(dx, dz);
                                     if (len < 0.05) continue;
@@ -3558,14 +4046,20 @@
                                         p1.x + nx, 0.14, p1.z + nz, p1.x - nx, 0.14, p1.z - nz, p2.x + nx, 0.14, p2.z + nz,
                                         p1.x - nx, 0.14, p1.z - nz, p2.x - nx, 0.14, p2.z - nz, p2.x + nx, 0.14, p2.z + nz
                                     );
-                                    const lnx = (-dz / len) * 0.18, lnz = (dx / len) * 0.18;
-                                    lanePos.push(
-                                        p1.x + lnx, 0.18, p1.z + lnz, p1.x - lnx, 0.18, p1.z - lnz, p2.x + lnx, 0.18, p2.z + lnz,
-                                        p1.x - lnx, 0.18, p1.z - lnz, p2.x - lnx, 0.18, p2.z - lnz, p2.x + lnx, 0.18, p2.z + lnz
-                                    );
+                                    // Double-yellow center dividing lines for two-way U.S. lanes
+                                    const ux = -dz / len, uz = dx / len;
+                                    [-0.22, 0.22].forEach(off => {
+                                        const cx1 = p1.x + ux * off, cz1 = p1.z + uz * off;
+                                        const cx2 = p2.x + ux * off, cz2 = p2.z + uz * off;
+                                        const lnx = ux * 0.10, lnz = uz * 0.10;
+                                        lanePos.push(
+                                            cx1 + lnx, 0.19, cz1 + lnz, cx1 - lnx, 0.19, cz1 - lnz, cx2 + lnx, 0.19, cz2 + lnz,
+                                            cx1 - lnx, 0.19, cz1 - lnz, cx2 - lnx, 0.19, cz2 - lnz, cx2 + lnx, 0.19, cz2 + lnz
+                                        );
+                                    });
                                 }
                             }
-                        } else if (tags.building && bSpecs.length < 360) {
+                        } else if (tags.building) {
                             let bx = 0, bz = 0, cnt = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
                             el.nodes.forEach(nid => {
                                 const nd = nodes[nid];
@@ -3578,12 +4072,19 @@
                             });
                             if (cnt > 0) {
                                 const cx = bx / cnt, cz = bz / cnt;
-                                const w = Math.max(3.5, Math.min(28, maxX - minX));
-                                const d = Math.max(3.5, Math.min(28, maxZ - minZ));
+                                const w = Math.max(5.5, Math.min(34, maxX - minX));
+                                const d = Math.max(5.5, Math.min(34, maxZ - minZ));
                                 const levels = parseFloat(tags['building:levels']) || 0;
                                 const rawH = parseFloat(tags.height) || 0;
-                                const bh = Math.max(4.0, Math.min(48, rawH > 0 ? rawH * 0.45 : (levels > 0 ? levels * 2.8 : 6.0 + (bSpecs.length % 4) * 2.0)));
-                                bSpecs.push({ cx, cz, w, d, bh });
+                                const bh = Math.max(4.5, Math.min(48, rawH > 0 ? rawH * 0.45 : (levels > 0 ? levels * 3.0 : 5.8 + (bSpecs.length % 4) * 2.2)));
+                                const bTag = (tags.building || '').toLowerCase();
+                                const aTag = (tags.amenity || '').toLowerCase();
+                                const bType = (bTag === 'church' || bTag === 'chapel' || bTag === 'cathedral' || aTag === 'place_of_worship') ? 'church'
+                                            : (bTag === 'retail' || bTag === 'commercial' || bTag === 'supermarket' || !!tags.shop) ? 'store'
+                                            : (bTag === 'house' || bTag === 'residential' || bTag === 'detached' || bTag === 'bungalow') ? 'house'
+                                            : 'office';
+                                const dist2 = (cx - anchorX) * (cx - anchorX) + (cz - anchorZ) * (cz - anchorZ);
+                                bSpecs.push({ cx, cz, w, d, bh, type: bType, dist2 });
                             }
                         } else if ((tags.leisure === 'park' || tags.natural === 'water') && (parkSpecs.length + waterSpecs.length) < 60) {
                             let bx = 0, bz = 0, cnt = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -3611,6 +4112,12 @@
                         }
                     });
 
+                    // Always sort buildings closest-first so the building the player is in/near
+                    // and its immediate neighbors are guaranteed to be drawn
+                    if (bSpecs.length > 0) {
+                        bSpecs.sort((a, b) => (a.dist2 || 0) - (b.dist2 || 0));
+                        if (bSpecs.length > 360) bSpecs.length = 360;
+                    }
                     let tileBuildingMat = null;
                     let tileLightMat = null;
                     const lightPositions = [];
@@ -3705,14 +4212,38 @@
                             dObj.scale.set(b.w, b.bh, b.d);
                             dObj.updateMatrix();
                             bInst.setMatrixAt(idx, dObj.matrix);
-                            bCol.setHSL(0.58, 0.18, 0.45 + (idx % 4) * 0.08);
+                            if (b.type === 'church') {
+                                bCol.setHex(0xf1f5f9);
+                                const st = createArchitecturalBuilding('church', b.w, b.d, b.bh);
+                                st.position.set(b.cx, 0.05, b.cz);
+                                tileGroup.add(st);
+                            } else if (b.type === 'store') {
+                                bCol.setHex(0xfef3c7);
+                                if (idx < 60) {
+                                    const awn = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.9, 0.35, 1.8), new THREE.MeshBasicMaterial({ color: (idx % 2 === 0) ? 0xdc2626 : 0x2563eb }));
+                                    awn.position.set(b.cx, 3.1, b.cz + b.d * 0.5 + 0.85);
+                                    tileGroup.add(awn);
+                                }
+                            } else if (b.type === 'house') {
+                                bCol.setHex(idx % 2 === 0 ? 0xfef9c3 : 0xfed7aa);
+                                if (idx < 90) {
+                                    const rfGeo = new THREE.ConeGeometry(Math.max(b.w, b.d) * 0.72, 2.8, 4);
+                                    rfGeo.rotateY(Math.PI / 4);
+                                    const rf = new THREE.Mesh(rfGeo, new THREE.MeshPhongMaterial({ color: 0x7c2d12 }));
+                                    rf.position.set(b.cx, b.bh + 1.4, b.cz);
+                                    rf.scale.set(b.w / Math.max(b.w, b.d), 1, b.d / Math.max(b.w, b.d));
+                                    tileGroup.add(rf);
+                                }
+                            } else {
+                                bCol.setHSL(0.58, 0.18, 0.45 + (idx % 4) * 0.08);
+                            }
                             bInst.setColorAt(idx, bCol);
                         });
                         bInst.instanceMatrix.needsUpdate = true;
                         if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
                         tileGroup.add(bInst);
                     }
-                    loadedOsmTiles.set(tileKey, { group: tileGroup, segs: newStreetSegs, bSpecs, labelNames: Array.from(labeled), buildingCount: bSpecs.length, buildingMat: tileBuildingMat, lightMat: tileLightMat, roadMat: tileRoadMat, lat, lon, savedAt: Date.now() });
+                    loadedOsmTiles.set(tileKey, { group: tileGroup, segs: newStreetSegs, bSpecs, parkSpecs, waterSpecs, labelNames: Array.from(labeled), buildingCount: bSpecs.length, buildingMat: tileBuildingMat, lightMat: tileLightMat, roadMat: tileRoadMat, lat, lon, savedAt: Date.now() });
                 }
             } catch (e) {}
             osmStreamingInFlight = false;
@@ -4297,9 +4828,10 @@
 
             function buildBoldRoads(polylines, colorHex, opacity, width, roadType) {
                 const positions = [];
+                const centerLinePos = [];
+                const edgeLinePos = [];
                 const hw = width * 0.5;
                 polylines.forEach((poly, idx) => {
-                    // Subdivide segments so roads hug mountains & valleys smoothly
                     const vecs = [];
                     for (let i = 0; i < poly.length - 1; i++) {
                         const [la1, lo1] = poly[i], [la2, lo2] = poly[i + 1];
@@ -4312,17 +4844,39 @@
                     const [laLast, loLast] = poly[poly.length - 1];
                     vecs.push(latLonToVec3(laLast, loLast));
 
-                    window.georgiaRoadNetwork.push({ type: roadType, index: idx, points: vecs });
+                    window.georgiaRoadNetwork.push({ type: roadType, index: idx, points: vecs, laneOffset: width * 0.24 });
                     for (let i = 0; i < vecs.length - 1; i++) {
                         const p1 = vecs[i], p2 = vecs[i + 1];
                         const dx = p2.x - p1.x, dz = p2.z - p1.z;
                         const len = Math.hypot(dx, dz);
                         if (len < 1e-4) continue;
-                        const nx = (-dz / len) * hw, nz = (dx / len) * hw;
+                        const ux = -dz / len, uz = dx / len;
+                        const nx = ux * hw, nz = uz * hw;
+                        // Wide asphalt surface for two-way traffic
                         positions.push(
                             p1.x + nx, p1.y, p1.z + nz, p1.x - nx, p1.y, p1.z - nz, p2.x + nx, p2.y, p2.z + nz,
                             p1.x - nx, p1.y, p1.z - nz, p2.x - nx, p2.y, p2.z - nz, p2.x + nx, p2.y, p2.z + nz
                         );
+                        // Double-yellow center dividing lines
+                        [-0.24, 0.24].forEach(off => {
+                            const sx1 = p1.x + ux * off, sz1 = p1.z + uz * off;
+                            const sx2 = p2.x + ux * off, sz2 = p2.z + uz * off;
+                            const lw = 0.11;
+                            centerLinePos.push(
+                                sx1 + ux * lw, p1.y + 0.04, sz1 + uz * lw, sx1 - ux * lw, p1.y + 0.04, sz1 - uz * lw, sx2 + ux * lw, p2.y + 0.04, sz2 + uz * lw,
+                                sx1 - ux * lw, p1.y + 0.04, sz1 - uz * lw, sx2 - ux * lw, p2.y + 0.04, sz2 - uz * lw, sx2 + ux * lw, p2.y + 0.04, sz2 + uz * lw
+                            );
+                        });
+                        // Crisp white outer shoulder lines
+                        [-(hw - 0.35), (hw - 0.35)].forEach(off => {
+                            const sx1 = p1.x + ux * off, sz1 = p1.z + uz * off;
+                            const sx2 = p2.x + ux * off, sz2 = p2.z + uz * off;
+                            const lw = 0.14;
+                            edgeLinePos.push(
+                                sx1 + ux * lw, p1.y + 0.04, sz1 + uz * lw, sx1 - ux * lw, p1.y + 0.04, sz1 - uz * lw, sx2 + ux * lw, p2.y + 0.04, sz2 + uz * lw,
+                                sx1 - ux * lw, p1.y + 0.04, sz1 - uz * lw, sx2 - ux * lw, p2.y + 0.04, sz2 - uz * lw, sx2 + ux * lw, p2.y + 0.04, sz2 + uz * lw
+                            );
+                        });
                     }
                 });
                 const geometry = new THREE.BufferGeometry();
@@ -4334,9 +4888,20 @@
                 window.georgiaRoadsGroup.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
                     color: colorHex, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false
                 })));
+                if (centerLinePos.length > 0) {
+                    const clGeo = new THREE.BufferGeometry();
+                    clGeo.setAttribute('position', new THREE.Float32BufferAttribute(centerLinePos, 3));
+                    window.georgiaRoadsGroup.add(new THREE.Mesh(clGeo, new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, depthWrite: false })));
+                }
+                if (edgeLinePos.length > 0) {
+                    const elGeo = new THREE.BufferGeometry();
+                    elGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgeLinePos, 3));
+                    window.georgiaRoadsGroup.add(new THREE.Mesh(elGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, depthWrite: false })));
+                }
             }
 
-            buildBoldRoads(usInterstates, 0xf8fafc, 0.94, 2.8, 'interstate');
+            // Properly scaled 10.5m wide two-way U.S. interstate highways
+            buildBoldRoads(usInterstates, 0x334155, 0.96, 10.5, 'interstate');
         }
 
         // --- C. AMBIENT TRAFFIC & DRIVABLE POLICE VEHICLES ---
@@ -4481,7 +5046,10 @@
                 v.mesh.position.y = 0;
                 const lookPt = v.dir > 0 ? v.road[v.segIdx + 1] : v.road[v.segIdx];
                 v.mesh.lookAt(lookPt.x, 0, lookPt.z);
-                v.mesh.translateX(0.95);
+                // U.S. standard RIGHT-side driving: after Three.js lookAt aligns +Z to target,
+                // local -X is the driver's RIGHT side of the road (+X was left!).
+                const usLaneOffset = v.onOSM ? 1.85 : 2.55;
+                v.mesh.translateX(-usLaneOffset);
             });
         }
 
@@ -4837,6 +5405,272 @@
                 v.add(label);
                 v.userData.label = label;
                 scene.add(v);
+                v.userData.department = 'POLICE';
+                drivableCars.push(v);
+            });
+
+            // Specialized fictional department side-mission fleets
+            createSpecializedFleetVehicles();
+        }
+
+        function attachDepartmentSideDecal(group, text, halfWidth, yPos, zPos, width, height, bgColor, textColor, accentColor) {
+            const makePanel = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 64;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = accentColor;
+                ctx.fillRect(0, 0, canvas.width, 7);
+                ctx.fillRect(0, canvas.height - 7, canvas.width, 7);
+                ctx.font = 'bold 34px Arial';
+                ctx.fillStyle = textColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 128, 33);
+                const tex = new THREE.CanvasTexture(canvas);
+                return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 }));
+            };
+            const l = makePanel(); l.position.set(-halfWidth - 0.03, yPos, zPos); l.rotation.y = -Math.PI / 2;
+            const r = makePanel(); r.position.set(halfWidth + 0.03, yPos, zPos); r.rotation.y = Math.PI / 2;
+            group.add(l, r);
+        }
+
+        function addDeptWheels(group, xs, zs, r = 0.48, w = 0.36) {
+            const wg = new THREE.CylinderGeometry(r, r, w, 12);
+            wg.rotateZ(Math.PI / 2);
+            const wm = new THREE.MeshPhongMaterial({ color: 0x111827 });
+            xs.forEach(x => zs.forEach(z => {
+                const m = new THREE.Mesh(wg, wm);
+                m.position.set(x, r, z);
+                group.add(m);
+            }));
+        }
+
+        function addLightBar(group, y, z, colL = 0xff0000, colR = 0xffffff) {
+            const l = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: colL }));
+            l.position.set(-0.38, y, z);
+            const r = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 0.38), new THREE.MeshBasicMaterial({ color: colR }));
+            r.position.set(0.38, y, z);
+            group.add(l, r);
+            group.userData.lightBar = { red: l, blue: r };
+        }
+
+        function buildDeptHelicopter(bodyColor, accentColor, labelText, labelBg, lightL, lightR, isAttack = false) {
+            const g = new THREE.Group();
+            const bodyGroup = new THREE.Group();
+            g.add(bodyGroup);
+            g.userData.bodyGroup = bodyGroup;
+            const bMat = new THREE.MeshPhongMaterial({ color: bodyColor, shininess: 70 });
+            const aMat = new THREE.MeshPhongMaterial({ color: accentColor });
+            const glMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7, shininess: 100 });
+            const dMat = new THREE.MeshPhongMaterial({ color: 0x1e293b });
+
+            const fuse = new THREE.Mesh(new THREE.BoxGeometry(isAttack ? 1.8 : 2.5, isAttack ? 1.6 : 2.0, isAttack ? 5.8 : 5.4), bMat);
+            fuse.position.set(0, 2.35, 0);
+            const canopy = new THREE.Mesh(new THREE.BoxGeometry(isAttack ? 1.5 : 2.2, 1.0, 2.1), glMat);
+            canopy.position.set(0, 2.75, 2.1);
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 5.2), bMat);
+            tail.position.set(0, 2.55, -5.0);
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.8, 1.1), aMat);
+            fin.position.set(0, 3.2, -7.2);
+            bodyGroup.add(fuse, canopy, tail, fin);
+
+            if (isAttack) {
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.25, 1.2), bMat);
+                wing.position.set(0, 2.2, 0.3);
+                const podL = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.5, 8), dMat);
+                podL.rotation.x = Math.PI / 2; podL.position.set(-2.5, 1.85, 0.5);
+                const podR = podL.clone(); podR.position.x = 2.5;
+                bodyGroup.add(wing, podL, podR);
+            }
+
+            [-1.35, 1.35].forEach(sx => {
+                const skid = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 4.8), dMat);
+                skid.position.set(sx, 0.16, 0.2);
+                const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.35, 0.18), dMat); s1.position.set(sx, 0.85, 1.3);
+                const s2 = s1.clone(); s2.position.z = -0.9;
+                bodyGroup.add(skid, s1, s2);
+            });
+
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.8, 8), dMat);
+            mast.position.set(0, 3.65, 0);
+            const rotor = new THREE.Group();
+            rotor.position.set(0, 4.05, 0);
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.08, 0.34), dMat);
+            const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 10.5), dMat);
+            rotor.add(b1, b2);
+            bodyGroup.add(mast, rotor);
+            g.userData.mainRotor = rotor;
+
+            const tailRotor = new THREE.Group();
+            tailRotor.position.set(0.42, 3.15, -7.2);
+            const tBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.9, 0.22), aMat);
+            const tBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 1.9), aMat);
+            tailRotor.add(tBlade1, tBlade2);
+            bodyGroup.add(tailRotor);
+            g.userData.tailRotor = tailRotor;
+
+            attachDepartmentSideDecal(bodyGroup, labelText, isAttack ? 0.9 : 1.25, 2.35, 0, 2.6, 0.55, labelBg, '#ffffff', '#f8fafc');
+            if (lightL && lightR) addLightBar(bodyGroup, 1.45, 2.6, lightL, lightR);
+            g.userData.isHelicopter = true;
+            return g;
+        }
+
+        function buildBoxTruck(cabColor, bodyColor, length, height, labelText, labelBg, accentColor, lightL, lightR, hasLadder = false) {
+            const g = new THREE.Group();
+            const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.9, 2.2), new THREE.MeshPhongMaterial({ color: cabColor }));
+            cab.position.set(0, 1.4, length * 0.5 - 1.1);
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.72, 0.2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            glass.position.set(0, 1.85, length * 0.5);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(2.45, height, length - 2.3), new THREE.MeshPhongMaterial({ color: bodyColor }));
+            box.position.set(0, 0.55 + height * 0.5, -1.1);
+            g.add(cab, glass, box);
+            if (hasLadder) {
+                const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, length - 1.2), new THREE.MeshPhongMaterial({ color: 0xe2e8f0 }));
+                ladder.position.set(0, 0.8 + height, -0.8);
+                ladder.rotation.x = -0.18;
+                g.add(ladder);
+            }
+            addDeptWheels(g, [-1.15, 1.15], [length * 0.5 - 1.2, -(length * 0.5 - 1.5)], 0.52, 0.38);
+            attachDepartmentSideDecal(g, labelText, 1.23, 0.55 + height * 0.55, -1.1, Math.min(3.8, length - 3.0), 0.68, labelBg, '#ffffff', accentColor);
+            addLightBar(g, 2.48, length * 0.5 - 1.1, lightL, lightR);
+            return g;
+        }
+
+        function buildDeptSUV(bodyColor, stripeColor, labelText, labelBg, textColor, accentColor, lightL, lightR) {
+            const g = new THREE.Group();
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.95, 4.7), new THREE.MeshPhongMaterial({ color: bodyColor }));
+            chassis.position.y = 0.82;
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.92, 3.15), new THREE.MeshPhongMaterial({ color: bodyColor }));
+            cabin.position.set(0, 1.72, -0.25);
+            const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.16, 4.5), new THREE.MeshBasicMaterial({ color: stripeColor }));
+            stripe.position.y = 0.9;
+            const wind = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.62, 0.15), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+            wind.position.set(0, 1.75, 1.35);
+            g.add(chassis, cabin, stripe, wind);
+            addDeptWheels(g, [-1.05, 1.05], [1.45, -1.45], 0.45, 0.34);
+            attachDepartmentSideDecal(g, labelText, 1.08, 1.0, -0.1, 2.4, 0.44, labelBg, textColor, accentColor);
+            addLightBar(g, 2.28, 0.1, lightL, lightR);
+            return g;
+        }
+
+        function buildSchoolBus(length = 9.2, isMini = false) {
+            const g = new THREE.Group();
+            const busYellow = new THREE.MeshPhongMaterial({ color: 0xfacc15 });
+            const darkMat = new THREE.MeshPhongMaterial({ color: 0x111827 });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(isMini ? 2.2 : 2.5, isMini ? 2.0 : 2.4, length), busYellow);
+            body.position.set(0, isMini ? 1.5 : 1.7, -0.4);
+            const hood = new THREE.Mesh(new THREE.BoxGeometry(isMini ? 1.85 : 2.1, 1.1, 1.5), busYellow);
+            hood.position.set(0, 1.05, length * 0.5 + 0.25);
+            const winBandL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.68, length - 1.2), darkMat);
+            winBandL.position.set(isMini ? -1.1 : -1.25, isMini ? 1.9 : 2.25, -0.4);
+            const winBandR = winBandL.clone(); winBandR.position.x = -winBandL.position.x;
+            g.add(body, hood, winBandL, winBandR);
+            addDeptWheels(g, [isMini ? -1.05 : -1.2, isMini ? 1.05 : 1.2], [length * 0.5 - 0.9, -(length * 0.5 - 1.4)], 0.5, 0.36);
+            attachDepartmentSideDecal(g, isMini ? 'SHUTTLE' : 'SCHOOL BUS', isMini ? 1.1 : 1.26, 1.35, -0.4, Math.min(4.2, length * 0.55), 0.55, '#facc15', '#111827', '#111827');
+            addLightBar(g, isMini ? 2.58 : 2.98, length * 0.5 - 0.6, 0xf59e0b, 0xf59e0b);
+            return g;
+        }
+
+        function buildMilitaryVehicle(kind) {
+            const g = new THREE.Group();
+            const od = new THREE.MeshPhongMaterial({ color: 0x4b5320 });
+            const tan = new THREE.MeshPhongMaterial({ color: 0x9c8f68 });
+            const dark = new THREE.MeshPhongMaterial({ color: 0x1f2421 });
+            if (kind === 'hmmwv') {
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.05, 4.6), od); body.position.y = 0.95;
+                const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 2.7), od); cab.position.set(0, 1.85, -0.2);
+                const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.35, 10), dark); ring.position.set(0, 2.4, -0.2);
+                g.add(body, cab, ring);
+                addDeptWheels(g, [-1.18, 1.18], [1.5, -1.5], 0.52, 0.4);
+            } else if (kind === 'mrap') {
+                const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.1, 6.2), tan); hull.position.y = 1.65;
+                const vHull = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 5.4), dark); vHull.position.y = 0.72;
+                const turret = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 1.0), od); turret.position.set(0, 2.95, 0.4);
+                g.add(hull, vHull, turret);
+                addDeptWheels(g, [-1.32, 1.32], [2.1, -2.0], 0.62, 0.46);
+            } else if (kind === 'cargo') {
+                const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.9, 2.4), od); cab.position.set(0, 1.55, 2.8);
+                const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.1, 5.2), tan); bed.position.set(0, 1.8, -1.2);
+                g.add(cab, bed);
+                addDeptWheels(g, [-1.25, 1.25], [2.9, -0.4, -2.6], 0.56, 0.4);
+            } else {
+                // Heavy Army Tank (rotatable turret)
+                const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 6.0), od); hull.position.y = 0.9;
+                const treadL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.05, 6.2), dark); treadL.position.set(-1.65, 0.55, 0);
+                const treadR = treadL.clone(); treadR.position.x = 1.65;
+                const turret = new THREE.Group(); turret.position.set(0, 1.85, 0);
+                const tBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 2.8), od);
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.6, 10), dark);
+                barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.08, 3.0);
+                turret.add(tBody, barrel);
+                g.add(hull, treadL, treadR, turret);
+                g.userData.turret = turret;
+                g.userData.isTank = true;
+            }
+            attachDepartmentSideDecal(g, 'ARMY', kind === 'tank' ? 1.6 : 1.26, 1.25, 0, 2.4, 0.46, '#365314', '#fef08a', '#facc15');
+            return g;
+        }
+
+        function createSpecializedFleetVehicles() {
+            const fleets = [
+                // === DEDICATED HELIPAD ROW (z = -68, 20m center-to-center spacing: ZERO rotor overlap) ===
+                { dept: 'FIRE', labelCol: '#f87171', x: -30, z: -68, name: 'Fire Rescue Helicopter', speed: 50, yLabel: 5.2, isHelicopter: true, builder: () => buildDeptHelicopter(0xdc2626, 0xf8fafc, 'FIRE RESCUE', '#b91c1c', 0xff0000, 0xffffff, false) },
+                { dept: 'EMS', labelCol: '#f472b6', x: -10, z: -68, name: 'Medevac Helicopter', speed: 54, yLabel: 5.2, isHelicopter: true, builder: () => buildDeptHelicopter(0xf8fafc, 0xdc2626, 'MEDEVAC', '#be123c', 0xff0000, 0xffffff, false) },
+                { dept: 'FBI', labelCol: '#a78bfa', x: 10, z: -68, name: 'FBI Tactical Helicopter', speed: 58, yLabel: 5.2, isHelicopter: true, builder: () => buildDeptHelicopter(0x0f172a, 0x334155, 'FBI AIR', '#0f172a', 0x3b82f6, 0xef4444, false) },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 30, z: -68, name: 'Army Utility Helicopter', speed: 52, yLabel: 5.2, isHelicopter: true, builder: () => buildDeptHelicopter(0x4b5320, 0x9c8f68, 'ARMY UTIL', '#365314', 0x22c55e, 0xfacc15, false) },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 50, z: -68, name: 'Army Attack Helicopter', speed: 64, yLabel: 5.2, isHelicopter: true, builder: () => buildDeptHelicopter(0x3f4720, 0x1f2421, 'ARMY ATK', '#1a2e05', 0xef4444, 0xfacc15, true) },
+
+                // === FIRE & EMS ROW (z = 22, clean 9m side-by-side stalls) ===
+                { dept: 'FIRE', labelCol: '#f87171', x: -34, z: 22, name: 'Fire Pumper Engine', speed: 34, yLabel: 3.9, builder: () => buildBoxTruck(0xdc2626, 0xdc2626, 7.6, 2.2, 'FIRE DEPT', '#b91c1c', '#f8fafc', 0xff0000, 0xffffff, false) },
+                { dept: 'FIRE', labelCol: '#f87171', x: -25, z: 22, name: 'Fire Ladder Truck', speed: 29, yLabel: 4.5, builder: () => buildBoxTruck(0xdc2626, 0xf8fafc, 9.6, 2.3, 'LADDER', '#b91c1c', '#facc15', 0xff0000, 0xffffff, true) },
+                { dept: 'FIRE', labelCol: '#f87171', x: -16, z: 22, name: 'Fire Brush/Wildland Rig', speed: 36, yLabel: 3.4, builder: () => buildDeptSUV(0xb91c1c, 0xf8fafc, 'WILDLAND', '#991b1b', '#ffffff', '#facc15', 0xff0000, 0xffffff) },
+                { dept: 'FIRE', labelCol: '#f87171', x: -7, z: 22, name: 'Fire Hazmat Unit', speed: 30, yLabel: 4.1, builder: () => buildBoxTruck(0xdc2626, 0xfacc15, 8.0, 2.4, 'HAZMAT', '#854d0e', '#dc2626', 0xff0000, 0xfacc15, false) },
+                { dept: 'EMS', labelCol: '#f472b6', x: 7, z: 22, name: 'EMS Box Ambulance', speed: 38, yLabel: 4.0, builder: () => buildBoxTruck(0xf8fafc, 0xf8fafc, 6.8, 2.2, 'AMBULANCE', '#dc2626', '#2563eb', 0xff0000, 0xffffff, false) },
+                { dept: 'EMS', labelCol: '#f472b6', x: 16, z: 22, name: 'EMS Trauma SUV', speed: 44, yLabel: 3.4, builder: () => buildDeptSUV(0xf8fafc, 0xdc2626, 'TRAUMA EMS', '#be123c', '#ffffff', '#f8fafc', 0xff0000, 0x3b82f6) },
+                { dept: 'EMS', labelCol: '#f472b6', x: 26, z: 22, name: 'Mobile Clinic / Command Bus', speed: 31, yLabel: 4.2, builder: () => buildBoxTruck(0xf8fafc, 0xe2e8f0, 9.2, 2.4, 'MED CLINIC', '#0369a1', '#dc2626', 0xff0000, 0xffffff, false) },
+
+                // === SCHOOL, FBI & MILITARY ROW (z = 42, clean 9m side-by-side stalls) ===
+                { dept: 'SCHOOL', labelCol: '#facc15', x: -45, z: 42, name: 'Type C School Bus', speed: 30, yLabel: 4.2, builder: () => buildSchoolBus(9.2, false) },
+                { dept: 'SCHOOL', labelCol: '#facc15', x: -36, z: 42, name: 'District Mini Shuttle', speed: 35, yLabel: 3.8, builder: () => buildSchoolBus(6.2, true) },
+                { dept: 'SCHOOL', labelCol: '#facc15', x: -27, z: 42, name: 'Facilities Service Van', speed: 36, yLabel: 3.7, builder: () => buildBoxTruck(0xf8fafc, 0xe0f2fe, 5.8, 1.9, 'FACILITIES', '#0369a1', '#facc15', 0xf59e0b, 0xf59e0b, false) },
+                { dept: 'SCHOOL', labelCol: '#facc15', x: -18, z: 42, name: 'Campus Safety SUV', speed: 41, yLabel: 3.4, builder: () => buildDeptSUV(0xf8fafc, 0xfacc15, 'CAMPUS SAFE', '#1e3a8a', '#facc15', '#facc15', 0xf59e0b, 0x3b82f6) },
+                { dept: 'FBI', labelCol: '#a78bfa', x: -5, z: 42, name: 'FBI Unmarked Sedan', speed: 48, yLabel: 3.2, builder: () => buildTrafficVehicle(0x090d16, false, false) },
+                { dept: 'FBI', labelCol: '#a78bfa', x: 3, z: 42, name: 'FBI Surveillance Van', speed: 36, yLabel: 3.9, builder: () => buildBoxTruck(0x111827, 0x111827, 6.2, 2.1, 'FBI TECH', '#1e1b4b', '#38bdf8', 0x3b82f6, 0xef4444, false) },
+                { dept: 'FBI', labelCol: '#a78bfa', x: 11, z: 42, name: 'FBI Armored SUV', speed: 44, yLabel: 3.5, builder: () => buildDeptSUV(0x0f172a, 0x334155, 'FBI', '#0f172a', '#facc15', '#3b82f6', 0x3b82f6, 0xef4444) },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 24, z: 42, name: 'Army HMMWV', speed: 38, yLabel: 3.6, builder: () => buildMilitaryVehicle('hmmwv') },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 33, z: 42, name: 'Army MRAP', speed: 31, yLabel: 4.3, builder: () => buildMilitaryVehicle('mrap') },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 42, z: 42, name: 'Army Cargo/Troop Truck', speed: 29, yLabel: 4.3, builder: () => buildMilitaryVehicle('cargo') },
+                { dept: 'MILITARY', labelCol: '#a3e635', x: 52, z: 42, name: 'Army Main Battle Tank', speed: 24, yLabel: 3.9, builder: () => buildMilitaryVehicle('tank') }
+            ];
+
+            fleets.forEach(cfg => {
+                const v = cfg.builder();
+                v.position.set(cfg.x, Math.max(0, getTerrainHeight(cfg.x, cfg.z)), cfg.z);
+                v.userData.carName = cfg.name;
+                v.userData.department = cfg.dept;
+                v.userData.isPolice = (cfg.dept === 'POLICE');
+                v.userData.isSideMissionVehicle = true;
+                v.userData.vehicleSpeed = cfg.speed;
+                v.userData.isHelicopter = !!cfg.isHelicopter;
+                v.userData.spawnOffsetX = cfg.x;
+                v.userData.spawnOffsetZ = cfg.z;
+                const label = createUsername(`[F] ${cfg.name}`, cfg.labelCol);
+                label.position.y = cfg.yLabel;
+                v.add(label);
+                v.userData.label = label;
+                scene.add(v);
+                if (cfg.isHelicopter) {
+                    const pad = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 0.08, 28), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
+                    pad.position.set(cfg.x, Math.max(0, getTerrainHeight(cfg.x, cfg.z)) + 0.04, cfg.z);
+                    const ring = new THREE.Mesh(new THREE.RingGeometry(5.3, 5.9, 28), new THREE.MeshBasicMaterial({ color: cfg.labelCol, side: THREE.DoubleSide }));
+                    ring.rotation.x = -Math.PI / 2;
+                    ring.position.y = 0.06;
+                    pad.add(ring);
+                    scene.add(pad);
+                }
                 drivableCars.push(v);
             });
         }
@@ -4936,7 +5770,7 @@
         function createHelicopter() {
             // Helipad near Downtown spawn
             const padGroup = new THREE.Group();
-            padGroup.position.set(18, 0.05, 14);
+            padGroup.position.set(-50, 0.05, -68);
             const padCircle = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.1, 32), new THREE.MeshPhongMaterial({ color: 0x1e293b }));
             padGroup.add(padCircle);
             const padRing = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
@@ -4955,10 +5789,13 @@
             scene.add(padGroup);
 
             helicopterMesh = buildHelicopter();
-            helicopterMesh.position.set(18, 0, 14);
+            helicopterMesh.position.set(-50, 0, -68);
             helicopterMesh.userData.carName = 'APD Police Helicopter';
             helicopterMesh.userData.isHelicopter = true;
             helicopterMesh.userData.isPolice = true;
+            helicopterMesh.userData.department = 'POLICE';
+            helicopterMesh.userData.spawnOffsetX = -50;
+            helicopterMesh.userData.spawnOffsetZ = -68;
             const label = createUsername('[F] APD Police Helicopter', '#38bdf8');
             label.position.y = 4.5;
             helicopterMesh.add(label);
@@ -5371,21 +6208,32 @@
         });
 
         function updateHelicopter(dt) {
+            // Animate main & tail rotors accurately for EVERY helicopter in the game
+            const allHelis = [];
+            if (helicopterMesh) allHelis.push(helicopterMesh);
+            if (Array.isArray(drivableCars)) {
+                drivableCars.forEach(c => {
+                    if (c && c !== helicopterMesh && c.userData && c.userData.isHelicopter) allHelis.push(c);
+                });
+            }
+            for (let i = 0; i < allHelis.length; i++) {
+                const h = allHelis[i];
+                const isActive = (activeVehicle === h);
+                const airborne = h.position.y > 0.2;
+                const rSpeed = (isActive || airborne) ? (isActive ? 24 : 15) : 0.8;
+                if (h.userData.mainRotor) h.userData.mainRotor.rotation.y += dt * rSpeed;
+                if (h.userData.tailRotor) h.userData.tailRotor.rotation.x += dt * rSpeed * 2.2;
+                if (!isActive && airborne) {
+                    h.position.y = Math.max(0, h.position.y - dt * 18);
+                    if (h.userData.bodyGroup) {
+                        h.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(h.userData.bodyGroup.rotation.x, 0, 0.1);
+                    }
+                }
+            }
+
             if (!helicopterMesh) return;
             const inHeli = (activeVehicle === helicopterMesh);
-            const spinning = inHeli || helicopterMesh.position.y > 0.2;
-            const rotorSpeed = spinning ? (inHeli ? 22 : 14) : 1.2;
-            if (helicopterMesh.userData.mainRotor) helicopterMesh.userData.mainRotor.rotation.y += dt * rotorSpeed;
-            if (helicopterMesh.userData.tailRotor) helicopterMesh.userData.tailRotor.rotation.x += dt * rotorSpeed * 1.6;
-
-            // If exited mid-air, gently auto-land the unmanned helicopter
-            if (!inHeli && helicopterMesh.position.y > 0) {
-                helicopterMesh.position.y = Math.max(0, helicopterMesh.position.y - dt * 18);
-                if (helicopterMesh.userData.bodyGroup) {
-                    helicopterMesh.userData.bodyGroup.rotation.x = THREE.MathUtils.lerp(helicopterMesh.userData.bodyGroup.rotation.x, 0, 0.1);
-                }
-                return;
-            }
+            if (!inHeli && helicopterMesh.position.y > 0) return;
 
             if (inHeli && tourModeActive) {
                 const waypoints = getTourWaypoints();
@@ -5505,6 +6353,15 @@
                     onPoliceDuty = false;
                     policeSirenActive = false;
                     setPoliceHUD(false);
+                    const dept = activeVehicle.userData.department;
+                    const deptLines = {
+                        FIRE: 'Fire Department unit online. Fictional training patrol active.',
+                        EMS: 'EMS unit ready. Simulated medical response standby.',
+                        SCHOOL: 'School District vehicle active. Safe fictional route mode engaged.',
+                        FBI: 'FBI tactical unit deployed. Simulated field operations active.',
+                        MILITARY: 'Army unit operational. Fictional base defense mode active.'
+                    };
+                    if (dept && deptLines[dept]) dispatchSpeak(deptLines[dept], true);
                 }
             } else {
                 showNotification('Move closer to a parked car [F] to drive!');
@@ -6122,6 +6979,171 @@
 
 
         let aiWalkers = [];
+        // --- E. DYNAMIC HOLIDAY & SEASONAL THEME ENGINE ---
+        window.holidayThemeGroup = null;
+        window.activeHolidayTheme = null;
+        window._holidayHemiRef = null;
+        window._holidayDirRef = null;
+
+        function getThanksgivingDate(year) {
+            const nov1 = new Date(year, 10, 1);
+            const firstThu = 1 + ((4 - nov1.getDay() + 7) % 7);
+            return firstThu + 21;
+        }
+
+        function getActiveHolidayTheme(dateObj = new Date()) {
+            const m = dateObj.getMonth() + 1; // 1-12
+            const d = dateObj.getDate();      // 1-31
+            const yr = dateObj.getFullYear();
+
+            if ((m === 12 && d >= 31) || (m === 1 && d <= 2)) {
+                return { id: 'new_years', name: "New Year's", sky: 0x0b1533, fog: 0x172554, hemi: 0xc7d2fe, dir: 0xfde68a, intensity: 2.6, treeCol: 0x2e8b57, fireworks: true };
+            }
+            if (m === 2 && d >= 13 && d <= 15) {
+                return { id: 'valentines', name: "Valentine's Day", sky: 0xfce7f3, fog: 0xfbcfe8, hemi: 0xfff1f2, dir: 0xfda4af, intensity: 2.9, treeCol: 0x2e8b57, fireworks: false };
+            }
+            if (m === 3 && d >= 16 && d <= 18) {
+                return { id: 'st_patricks', name: "St. Patrick's Day", sky: 0xbef2d8, fog: 0xa7f3d0, hemi: 0xecfdf5, dir: 0x86efac, intensity: 2.9, treeCol: 0x16a34a, fireworks: false };
+            }
+            if (m === 7 && d >= 3 && d <= 5) {
+                return { id: 'independence', name: 'Independence Day', sky: 0x93c5fd, fog: 0xdbeafe, hemi: 0xffffff, dir: 0xfef9c3, intensity: 3.1, treeCol: 0x228b22, fireworks: true };
+            }
+            if ((m === 10 && d >= 24) || (m === 11 && d === 1)) {
+                return { id: 'halloween', name: 'Halloween', sky: 0x2e1a47, fog: 0x3b1f5e, hemi: 0xfdba74, dir: 0xf97316, intensity: 2.3, treeCol: 0x9a3412, fireworks: false };
+            }
+            const tg = getThanksgivingDate(yr);
+            if (m === 11 && d >= tg - 2 && d <= tg + 2) {
+                return { id: 'thanksgiving', name: 'Thanksgiving', sky: 0xfde68a, fog: 0xfef3c7, hemi: 0xfffbeb, dir: 0xf59e0b, intensity: 2.8, treeCol: 0xb45309, fireworks: false };
+            }
+            if (m === 12 && d >= 1 && d <= 26) {
+                return { id: 'christmas', name: 'Christmas & Winter Holidays', sky: 0xcfe8f7, fog: 0xe0f2fe, hemi: 0xf8fafc, dir: 0xe0f2fe, intensity: 2.9, treeCol: 0x166534, fireworks: false };
+            }
+            // Seasonal baseline themes
+            if (m >= 3 && m <= 5) return { id: 'spring', name: 'Spring', sky: 0xb8e6f0, fog: 0xcdeef5, hemi: 0xffffff, dir: 0xfefce8, intensity: 3.0, treeCol: 0x228b22, fireworks: false };
+            if (m >= 6 && m <= 8) return { id: 'summer', name: 'Summer', sky: 0x87ceeb, fog: 0xb0e0e6, hemi: 0xffffff, dir: 0xfff7ed, intensity: 3.1, treeCol: 0x2e7d32, fireworks: false };
+            if (m >= 9 && m <= 11) return { id: 'autumn', name: 'Autumn', sky: 0xcbd5e1, fog: 0xe2e8f0, hemi: 0xfffbeb, dir: 0xfde68a, intensity: 2.9, treeCol: 0x4d7c0f, fireworks: false };
+            return { id: 'winter', name: 'Winter', sky: 0xcbd5e1, fog: 0xe2e8f0, hemi: 0xf8fafc, dir: 0xe2e8f0, intensity: 2.8, treeCol: 0x2e6f40, fireworks: false };
+        }
+
+        function buildHolidayPlazaAssets(theme) {
+            const g = new THREE.Group();
+            if (theme.id === 'christmas') {
+                // Decorated Holiday Tree at plaza
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 2.2, 8), new THREE.MeshPhongMaterial({ color: 0x5c4033 }));
+                trunk.position.set(0, 1.1, -18);
+                const t1 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 5.2, 10), new THREE.MeshPhongMaterial({ color: 0x166534 }));
+                t1.position.set(0, 4.0, -18);
+                const t2 = new THREE.Mesh(new THREE.ConeGeometry(2.9, 4.4, 10), new THREE.MeshPhongMaterial({ color: 0x15803d }));
+                t2.position.set(0, 7.0, -18);
+                const t3 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.6, 10), new THREE.MeshPhongMaterial({ color: 0x166534 }));
+                t3.position.set(0, 9.6, -18);
+                const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+                star.position.set(0, 11.9, -18);
+                g.add(trunk, t1, t2, t3, star);
+                const bulbColors = [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf8fafc];
+                for (let i = 0; i < 18; i++) {
+                    const ang = (i / 18) * Math.PI * 2;
+                    const tier = i % 3;
+                    const rad = tier === 0 ? 3.0 : tier === 1 ? 2.1 : 1.2;
+                    const by = tier === 0 ? 3.2 : tier === 1 ? 6.2 : 8.8;
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: bulbColors[i % bulbColors.length] }));
+                    orb.position.set(Math.cos(ang) * rad, by, -18 + Math.sin(ang) * rad);
+                    g.add(orb);
+                }
+                const giftColors = [0xdc2626, 0x2563eb, 0xfacc15, 0x16a34a];
+                for (let i = 0; i < 6; i++) {
+                    const ang = (i / 6) * Math.PI * 2;
+                    const gift = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.1), new THREE.MeshPhongMaterial({ color: giftColors[i % giftColors.length] }));
+                    gift.position.set(Math.cos(ang) * 3.1, 0.45, -18 + Math.sin(ang) * 3.1);
+                    g.add(gift);
+                }
+                const banner = createStreetLabel('MERRY CHRISTMAS', '#facc15');
+                banner.position.set(0, 13.8, -18);
+                g.add(banner);
+            } else if (theme.id === 'halloween') {
+                for (let i = 0; i < 8; i++) {
+                    const ang = (i / 8) * Math.PI * 2;
+                    const px = Math.cos(ang) * 14, pz = Math.sin(ang) * 14;
+                    const pumpkin = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), new THREE.MeshPhongMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.5 }));
+                    pumpkin.scale.set(1.15, 0.85, 1.15);
+                    pumpkin.position.set(px, 0.78, pz);
+                    g.add(pumpkin);
+                }
+                const banner = createStreetLabel('HAPPY HALLOWEEN', '#fb923c');
+                banner.position.set(0, 7.5, -18);
+                g.add(banner);
+            } else if (theme.id === 'independence' || theme.id === 'new_years') {
+                const cols = theme.id === 'independence' ? [0xef4444, 0xf8fafc, 0x2563eb] : [0xfacc15, 0xf8fafc, 0x38bdf8];
+                cols.forEach((col, i) => {
+                    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 8.5, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75 }));
+                    pillar.position.set(-8 + i * 8, 4.25, -18);
+                    g.add(pillar);
+                });
+                const banner = createStreetLabel(theme.id === 'independence' ? 'HAPPY 4TH OF JULY' : 'HAPPY NEW YEAR', '#facc15');
+                banner.position.set(0, 10.2, -18);
+                g.add(banner);
+            } else if (theme.id === 'valentines') {
+                for (let i = 0; i < 6; i++) {
+                    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
+                    lantern.position.set(-10 + i * 4, 4.5 + (i % 2) * 0.8, -18);
+                    g.add(lantern);
+                }
+            } else if (theme.id === 'st_patricks') {
+                for (let i = 0; i < 6; i++) {
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 10), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+                    orb.position.set(-10 + i * 4, 4.5, -18);
+                    g.add(orb);
+                }
+            } else if (theme.id === 'thanksgiving') {
+                for (let i = 0; i < 6; i++) {
+                    const bale = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, 1.1), new THREE.MeshPhongMaterial({ color: 0xd97706 }));
+                    bale.position.set(-9 + i * 3.6, 0.5, -18);
+                    g.add(bale);
+                }
+            }
+            return g;
+        }
+
+        function applyHolidayTheme(hemiLight, dirLight, forceDate = null) {
+            if (hemiLight) window._holidayHemiRef = hemiLight;
+            if (dirLight) window._holidayDirRef = dirLight;
+            const theme = getActiveHolidayTheme(forceDate || new Date());
+            window.activeHolidayTheme = theme;
+
+            if (scene) {
+                scene.background = new THREE.Color(theme.sky);
+                if (scene.fog) scene.fog.color.setHex(theme.fog);
+            }
+            if (window._holidayHemiRef) window._holidayHemiRef.color.setHex(theme.hemi);
+            if (window._holidayDirRef) {
+                window._holidayDirRef.color.setHex(theme.dir);
+                window._holidayDirRef.intensity = theme.intensity;
+            }
+            // Keep trees green across all themes (subtle seasonal shade only)
+            if (window.openWorldTreeMeshes && window.openWorldTreeMeshes.length > 0) {
+                const greenCol = new THREE.Color(theme.id === 'halloween' || theme.id === 'thanksgiving' ? theme.treeCol : 0x228b22);
+                window.openWorldTreeMeshes.forEach(tf => {
+                    if (tf.children && tf.children[1] && tf.children[1].material) {
+                        tf.children[1].material.color.copy(greenCol);
+                    }
+                });
+            }
+            if (window.holidayThemeGroup && scene) {
+                scene.remove(window.holidayThemeGroup);
+                window.holidayThemeGroup = null;
+            }
+            if (scene) {
+                window.holidayThemeGroup = buildHolidayPlazaAssets(theme);
+                scene.add(window.holidayThemeGroup);
+            }
+            if (theme.fireworks && typeof Firework === 'function' && scene && typeof fireworks !== 'undefined') {
+                for (let f = 0; f < 3; f++) fireworks.push(new Firework(scene, true));
+            }
+            return theme;
+        }
+        window.getActiveHolidayTheme = getActiveHolidayTheme;
+        window.applyHolidayTheme = applyHolidayTheme;
+
         function createAIPlayers() {
             const colors = [0x38bdf8, 0xfacc15, 0x4ade80, 0xf472b6, 0xa78bfa, 0xfb923c];
             for (let i = 0; i < 16; i++) {
@@ -6319,9 +7341,8 @@
             if (nowMs - lastIssFetchAt >= 60000) {
                 lastIssFetchAt = nowMs;
                 try {
-                    const cachedIss = JSON.parse(localStorage.getItem('mev_iss_cache') || 'null');
-                    if (cachedIss && (nowMs - cachedIss.savedAt) < 60000) {
-                        if (issMesh) issMesh.userData.issPos = cachedIss;
+                    if (cachedIssPos && (nowMs - cachedIssPos.savedAt) < 60000) {
+                        if (issMesh) issMesh.userData.issPos = cachedIssPos;
                     } else {
                         const ctrl = new AbortController();
                         const tid = setTimeout(() => ctrl.abort(), 5000);
@@ -6331,7 +7352,7 @@
                             const d = await r.json();
                             if (typeof d.latitude === 'number' && typeof d.longitude === 'number') {
                                 const rec = { lat: d.latitude, lon: d.longitude, alt: d.altitude || 420, savedAt: nowMs };
-                                localStorage.setItem('mev_iss_cache', JSON.stringify(rec));
+                                cachedIssPos = rec;
                                 if (issMesh) issMesh.userData.issPos = rec;
                             }
                         }
@@ -6556,6 +7577,7 @@
             createGeorgiaEasterEggs();
             createGeorgiaRailAndTrain();
             createOpenWorld();
+            applyHolidayTheme(hemi, dir);
             createAIPlayers();
             scene.add(new THREE.GridHelper(180, 30, 0x000000, 0x000000));
             
@@ -6616,8 +7638,8 @@
                     if (heliPadGroup) heliPadGroup.position.set(rx + 18, ry + 0.05, rz + 14);
                     drivableCars.forEach((v, idx) => {
                         if (!v.userData.isWater && !v.userData.isSubmarine) {
-                            const ox = (idx % 4 - 1.5) * 9;
-                            const oz = Math.floor(idx / 4) * 9 + 8;
+                            const ox = (typeof v.userData.spawnOffsetX === 'number') ? v.userData.spawnOffsetX : ((idx % 4 - 1.5) * 9);
+                            const oz = (typeof v.userData.spawnOffsetZ === 'number') ? v.userData.spawnOffsetZ : (Math.floor(idx / 4) * 9 + 8);
                             v.position.set(rx + ox, Math.max(0, getTerrainHeight(rx + ox, rz + oz)), rz + oz);
                         }
                     });
@@ -6868,17 +7890,17 @@
                     model.position.y = Math.max(0, getTerrainHeight(model.position.x, model.position.z));
                 }
 
-                // Lightweight OSM Building AABB Collision for ground player & ground vehicles
-                if (localWeatherEnabled && loadedOsmTiles.size > 0) {
+                // Building AABB Collision & vehicle-to-building crash physics (both OSM & startup town buildings)
+                {
                     const targetObj = activeVehicle || model;
                     const isFlyingHigh = !!(activeVehicle && (activeVehicle.userData.isHelicopter || activeVehicle.userData.isFlying || activeVehicle.userData.isRocket) && targetObj.position.y > 4);
                     if (!isFlyingHigh && targetObj.position.y < 3.5) {
-                        const pad = activeVehicle ? 1.8 : 0.85;
-                        const px = targetObj.position.x, pz = targetObj.position.z;
-                        loadedOsmTiles.forEach(tile => {
-                            if (!tile.bSpecs) return;
-                            for (let bi = 0; bi < tile.bSpecs.length; bi++) {
-                                const b = tile.bSpecs[bi];
+                        const pad = activeVehicle ? 1.9 : 0.85;
+                        let crashed = false;
+                        const resolveList = (list) => {
+                            if (!list) return;
+                            for (let bi = 0; bi < list.length; bi++) {
+                                const b = list[bi];
                                 const hw = b.w * 0.5 + pad, hd = b.d * 0.5 + pad;
                                 const dx = targetObj.position.x - b.cx;
                                 const dz = targetObj.position.z - b.cz;
@@ -6887,10 +7909,18 @@
                                     const penZ = hd - Math.abs(dz);
                                     if (penX < penZ) targetObj.position.x += (dx >= 0 ? penX : -penX);
                                     else targetObj.position.z += (dz >= 0 ? penZ : -penZ);
+                                    crashed = true;
                                 }
                             }
-                        });
-                        if (activeVehicle) model.position.copy(activeVehicle.position);
+                        };
+                        if (window.openWorldBuildings) resolveList(window.openWorldBuildings);
+                        if (localWeatherEnabled && loadedOsmTiles.size > 0) {
+                            loadedOsmTiles.forEach(tile => resolveList(tile.bSpecs));
+                        }
+                        if (crashed && activeVehicle) {
+                            tankRecoilKick = Math.max(tankRecoilKick, 0.25);
+                            model.position.copy(activeVehicle.position);
+                        }
                     }
                 }
                 const fwd = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), characterRotationY);
