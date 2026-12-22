@@ -2,7 +2,7 @@
   "name": "MEV Sovereign Perimeter",
   "short_name": "MEV-S",
   "description": "Sovereign AI Internal Subconscious (Localhost Edition)",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "start_url": "index.html#search",
   "display": "standalone",
   "scope": "./",

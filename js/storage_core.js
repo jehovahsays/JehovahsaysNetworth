@@ -3,7 +3,77 @@
  * Brace Integrity Guaranteed
  */
 
+const PROTECTED_KEYWORDS = ['__proto__', 'constructor', 'prototype'];
+const BREACH_TTL_MS = 5 * 60 * 1000;
+const PERIMETER_LOG_KEY = 'mev_perimeter_log';
+const PERIMETER_LOG_MAX = 20;
+
+function isBreachActive() {
+    try {
+        const raw = localStorage.getItem('mev_breach_detected');
+        if (!raw) return false;
+        const ts = Number(raw);
+        if (!Number.isFinite(ts) || ts <= 0) {
+            localStorage.removeItem('mev_breach_detected');
+            return false;
+        }
+        if (Date.now() - ts > BREACH_TTL_MS) {
+            localStorage.removeItem('mev_breach_detected');
+            return false;
+        }
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+function handleProtectedKeyword(source, keyword) {
+    const safeSource = String(source || 'unknown');
+    const safeKeyword = String(keyword || '').toLowerCase().trim();
+    const likelyBot = Boolean(navigator.webdriver) ||
+        /bot|crawl|spider|slurp|googlebot|bingbot|duckduckbot|headlesschrome|playwright|puppeteer|selenium|lighthouse|github/i.test(navigator.userAgent || '');
+
+    try {
+        const existing = JSON.parse(localStorage.getItem(PERIMETER_LOG_KEY) || '[]');
+        const log = Array.isArray(existing) ? existing : [];
+        log.push({ source: safeSource, keyword: safeKeyword, likelyBot, ts: Date.now() });
+        if (log.length > PERIMETER_LOG_MAX) {
+            log.splice(0, log.length - PERIMETER_LOG_MAX);
+        }
+        localStorage.setItem(PERIMETER_LOG_KEY, JSON.stringify(log));
+    } catch (_) {
+        // Ignore storage errors (e.g. private browsing quota)
+    }
+
+    if (likelyBot) {
+        console.info(`Protected keyword "${safeKeyword}" ignored (${safeSource}). This keyword is reserved; you may continue browsing normally.`);
+        const liveRegion = document.getElementById('page-container') || document.getElementById('status-indicator');
+        if (liveRegion) {
+            let notice = document.getElementById('perimeter-polite-notice');
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'perimeter-polite-notice';
+                notice.setAttribute('role', 'status');
+                notice.setAttribute('aria-live', 'polite');
+                notice.style.cssText = 'padding: 10px 14px; margin: 10px 0; border-radius: 6px; border: 1px solid #60a5fa; background: rgba(30, 64, 175, 0.12); font-size: 0.95em;';
+                liveRegion.prepend(notice);
+            }
+            notice.textContent = 'That keyword is reserved for browser safety and cannot be used as a page title. You can continue browsing normally.';
+        }
+        return;
+    }
+
+    console.warn("Protected keyword detected. Redirecting to verification page.");
+    try {
+        localStorage.setItem('mev_breach_detected', String(Date.now()));
+    } catch (_) {}
+    location.href = './css.html#search';
+}
+
 (function initSubconscious() {
+    // Auto-expire stale or legacy breach flags on page init
+    isBreachActive();
+
     // Apply "Less" mode if enabled
     if (localStorage.getItem('wiki_theme_less') === 'enabled') {
         document.body.classList.add('less-mode');
@@ -18,16 +88,13 @@
 })();
 
 document.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'restore-perimeter-btn') {
-        const challenge = prompt("Verification check: please enter 'RESTORE' to clear the flag and return to index.html:");
-        if (challenge?.trim() === 'RESTORE') {
-            localStorage.removeItem('mev_breach_detected');
-            localStorage.setItem('mev_human_verified', 'true');
-            alert("Verification complete. Returning to the main page...");
-            window.location.href = './index.html#search';
-        } else {
-            alert("Verification skipped. Stay on this page or enter RESTORE when ready to return.");
-        }
+    const btn = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('#restore-perimeter-btn')
+        : null;
+    if (btn) {
+        localStorage.removeItem('mev_breach_detected');
+        localStorage.setItem('mev_human_verified', 'true');
+        window.location.href = './index.html#search';
     }
 });
 
@@ -475,9 +542,7 @@ async function createPage(titleFromSearch = null) {
   const lowerTitle = cleanTitle.toLowerCase();
 
   if (protectedKeywords.includes(lowerTitle)) {
-      console.warn("Protected keyword detected. Redirecting to verification page.");
-      localStorage.setItem('mev_breach_detected', 'true');
-      location.href = './css.html#search'; 
+      handleProtectedKeyword('createPage', lowerTitle);
       return;
   }
   
@@ -533,10 +598,9 @@ async function deletePage(title) {
   const pageKey = (title ?? '').toString().trim();
   const lowerKey = pageKey.toLowerCase();
 
-  if (!pageKey || protectedKeywords.includes(lowerKey)) {
-      console.warn("Protected keyword detected. Redirecting to verification page.");
-      localStorage.setItem('mev_breach_detected', 'true');
-      location.href = './css.html#search';
+  if (!pageKey) return;
+  if (protectedKeywords.includes(lowerKey)) {
+      handleProtectedKeyword('deletePage', lowerKey);
       return;
   }
 
@@ -600,9 +664,7 @@ async function savePage(title) {
   const cleanTitle = title.toString().toLowerCase().trim();
   
   if (protectedKeywords.includes(cleanTitle)) {
-      console.warn("Protected keyword detected. Redirecting to verification page.");
-      localStorage.setItem('mev_breach_detected', 'true');
-      location.href = './css.html#search'; 
+      handleProtectedKeyword('savePage', cleanTitle);
       return;
   }
 
@@ -732,7 +794,7 @@ async function handleSettingsAction(e) {
 
         // 2. Add Static & Dynamic Links to a Fragment (Performance Boost)
         const staticLinks = [{ title: "Main_Page", hash: "Main_Page" }];
-        const titles = Object.keys(pages).sort();
+        const titles = Object.keys(pages).filter(t => t !== "Main_Page").sort();
 
         staticLinks.forEach(link => fragment.appendChild(createSplashButton(link.title, link.hash)));
         titles.forEach(title => fragment.appendChild(createSplashButton(title, title)));

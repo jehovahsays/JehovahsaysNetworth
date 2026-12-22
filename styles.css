@@ -188,21 +188,22 @@ footer {
   color: #333333; 
 }
 
-#status-indicator { font-size: 14px; color: #333333; font-weight: 600;}
+#status-indicator { font-size: 14px; color: #333333; font-weight: 600; white-space: nowrap; }
 
 #ticker { white-space: nowrap; overflow: hidden; width: 100%; position: relative; margin: 0 15px; }
 #ticker span { display: inline-block; padding-left: 100%; animation: scroll-left 20s linear infinite; }
 @keyframes scroll-left { 0% { transform: translateX(0%); } 100% { transform: translateX(-100%); } }
 
 #storage-bar {
-  margin-top: 15px;
+  margin-top: 12px;
   background: #e9ecef;
   border: 1px solid #ccc;
   border-radius: 4px;
   overflow: hidden;
+  height: 6px;
 }
 #storage-bar-inner {
-  height: 10px;
+  height: 6px;
   background: #3366cc;
   width: 0%;
   transition: width 0.5s;
@@ -251,6 +252,8 @@ body.dark #storage-bar-inner { background: #80bfff; }
 body.dark footer { background: #181818; border-top: 1px solid #444; }
 body.dark #status-indicator { color: #e0e0e0; }
 body.dark #page-container { background-color: #181818; color: #e0e0e0; }
+body.dark #page-container a, body.dark section.page a { color: #7cc4ff; }
+body.dark #page-container a:hover, body.dark section.page a:hover { color: #b3dcff; }
 
 #offline-message {
   display: none;
@@ -411,4 +414,55 @@ body.less-mode .banner {
     background-color: #222;
     color: peru;
     box-sizing: border-box;
+}
+
+/* --- Responsive Trial Rules (iPhone / narrow screens) --- */
+header h1 { font-size: clamp(1.05rem, 4vw, 1.5rem); }
+
+@media (max-width: 640px) {
+    header {
+        padding: 8px 10px;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    #menu-btn {
+        padding: 6px 8px;
+        min-width: 38px;
+        min-height: 38px;
+    }
+    #container {
+        flex-direction: column;
+    }
+    #sidebar {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        border-right: none;
+        border-bottom: 1px solid #ccc;
+    }
+    #ai-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    #ai-input {
+        min-width: 0;
+        flex: 1 1 140px;
+        font-size: 16px;
+    }
+    #ai-button {
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    #page-container {
+        padding: 10px;
+    }
+    .edit-btn, .delete-btn, .mev-button {
+        font-size: 0.95rem;
+        padding: 8px 12px;
+    }
+    footer {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 10px;
+    }
 }

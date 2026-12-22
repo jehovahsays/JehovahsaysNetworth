@@ -6,6 +6,8 @@
   <meta name="description" content="localhost knowledge base" />
   <meta name="theme-color" content="#3366cc" />
   <meta name="color-scheme" content="light dark" />
+  <!-- Viewport trial: comment out the next line to revert to desktop-scaled view -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   
 
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' blob:; object-src 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
@@ -17,7 +19,7 @@
 
   <link rel="manifest" href="./manifest.json">
   
-  <link rel="stylesheet" href="./styles.css" type="text/css">
+  <link rel="stylesheet" href="./styles.min.css" type="text/css">
   
   
   <link rel="icon" href="./icon-192.webp" type="image/webp" sizes="192x192">
@@ -31,15 +33,8 @@
    */
   (function() {
     var isLegacy = false;
-    try {
-      // Test for Arrow Functions and Default Parameters (ES6)
-      new Function("(a = 0) => a");
-    } catch (err) {
-      isLegacy = true;
-    }
-
-    // Also check for LocalStorage (Required for the Subconscious)
-    if (!window.localStorage) {
+    // CSP-safe check for ES6 support and LocalStorage (no 'unsafe-eval' / new Function)
+    if (typeof Symbol === 'undefined' || typeof Promise === 'undefined' || !window.localStorage) {
       isLegacy = true;
     }
 
@@ -55,10 +50,10 @@
 
 <script src="./dompurify.js" defer></script>
 
-<script src="js/config_vars.js" defer></script>
-<script src="js/storage_core.js" defer></script>
-<script src="js/core_functions.js" defer></script>
-<script src="js/event_listeners.js" defer></script>
+<script src="js/config_vars.min.js" defer></script>
+<script src="js/storage_core.min.js" defer></script>
+<script src="js/core_functions.min.js" defer></script>
+<script src="js/event_listeners.min.js" defer></script>
 
 
 
@@ -76,7 +71,7 @@
 </div>
 
 <header>
-  <button id="menu-btn" aria-label="Toggle menu navigation">☰</button>
+  <button id="menu-btn" aria-label="Toggle menu navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
   <div id="ai-bar">
     <input 
       type="text" 
@@ -153,13 +148,13 @@
     
     <button id="create-page-btn" class="edit-btn" style="width: 100%; margin-top: 10px;">+ New Page</button>
 
-    <div id="storage-bar">
+    <div id="storage-bar" title="Local browser storage usage" aria-label="Local browser storage usage">
       <div id="storage-bar-inner"></div>
     </div>
   </nav>
 
   <main id="main-content-wrapper" itemscope itemtype="https://schema.org/WebPage">
-    <meta itemprop="url" content="https://jehovahsays.github.io/mev/">
+    <meta itemprop="url" content="https://jehovahsays.github.io/JehovahsaysNetworth/">
     <div id="page-container"></div> 
   </main>
 </div>
@@ -180,7 +175,7 @@
     
     <label for="auth-pin">PIN/Passphrase (4-12 characters recommended):</label>
     <input id="auth-pin" type="password" maxlength="12" autocomplete="current-password" />
-    <p style="font-size: 0.8em; color: red; margin-top: 10px;">⚠️ If you set a PIN/Passphrase, **all your data will be encrypted**.</p>
+    <p style="font-size: 0.8em; color: red; margin-top: 10px;">⚠️ If you set a PIN/Passphrase, <strong>all your data will be encrypted</strong>.</p>
     
     <div class="modal-actions">
       <button id="submit-auth">Submit</button>

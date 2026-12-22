@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Offline Survival Wiki - JehovahsaysNetworth v1.6.5</title>
+<title>Offline Survival Wiki - JehovahsaysNetworth v1.6.6</title>
 <style>
   :root { --bg: #0b0f14; --panel: #131a22; --text: #e6edf3; --accent: #3fb950; --warn: #d29922; --border: #263241; }
   * { box-sizing: border-box; }
@@ -110,7 +110,7 @@
 
   const articles = loadArticles();
   const statusEl = document.getElementById('storageStatus');
-  statusEl.textContent = 'Offline Ready: ' + articles.length + ' survival protocols locked in localStorage (' + STORAGE_KEY + ').';
+  statusEl.textContent = 'Offline Ready: ' + articles.length + ' survival protocols saved in Offline Local Storage (v1.6.6).';
 
   const searchInput = document.getElementById('wikiSearch');
   const catFilter = document.getElementById('catFilter');

@@ -309,8 +309,7 @@ document.getElementById('filterInput-find')?.addEventListener('input', titleInpu
 
 // SW Registration (Hardened Physical File)
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        // Points to the physical sw.js file with correct scope
+    const registerSW = () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' })
             .then(reg => {
                 console.log('✅ Service Worker registered via Physical File. Scope:', reg.scope);
@@ -319,7 +318,9 @@ if ('serviceWorker' in navigator) {
                 console.error('❌ SW registration failed (Physical File):', err);
                 console.warn('Check if sw.js exists at the root of the ./ directory.');
             });
-    });
+    };
+    if (document.readyState === 'complete') registerSW();
+    else window.addEventListener('load', registerSW);
 }
 
   // SW Update Fix for SPA Stale Content 

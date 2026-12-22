@@ -133,6 +133,27 @@
 
     <div id="label-container"></div>
 
+    <script>
+    (function () {
+      const c = document.createElement('canvas');
+      const ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+      if (!ok) {
+        document.addEventListener('DOMContentLoaded', () => {
+          const banner = document.createElement('div');
+          banner.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:#dc2626;color:#fff;font-family:Arial,sans-serif;padding:12px 40px 12px 15px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.45);z-index:9999;text-align:center;box-sizing:border-box;';
+          banner.textContent = 'WebGL is disabled or unsupported in this browser. Enable hardware acceleration to view the 3D repository graph.';
+          const btn = document.createElement('button');
+          btn.textContent = '✕';
+          btn.setAttribute('aria-label', 'Dismiss warning');
+          btn.style.cssText = 'position:absolute;right:12px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;';
+          btn.onclick = () => banner.remove();
+          banner.appendChild(btn);
+          document.body.appendChild(banner);
+        });
+      }
+    })();
+    </script>
+
     <script type="importmap">
         {
             "imports": {
@@ -162,7 +183,7 @@
         let playDirection = 1;
         let playSpeed = 0.8;
 
-        // Full Root Folder Structure & Networking Graph (v1.6.5)
+        // Full Root Folder Structure & Networking Graph (v1.6.6)
         const repoData = {
             name: "Root Folder (/)",
             type: "repo",

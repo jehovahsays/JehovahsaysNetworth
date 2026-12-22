@@ -255,12 +255,12 @@ async function showAbout() {
     <h3>Features</h3>
     <ul>
       <li>Offline Editing and Viewing</li>
-      <li>**Encrypted Storage (PIN required to unlock data)**</li>
+      <li><strong>Encrypted Storage (PIN required to unlock data)</strong></li>
       <li>Full-text search (for page titles)</li>
       <li>Voice Search Filtering</li>
-      <li>Basic  Markup (==Headers, ''Bold, ''Italics, [[Links]])</li>
+      <li>Basic Markup (==Headers==, '''Bold''', ''Italics'', [[Links]])</li>
     </ul>
-    <p>Source Version: localhost v1.6.5</p>
+    <p>Source Version: localhost v1.6.6</p>
     </section>`;
   location.hash = "#about";
 }
@@ -295,7 +295,10 @@ function parseWiki(text) {
       if (inUL) { finalHtml += '</ul>'; inUL = false; }
       if (inOL) { finalHtml += '</ol>'; inOL = false; }
       
-      if (line.trim() !== '') {
+      const headingMatch = line.match(/^==\s*(.*?)\s*==$/);
+      if (headingMatch) {
+        finalHtml += `<h2>${inlineParse(headingMatch[1].trim())}</h2>`;
+      } else if (line.trim() !== '') {
         finalHtml += inlineParse(line) + '<br>';
       } else {
         finalHtml += '<br>';
@@ -341,9 +344,12 @@ async function hashPin(pin) {
 setupAuth.getAuthFunctions = setupAuth;
 
 function sanitizeContent(input) {
+  if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+    return window.DOMPurify.sanitize(input);
+  }
   const div = document.createElement('div');
   div.textContent = input;
-  return input; 
+  return div.innerHTML;
 }
 
 function setMainView(showMain) {
@@ -478,9 +484,7 @@ async function answerAI(query) {
   const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
   const queryLower = txt.toString().toLowerCase().trim();
   if (protectedKeywords.includes(queryLower)) {
-      console.warn("Protected keyword detected. Redirecting to verification page.");
-      localStorage.setItem('mev_breach_detected', 'true');
-      location.href = './css.html#search';
+      handleProtectedKeyword('answerAI', queryLower);
       return;
   }
   

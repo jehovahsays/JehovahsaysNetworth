@@ -4,12 +4,11 @@
   <meta charset="UTF-8" />
   <title>localhost knowledge base | Subconscious</title>
   
-  <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
   <meta name="description" content="MEV Sovereign Perimeter - Internal Subconscious" />
   
   <meta name="theme-color" content="#3366cc" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' blob:; object-src 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
   <meta http-equiv="Referrer-Policy" content="no-referrer">
@@ -27,15 +26,8 @@
    */
   (function() {
     var isLegacy = false;
-    try {
-      // Test for Arrow Functions and Default Parameters (ES6)
-      new Function("(a = 0) => a");
-    } catch (err) {
-      isLegacy = true;
-    }
-
-    // Also check for LocalStorage (Required for the Subconscious)
-    if (!window.localStorage) {
+    // CSP-safe check for ES6 support and LocalStorage (no 'unsafe-eval' / new Function)
+    if (typeof Symbol === 'undefined' || typeof Promise === 'undefined' || !window.localStorage) {
       isLegacy = true;
     }
 
@@ -48,10 +40,10 @@
 
 <script src="./dompurify.js" defer></script>
 
-<script src="js/config_vars.js"></script>
-<script src="js/storage_core.js"></script>
-<script src="js/core_functions.js"></script>
-<script src="js/event_listeners.js"></script>
+<script src="js/config_vars.min.js"></script>
+<script src="js/storage_core.min.js"></script>
+<script src="js/core_functions.min.js"></script>
+<script src="js/event_listeners.min.js"></script>
 </head>
 
 <body class="subconscious-state">
@@ -59,7 +51,7 @@
 <header>
 
  
-  <button id="menu-btn" aria-label="Toggle menu navigation">☰</button>
+  <button id="menu-btn" aria-label="Toggle menu navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
   
   <div id="ai-bar">
     <input 
@@ -143,7 +135,7 @@
   </nav>
 
   <main id="main-content-wrapper" itemscope itemtype="https://schema.org/WebPage">
-    <meta itemprop="url" content="https://jehovahsays.github.io/mev/">
+    <meta itemprop="url" content="https://jehovahsays.github.io/JehovahsaysNetworth/">
     <div id="page-container" aria-live="polite"></div> 
   </main>
 </div>
@@ -162,7 +154,7 @@
     
     <label for="auth-pin">PIN/Passphrase (4-12 characters):</label>
     <input id="auth-pin" type="password" maxlength="12" autocomplete="current-password" />
-    <p style="font-size: 0.8em; color: red; margin-top: 10px;">⚠️ If you set a PIN/Passphrase, **all your data will be encrypted**.</p>
+    <p style="font-size: 0.8em; color: red; margin-top: 10px;">⚠️ If you set a PIN/Passphrase, <strong>all your data will be encrypted</strong>.</p>
     
     <div class="modal-actions">
       <button id="submit-auth">Submit</button>
@@ -201,7 +193,8 @@ class="mev-button"
 style="color: #ccc; margin-top: 10px; font-family: monospace;">
 	less mode
 		</button>
-		</a>		
+		</a>
+	<button id="restore-perimeter-btn" type="button" aria-label="Verify and return to the main page" class="mev-button" style="color: #fff; background: #1e40af; border: 1px solid #60a5fa; border-radius: 6px; padding: 8px 14px; margin: 12px 6px 0; font-family: monospace; cursor: pointer;">Verify &amp; Return to Main Page</button>
 		
         <ul id="page-list-splash" style="list-style: none; padding: 0; margin: 10px 0;">
 

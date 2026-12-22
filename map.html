@@ -83,16 +83,26 @@
   function showError(msg) {
     const errorDiv = document.createElement('div');
     errorDiv.style.position = 'fixed';
-    errorDiv.style.top = '0';
-    errorDiv.style.left = '0';
-    errorDiv.style.width = '100%';
-    errorDiv.style.backgroundColor = '#ff4c4c';
+    errorDiv.style.bottom = '16px';
+    errorDiv.style.left = '50%';
+    errorDiv.style.transform = 'translateX(-50%)';
+    errorDiv.style.width = 'min(560px, 92vw)';
+    errorDiv.style.backgroundColor = '#dc2626';
     errorDiv.style.color = 'white';
     errorDiv.style.fontFamily = 'Arial, sans-serif';
-    errorDiv.style.padding = '15px';
+    errorDiv.style.padding = '12px 40px 12px 15px';
+    errorDiv.style.borderRadius = '8px';
+    errorDiv.style.boxShadow = '0 6px 20px rgba(0,0,0,0.45)';
     errorDiv.style.zIndex = '9999';
     errorDiv.style.textAlign = 'center';
+    errorDiv.style.boxSizing = 'border-box';
     errorDiv.textContent = msg;
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = '✕';
+    closeBtn.setAttribute('aria-label', 'Dismiss warning');
+    closeBtn.style.cssText = 'position:absolute;right:12px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:white;font-size:18px;cursor:pointer;';
+    closeBtn.onclick = () => errorDiv.remove();
+    errorDiv.appendChild(closeBtn);
     document.body.appendChild(errorDiv);
   }
 
