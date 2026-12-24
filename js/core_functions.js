@@ -1,15 +1,11 @@
 /**
  * MEV Sovereign Module: core_functions.js
- * Brace Integrity Guaranteed
+ * Helpers, crypto primitives, wiki parser, navigation, search, import/export, splash.
  */
-
-// 1. The Debounce Helper (The "Firewall" for rapid input)
 
 function debounce(func, delay) {
     let timeoutId;
     return (...args) => {
-        // If a new keystroke comes in before the delay is over, 
-        // we kill the previous timer and start a new one.
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
             func.apply(null, args);
@@ -17,38 +13,29 @@ function debounce(func, delay) {
     };
 }
 
-/**
- * Actual Wiki Filtering Logic
- * This is where the perimeter hands off the "Cleaned" input to the UI
- */
-
 function performWikiSearch(query) {
     console.log(`🔍 Wiki is now searching for: ${query}`);
-    // Add your logic here to filter through your page list or content
+    if (typeof updatePageListSidebar === 'function') {
+        updatePageListSidebar(query);
+    }
 }
 
-// 2. The Search Logic (Sanitized and Protected)
-
-// 3. Attach with 300ms Cooldown
-
-/* ====== MEV SOVEREIGN FIREWALL & CORE LOGIC ====== */
-
-// 1. ACTIVE IMMUNE SYSTEM (Real-Time Scrubbing)
-
-// 2. HARDENED DATA IMPORT (Firewall for External Files)
-
-// 3. STORAGE & CRYPTO CONFIG
-
-// 4. THEME & STATUS INITIALIZATION
-
-// 5. RECOVERY PERIMETER (Verification)
+function setHashSilently(hash) {
+    const normalized = hash.startsWith('#') ? hash : `#${hash}`;
+    if (window.location.hash === normalized) return;
+    try {
+        history.replaceState(null, '', normalized);
+    } catch (_) {
+        window.location.hash = normalized;
+    }
+}
 
 function base64ToArrayBuffer(base64) {
-    const binary_string = window.atob(base64);
-    const len = binary_string.length;
+    const binaryString = window.atob(base64);
+    const len = binaryString.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) {
-        bytes[i] = binary_string.charCodeAt(i);
+        bytes[i] = binaryString.charCodeAt(i);
     }
     return bytes.buffer;
 }
@@ -63,23 +50,19 @@ function arrayBufferToBase64(buffer) {
     return window.btoa(binary);
 }
 
-/**
- * Derives a strong encryption key from a PIN using PBKDF2.
- */
-
 async function deriveKey(pin, salt) {
     const pinBuffer = new TextEncoder().encode(pin);
     const keyMaterial = await crypto.subtle.importKey(
-        'raw', pinBuffer,
+        'raw',
+        pinBuffer,
         { name: 'PBKDF2' },
         false,
         ['deriveKey']
     );
-
     return crypto.subtle.deriveKey(
         {
             name: 'PBKDF2',
-            salt: salt,
+            salt,
             iterations: CRYPTO_CONFIG.iterations,
             hash: CRYPTO_CONFIG.hash
         },
@@ -90,58 +73,42 @@ async function deriveKey(pin, salt) {
     );
 }
 
-/**
- * Encrypts plaintext using the session's encryption key.
- */
-
 async function encryptData(plaintext) {
-    if (!encryptionKey) throw new Error("Encryption key not set.");
-
+    if (!encryptionKey) throw new Error('Encryption key not set.');
     const iv = crypto.getRandomValues(new Uint8Array(CRYPTO_CONFIG.ivLength));
     const encoded = new TextEncoder().encode(plaintext);
-
     const ciphertextBuffer = await crypto.subtle.encrypt(
-        { name: CRYPTO_CONFIG.algo, iv: iv },
+        { name: CRYPTO_CONFIG.algo, iv },
         encryptionKey,
         encoded
     );
-
     return {
         ciphertext: arrayBufferToBase64(ciphertextBuffer),
         iv: arrayBufferToBase64(iv.buffer)
     };
 }
 
-/**
- * Decrypts ciphertext using the session's encryption key.
- */
-
 async function decryptData(encryptedData) {
-    if (!encryptionKey) throw new Error("Encryption key not set.");
-
+    if (!encryptionKey) throw new Error('Encryption key not set.');
     const ciphertextBuffer = base64ToArrayBuffer(encryptedData.ciphertext);
     const ivBuffer = base64ToArrayBuffer(encryptedData.iv);
-
     const decryptedBuffer = await crypto.subtle.decrypt(
         { name: CRYPTO_CONFIG.algo, iv: new Uint8Array(ivBuffer) },
         encryptionKey,
         ciphertextBuffer
     );
-
     return new TextDecoder().decode(decryptedBuffer);
 }
 
-// ==========================================================
-// 👤 AUTHENTICATION UTILITIES
-// ==========================================================
-
 function speak(text) {
     if ('speechSynthesis' in window) {
-      const msg = new SpeechSynthesisUtterance(text);
-      msg.lang = 'en-US';
-      msg.pitch = 1;
-      msg.rate = 1;
-      window.speechSynthesis.speak(msg);
+        try {
+            const msg = new SpeechSynthesisUtterance(String(text || ''));
+            msg.lang = 'en-US';
+            msg.pitch = 1;
+            msg.rate = 1;
+            window.speechSynthesis.speak(msg);
+        } catch (_) {}
     }
 }
 
@@ -151,19 +118,17 @@ async function updatePageListSidebar(filter = '') {
     listEl.innerHTML = '';
     const pages = await loadData(STORAGE_KEYS.pages, {});
     const titles = Object.keys(pages)
-      .filter(t => t !== "Formatting_Examples")
-      .sort();
-    const filterLower = filter.toLowerCase();
+        .filter((t) => t !== 'Formatting_Examples')
+        .sort();
+    const filterLower = String(filter || '').toLowerCase();
 
     let resultsCount = 0;
-
-    titles.forEach(title => {
+    titles.forEach((title) => {
         if (filterLower === '' || title.toLowerCase().includes(filterLower)) {
             const li = document.createElement('li');
             const link = document.createElement('a');
             link.href = `#${encodeURIComponent(title)}`;
             link.textContent = title;
-            // CSP-SAFE: Use data attributes for linking
             link.setAttribute('data-page-link', title);
             li.appendChild(link);
             listEl.appendChild(li);
@@ -172,14 +137,12 @@ async function updatePageListSidebar(filter = '') {
     });
 
     if (filterLower !== '') {
-      const statusLi = document.createElement('li');
-      statusLi.style.cssText = 'font-size: 0.85rem; color: #666; padding: 5px;';
-      statusLi.textContent = `(${resultsCount} pages found)`;
-      listEl.prepend(statusLi);
+        const statusLi = document.createElement('li');
+        statusLi.style.cssText = 'font-size: 0.85rem; color: #888; padding: 5px;';
+        statusLi.textContent = `(${resultsCount} pages found)`;
+        listEl.prepend(statusLi);
     }
 }
-
-// Exposed for the filter input to call
 
 function titleInputSidebar() {
     const input = document.getElementById('ai-input');
@@ -187,239 +150,247 @@ function titleInputSidebar() {
 }
 
 async function showRecent() {
-  setMainView(true);
-  console.log("Navigating to Recent Changes");
-  closeSidebar();
-  let changes = await loadData(STORAGE_KEYS.changes, []); 
-  const c = document.getElementById('page-container');
-  if (!c) return;
+    setMainView(true);
+    closeSidebar();
+    let changes = await loadData(STORAGE_KEYS.changes, []);
+    const c = document.getElementById('page-container');
+    if (!c) return;
 
-  const section = document.createElement('section'); 
-  section.className = 'page'; 
-  section.innerHTML = '<h2>Recent Changes</h2>';
-  const ul = document.createElement('ul');
-  
-  // FIX: Ensure changes is an array before sorting
-  if (Array.isArray(changes)) {
-      changes.sort((a, b) => new Date(b.time) - new Date(a.time));
-  } else {
-      console.warn("Changes data is not an array, resetting to empty.");
-      changes = []; 
-  }
-  
-  if (changes.length === 0) {
-      ul.innerHTML = '<li>No recent changes found. Start editing pages!</li>';
-  } else {
-      changes.slice(0,50).forEach(ch => {
-        const li = document.createElement('li');
-        const link = document.createElement('a'); 
-        link.href = `#${encodeURIComponent(ch.title)}`; 
-        link.textContent = ch.title;
-        // CSP-SAFE: Use data attributes for linking
-        link.setAttribute('data-page-link', ch.title);
-        
-        let typeClass = ch.type === 'create' ? 'color: green;' : ch.type === 'delete' ? 'color: red;' : 'color: orange;';
-        li.innerHTML = `<strong style="${typeClass}">${ch.type.toUpperCase()}</strong> — `;
-        li.appendChild(link); 
-        li.append(` by ${ch.user} at ${new Date(ch.time).toLocaleString()}`);
-        ul.appendChild(li);
-      });
-  }
-  
-  section.appendChild(ul);
-  c.innerHTML = ''; 
-  c.appendChild(section);
-  location.hash = "#recent";
+    const section = document.createElement('section');
+    section.className = 'page';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Recent Changes';
+    section.appendChild(heading);
+
+    const ul = document.createElement('ul');
+    if (Array.isArray(changes)) {
+        changes = [...changes].sort((a, b) => new Date(b.time) - new Date(a.time));
+    } else {
+        console.warn('Changes data is not an array, resetting view to empty.');
+        changes = [];
+    }
+
+    if (changes.length === 0) {
+        const emptyLi = document.createElement('li');
+        emptyLi.textContent = 'No recent changes found. Start editing pages!';
+        ul.appendChild(emptyLi);
+    } else {
+        const colorMap = {
+            create: '#2e7d32',
+            delete: '#cc3333',
+            edit: '#e67e22'
+        };
+        changes.slice(0, 50).forEach((ch) => {
+            if (!ch || typeof ch !== 'object') return;
+            const li = document.createElement('li');
+            const badge = document.createElement('strong');
+            const typeStr = String(ch.type || 'edit').toLowerCase();
+            badge.style.color = colorMap[typeStr] || '#e67e22';
+            badge.textContent = typeStr.toUpperCase();
+            li.appendChild(badge);
+            li.append(' — ');
+
+            const titleStr = String(ch.title || 'Untitled');
+            const link = document.createElement('a');
+            link.href = `#${encodeURIComponent(titleStr)}`;
+            link.textContent = titleStr;
+            link.setAttribute('data-page-link', titleStr);
+            li.appendChild(link);
+
+            const when = ch.time && !Number.isNaN(Date.parse(ch.time))
+                ? new Date(ch.time).toLocaleString()
+                : 'unknown time';
+            li.append(` by ${String(ch.user || 'Guest')} at ${when}`);
+            ul.appendChild(li);
+        });
+    }
+
+    section.appendChild(ul);
+    c.innerHTML = '';
+    c.appendChild(section);
+    setHashSilently('#recent');
 }
 
-// ----------------------------------------------------
-// ✅ MODIFIED: showSettings function to use the dedicated Import_Data page
-// ----------------------------------------------------
-
-// ----------------------------------------------------
-// ✅ FIX 2: Corrected showProfile function to ensure unique listener binding
-// ----------------------------------------------------
-
-/**
- * PLACEHOLDER FUNCTION FOR PROFILE PAGE
- */
-
 async function showAbout() {
-  setMainView(true);
-  console.log("Navigating to About");
-  closeSidebar();
-  const c = document.getElementById('page-container');
-  if (!c) return;
-  c.innerHTML = `<section class="page"><h2>About</h2>
-    <p><strong>localhost </strong> is an offline‑first encyclopedia powered by your browser. It uses your browser local storage to save the data. No tracking, no server needed.</p>
+    setMainView(true);
+    closeSidebar();
+    const c = document.getElementById('page-container');
+    if (!c) return;
+    const version = typeof MEV_VERSION !== 'undefined' ? MEV_VERSION : '1.6.7';
+    c.innerHTML = `<section class="page"><h2>About</h2>
+    <p><strong>localhost</strong> is an offline-first encyclopedia powered by your browser. It uses browser localStorage to save your data. No tracking, no server needed.</p>
     <h3>Features</h3>
     <ul>
       <li>Offline Editing and Viewing</li>
       <li><strong>Encrypted Storage (PIN required to unlock data)</strong></li>
-      <li>Full-text search (for page titles)</li>
+      <li>Page title search and sidebar filtering</li>
       <li>Voice Search Filtering</li>
-      <li>Basic Markup (==Headers==, '''Bold''', ''Italics'', [[Links]])</li>
+      <li>Basic Markup (==Headers==, ===Subheaders===, '''Bold''', ''Italics'', [[Links]], \`inline code\`, fenced code blocks)</li>
     </ul>
-    <p>Source Version: localhost v1.6.6</p>
+    <p>Source Version: localhost v${escapeHTML(version)}</p>
     </section>`;
-  location.hash = "#about";
+    setHashSilently('#about');
 }
 
-// Ensure this remains safe for your CSP
-
 function escapeHTML(str) {
-  if (!str) return '';
-  return str.replace(/[&<>\x22\x27\/]/g, match => htmlEscapes[match]);
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"'/]/g, (match) => htmlEscapes[match] || match);
 }
 
 function parseWiki(text) {
-  if (!text) return '';
+    if (!text) return '';
+    const lines = String(text).replace(/\r\n/g, '\n').split('\n');
+    let finalHtml = '';
+    let inUL = false;
+    let inOL = false;
+    let inCodeBlock = false;
+    let codeBuffer = [];
 
-  let lines = text.split('\n');
-  let finalHtml = '';
-  let inUL = false;
-  let inOL = false;
+    const closeLists = () => {
+        if (inUL) { finalHtml += '</ul>'; inUL = false; }
+        if (inOL) { finalHtml += '</ol>'; inOL = false; }
+    };
 
-  lines.forEach(line => {
-    // Check for Lists first
-    if (/^\*\s+/.test(line)) {
-      if (inOL) { finalHtml += '</ol>'; inOL = false; }
-      if (!inUL) { finalHtml += '<ul>'; inUL = true; }
-      finalHtml += `<li>${inlineParse(line.replace(/^\*\s+/, ''))}</li>`;
-    } else if (/^\#\s+/.test(line)) {
-      if (inUL) { finalHtml += '</ul>'; inUL = false; }
-      if (!inOL) { finalHtml += '<ol>'; inOL = true; }
-      finalHtml += `<li>${inlineParse(line.replace(/^\#\s+/, ''))}</li>`;
-    } else {
-      // Close open lists
-      if (inUL) { finalHtml += '</ul>'; inUL = false; }
-      if (inOL) { finalHtml += '</ol>'; inOL = false; }
-      
-      const headingMatch = line.match(/^==\s*(.*?)\s*==$/);
-      if (headingMatch) {
-        finalHtml += `<h2>${inlineParse(headingMatch[1].trim())}</h2>`;
-      } else if (line.trim() !== '') {
-        finalHtml += inlineParse(line) + '<br>';
-      } else {
-        finalHtml += '<br>';
-      }
+    lines.forEach((line) => {
+        if (/^```/.test(line.trim())) {
+            closeLists();
+            if (!inCodeBlock) {
+                inCodeBlock = true;
+                codeBuffer = [];
+            } else {
+                finalHtml += `<pre><code>${escapeHTML(codeBuffer.join('\n'))}</code></pre>`;
+                inCodeBlock = false;
+                codeBuffer = [];
+            }
+            return;
+        }
+
+        if (inCodeBlock) {
+            codeBuffer.push(line);
+            return;
+        }
+
+        if (/^\*\s+/.test(line)) {
+            if (inOL) { finalHtml += '</ol>'; inOL = false; }
+            if (!inUL) { finalHtml += '<ul>'; inUL = true; }
+            finalHtml += `<li>${inlineParse(line.replace(/^\*\s+/, ''))}</li>`;
+        } else if (/^#\s+/.test(line)) {
+            if (inUL) { finalHtml += '</ul>'; inUL = false; }
+            if (!inOL) { finalHtml += '<ol>'; inOL = true; }
+            finalHtml += `<li>${inlineParse(line.replace(/^#\s+/, ''))}</li>`;
+        } else {
+            closeLists();
+            const h3Match = line.match(/^===\s*(.*?)\s*===$/);
+            const h2Match = line.match(/^==\s*(.*?)\s*==$/);
+            if (h3Match) {
+                finalHtml += `<h3>${inlineParse(h3Match[1].trim())}</h3>`;
+            } else if (h2Match) {
+                finalHtml += `<h2>${inlineParse(h2Match[1].trim())}</h2>`;
+            } else if (line.trim() !== '') {
+                finalHtml += `${inlineParse(line)}<br>`;
+            } else {
+                finalHtml += '<br>';
+            }
+        }
+    });
+
+    if (inCodeBlock) {
+        finalHtml += `<pre><code>${escapeHTML(codeBuffer.join('\n'))}</code></pre>`;
     }
-  });
-
-  if (inUL) finalHtml += '</ul>';
-  if (inOL) finalHtml += '</ol>';
-  return finalHtml;
+    closeLists();
+    return finalHtml;
 }
-
-// Sub-function to handle formatting inside lines
 
 function inlineParse(str) {
-  // Bold/Italic
-  str = str.replace(/'''(.*?)'''/g, '<strong>$1</strong>');
-  str = str.replace(/''(.*?)''/g, '<em>$1</em>');
-  // Wiki Links - Escape display text, but keep attribute functional
-  str = str.replace(/\[\[([^\]]+)\]\]/g, (_, t) => `<a href="#" data-page-link="${escapeHTML(t)}">${escapeHTML(t)}</a>`);
-  // Inline Code
-  str = str.replace(/`([^`]+)`/g, (m, p1) => `<code>${escapeHTML(p1)}</code>`);
-  return str;
-}
+    // 1. Pull out inline code and wiki links first so markup rules do not mangle them
+    const tokens = [];
+    const stash = (html) => {
+        const key = `\u0000TK${tokens.length}\u0000`;
+        tokens.push(html);
+        return key;
+    };
 
-// Utility for Hashing (for PIN verification, not encryption key derivation)
+    let out = String(str || '').replace(/`([^`]+)`/g, (_, code) => stash(`<code>${escapeHTML(code)}</code>`));
+    out = out.replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
+        const clean = escapeHTML(target.trim());
+        return stash(`<a href="#" data-page-link="${clean}">${clean}</a>`);
+    });
+
+    // 2. Escape remaining raw HTML completely (including apostrophes as &#039;)
+    out = escapeHTML(out);
+
+    // 3. Apply bold/italic markup matching escaped apostrophe entities
+    out = out.replace(/(?:&#039;){5}(.*?)(?:&#039;){5}/g, '<strong><em>$1</em></strong>');
+    out = out.replace(/(?:&#039;){3}(.*?)(?:&#039;){3}/g, '<strong>$1</strong>');
+    out = out.replace(/(?:&#039;){2}(.*?)(?:&#039;){2}/g, '<em>$1</em>');
+
+    // 4. Restore safe stashed HTML tokens
+    return out.replace(/\u0000TK(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] || '');
+}
 
 async function hashPin(pin) {
-  if (!crypto.subtle) return null;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(pin);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data); 
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    if (!window.crypto || !crypto.subtle) return null;
+    const encoder = new TextEncoder();
+    const data = encoder.encode(pin);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-
-// ==========================================================
-// 👤 HARDENED AUTHENTICATION UTILITIES
-// ==========================================================
-
-// Attach the Auth functions to the global scope for dynamic button binding (e.g., in showProfile)
 
 setupAuth.getAuthFunctions = setupAuth;
 
 function sanitizeContent(input) {
-  if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-    return window.DOMPurify.sanitize(input);
-  }
-  const div = document.createElement('div');
-  div.textContent = input;
-  return div.innerHTML;
+    if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+        return window.DOMPurify.sanitize(input);
+    }
+    const div = document.createElement('div');
+    div.textContent = String(input || '');
+    return div.innerHTML;
 }
 
 function setMainView(showMain) {
     const findView = document.getElementById('find-view');
     const pageContainer = document.getElementById('page-container');
-
-    if (showMain) {
-        if(findView) findView.style.display = 'none';
-        if(pageContainer) pageContainer.style.display = 'block';
-    } else {
-        if(findView) findView.style.display = 'block';
-        if(pageContainer) pageContainer.style.display = 'none';
-    }
+    if (findView) findView.style.display = showMain ? 'none' : 'block';
+    if (pageContainer) pageContainer.style.display = showMain ? 'block' : 'none';
 }
-
-// --- NEW FUNCTION: Render the Import/Export UI as a Page ---
 
 function renderImportPage() {
     return `
-        <section class="bg-white p-6 rounded-xl shadow-lg" style="background-color: var(--bg-card); border: 1px solid var(--border-color);">
-            <h1 class="text-3xl font-extrabold mb-4" style="color: var(--text-primary);">Import/Export Data</h1>
-            <p class="mb-6" style="color: var(--text-secondary);">This utility allows you to backup and restore your localhost content. The full backup includes your login details (hashed PIN), so be cautious when sharing.</p>
-            
-            <h2 class="text-xl font-semibold mt-6" style="color: var(--text-primary);">1. Import Data (Paste JSON)</h2>
-            <p class="text-sm" style="color: var(--text-secondary);">Paste your localhost  JSON backup code below and click the green button to import pages.</p>
-            
-            <textarea 
-                id="importDataInput" 
-                placeholder="Paste your localhost JSON backup code here..." 
-                rows="10" 
-                style="width:100%; padding:10px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-page); color: var(--text-primary); font-family: monospace; resize: vertical;"
+        <section class="page">
+            <h2>Import / Export Data</h2>
+            <p>Back up and restore your localhost wiki content. The full backup includes user records (hashed PIN and salt), so keep it private.</p>
+
+            <h3>1. Import Data (Paste JSON)</h3>
+            <p>Paste a JSON backup below and select <strong>Import Wiki Content</strong> to merge pages into local storage.</p>
+
+            <textarea
+                id="importDataInput"
+                class="editor"
+                placeholder="Paste your localhost JSON backup code here..."
+                rows="10"
             ></textarea>
-            <button 
-                id="run-import-btn" 
-                class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-green-500 hover:bg-green-600 mt-3"
-            >
-                Import Wiki Content
-            </button>
-            <p id="importStatus" class="mt-3 text-sm" style="color: var(--color-accent);"></p>
-            
-            <h2 class="text-xl font-semibold mt-6" style="color: var(--text-primary);">2. Export Data</h2>
-            <button 
-                id="export-content-btn" 
-                class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-green-500 hover:bg-green-600 mt-3"
-            >
-                Show Content-Only Backup (Safe to Share)
-            </button>
-            <button 
-                id="export-full-btn" 
-                class="block w-full text-center px-4 py-2 text-lg font-semibold rounded-lg text-white bg-blue-500 hover:bg-blue-600 mt-3"
-            >
-                Show Full Backup (Includes Users & Pins)
-            </button>
+            <button type="button" id="run-import-btn" class="edit-btn">Import Wiki Content</button>
+            <p id="importStatus" style="margin-top: 10px; font-size: 0.9rem;"></p>
+
+            <h3 style="margin-top: 24px;">2. Export Data</h3>
+            <button type="button" id="export-content-btn" class="edit-btn">Show Content-Only Backup (Safe to Share)</button>
+            <button type="button" id="export-full-btn" class="edit-btn">Show Full Backup (Includes Users &amp; Salts)</button>
         </section>
     `;
 }
 
-// ✅ UPDATED: Content for Formatting_Examples page.
-
 async function createExampleWikiPage() {
-  const title = "Formatting_Examples";
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  if (pages[title]) return;
-  const content = `
-==  Page Formatting_Examples ==
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) return;
+    const title = 'Formatting_Examples';
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    if (Object.prototype.hasOwnProperty.call(pages, title)) return;
+    const content = `== Page Formatting_Examples ==
 
-This localhost uses a simple, lightweight markup for fast and clean formatting.
+This localhost wiki uses simple, lightweight markup for fast and clean formatting.
 
 === Headings ===
-Use the '=' symbol at the start and end of a line to create headings:
+Use '=' symbols at the start and end of a line:
 == Level 2 Header (Section) ==
 === Level 3 Header (Subsection) ===
 
@@ -436,12 +407,11 @@ Use the '=' symbol at the start and end of a line to create headings:
 # Step Three
 
 === Internal Links ===
-Link to another page in the localhost using double square brackets:
+Link to another page in localhost using double square brackets:
 [[Main_Page]]
 
-
 === Code Blocks ===
-Inline code: Use a backtick \` to wrap short code snippets. Example: \`const x = 5;\`
+Inline code: Wrap short snippets in backticks. Example: \`const x = 5;\`
 
 Block code uses three backticks:
 \`\`\`
@@ -451,341 +421,426 @@ function exampleCode() {
 }
 \`\`\`
 `;
-  pages[title] = { title, content, createdBy:'System', lastEdited:new Date().toISOString() };
-  await saveData(STORAGE_KEYS.pages, pages); 
-  console.log("✅ Example localhost page created.");
+    const safePages = Object.create(null);
+    Object.assign(safePages, pages);
+    safePages[title] = { title, content, createdBy: 'System', lastEdited: new Date().toISOString() };
+    await saveData(STORAGE_KEYS.pages, safePages);
 }
 
-// ✅ UPDATED: Content for Main_Page.
-
 async function ensureMainPage() {
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  if (!pages["Main_Page"]) {
-    pages["Main_Page"] = {
-      title: "Main_Page",
-      content: "== Welcome to localhost  ==\n\nAn offline‑first encyclopedia powered by your browser. No tracking, no server. You can search the localhost using the bar above, or check the [[Formatting_Examples]] page to learn more. You can also create a new page now!",
-      lastEdited: new Date().toISOString(),
-      createdBy: "System"
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) return;
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    if (Object.prototype.hasOwnProperty.call(pages, 'Main_Page')) return;
+    const safePages = Object.create(null);
+    Object.assign(safePages, pages);
+    safePages.Main_Page = {
+        title: 'Main_Page',
+        content: '== Welcome to localhost ==\n\nAn offline-first encyclopedia powered by your browser. No tracking, no server. Search using the bar above, check [[Formatting_Examples]] for markup help, or create a new page now!',
+        lastEdited: new Date().toISOString(),
+        createdBy: 'System'
     };
-    await saveData(STORAGE_KEYS.pages, pages); 
-    console.log("✅ Main_Page created.");
-  }
+    await saveData(STORAGE_KEYS.pages, safePages);
 }
 
 async function answerAI(query) {
-  setMainView(true); 
-  console.log("Search query:", query);
-  const txt = query.trim();
-  if (!txt) {
-      await showPage("Main_Page"); 
-      return;
-  }
+    setMainView(true);
+    const txt = String(query || '').trim();
+    if (!txt) {
+        await showPage('Main_Page');
+        return;
+    }
 
-  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
-  const queryLower = txt.toString().toLowerCase().trim();
-  if (protectedKeywords.includes(queryLower)) {
-      handleProtectedKeyword('answerAI', queryLower);
-      return;
-  }
-  
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const titles = Object.keys(pages);
+    const queryLower = txt.toLowerCase();
+    if (PROTECTED_KEYWORDS.includes(queryLower)) {
+        handleProtectedKeyword('answerAI', queryLower);
+        return;
+    }
 
-  if (Object.prototype.hasOwnProperty.call(pages, txt)) {
-      await showPage(txt); 
-      return;
-  }
-  
-  const suggestedTitles = titles.filter(t => t.toLowerCase().includes(queryLower));
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    if (Object.prototype.hasOwnProperty.call(pages, txt)) {
+        await showPage(txt);
+        return;
+    }
 
-  const c = document.getElementById('page-container');
-  if (!c) return;
+    const suggestedTitles = Object.keys(pages).filter((t) => t.toLowerCase().includes(queryLower));
+    const c = document.getElementById('page-container');
+    if (!c) return;
 
-  if (suggestedTitles.length) {
-    c.innerHTML = `<section class="page">
-      <h2>Closest matches for "${escapeHTML(txt)}"</h2>
-      <p>Found ${suggestedTitles.length} pages matching your query:</p>
-      <ul>${suggestedTitles.map(t => `<li><a href="#" data-page-link="${t}">${escapeHTML(t)}</a></li>`).join('')}</ul>
-      <p>Or you can create a new page.</p>
-      <button class="edit-btn" data-create-page="${escapeHTML(txt)}">Create Page "${escapeHTML(txt)}"</button>
-    </section>`;
-    speak(`Found ${suggestedTitles.length} similar pages for ${txt}.`);
-  } else {
-    c.innerHTML = `<section class="page">
-      <h2>No page found for "${escapeHTML(txt)}"</h2>
-      <p>There are no existing pages that match your search query. Would you like to create this page?</p>
-      <button class="edit-btn" data-create-page="${escapeHTML(txt)}">Create Page "${escapeHTML(txt)}"</button>
-    </section>`;
-    speak(`No local page found for ${txt}.`);
-  }
-  location.hash = "#search"; 
+    const safeTxt = escapeHTML(txt);
+    if (suggestedTitles.length) {
+        const itemsHtml = suggestedTitles
+            .map((t) => `<li><a href="#" data-page-link="${escapeHTML(t)}">${escapeHTML(t)}</a></li>`)
+            .join('');
+        c.innerHTML = `<section class="page">
+          <h2>Closest matches for "${safeTxt}"</h2>
+          <p>Found ${suggestedTitles.length} pages matching your query:</p>
+          <ul>${itemsHtml}</ul>
+          <p>Or you can create a new page.</p>
+          <button type="button" class="edit-btn" data-create-page="${safeTxt}">Create Page "${safeTxt}"</button>
+        </section>`;
+        speak(`Found ${suggestedTitles.length} similar pages for ${txt}.`);
+    } else {
+        c.innerHTML = `<section class="page">
+          <h2>No page found for "${safeTxt}"</h2>
+          <p>There are no existing pages matching your search query. Would you like to create this page?</p>
+          <button type="button" class="edit-btn" data-create-page="${safeTxt}">Create Page "${safeTxt}"</button>
+        </section>`;
+        speak(`No local page found for ${txt}.`);
+    }
+    setHashSilently('#search');
 }
 
 async function generatePageButtonsFindView() {
-  const listEl = document.getElementById('page-list-find');
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  
-  listEl.innerHTML = '';
-  
-  const staticLinks = [
-      { title: "Main_Page", hash: "main" },
-      { title: "Recent Changes", hash: "recent" },
-      { title: "Settings", hash: "settings" },
-      { title: "About", hash: "about" }
-  ];
+    const listEl = document.getElementById('page-list-find');
+    if (!listEl) return;
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    listEl.innerHTML = '';
 
-  staticLinks.forEach(link => {
-      listEl.appendChild(createButtonElementFindView(link.title, link.hash, true));
-  });
+    const staticLinks = [
+        { title: 'Main_Page', hash: 'main', isPage: true },
+        { title: 'Recent Changes', hash: 'recent', isPage: false },
+        { title: 'Settings', hash: 'settings', isPage: false },
+        { title: 'About', hash: 'about', isPage: false }
+    ];
 
-  const titles = Object.keys(pages).filter(t => t !== "Formatting_Examples").sort();
-  
-  titles.forEach(title => {
-      listEl.appendChild(createButtonElementFindView(title, encodeURIComponent(title), false));
-  });
+    staticLinks.forEach((link) => {
+        listEl.appendChild(createButtonElementFindView(link.title, link.hash, !link.isPage));
+    });
 
-  titleInputFindView();
+    Object.keys(pages)
+        .filter((t) => t !== 'Formatting_Examples' && t !== 'Main_Page')
+        .sort()
+        .forEach((title) => {
+            listEl.appendChild(createButtonElementFindView(title, encodeURIComponent(title), false));
+        });
+
+    titleInputFindView();
 }
 
 function titleInputFindView() {
-  const inputEl = document.getElementById('filterInput-find');
-  const statusEl = document.getElementById('status-message-find');
-  if (!inputEl) return;
-  
-  const input = inputEl.value.toLowerCase().trim();
-  const items = document.querySelectorAll('#page-list-find .titleInput-find');
-  let visibleCount = 0;
+    const inputEl = document.getElementById('filterInput-find');
+    const statusEl = document.getElementById('status-message-find');
+    if (!inputEl) return;
 
-  items.forEach(li => {
-      const buttonText = li.querySelector('button').textContent.toLowerCase();
-      
-      if (buttonText.includes(input)) {
-          li.style.display = "list-item";
-          visibleCount++;
-      } else {
-          li.style.display = "none";
-      }
-  });
+    const input = inputEl.value.toLowerCase().trim();
+    const items = document.querySelectorAll('#page-list-find .titleInput-find');
+    let visibleCount = 0;
 
-  if (input) {
-      statusEl.textContent = `Pages Matching "${input}": ${visibleCount}`;
-  } else {
-      statusEl.textContent = `Total  Pages Found: ${items.length}`;
-  }
-  
-  document.getElementById('ai-input').value = inputEl.value;
+    items.forEach((li) => {
+        const btn = li.querySelector('button');
+        const buttonText = btn ? btn.textContent.toLowerCase() : '';
+        if (buttonText.includes(input)) {
+            li.style.display = 'list-item';
+            visibleCount++;
+        } else {
+            li.style.display = 'none';
+        }
+    });
+
+    if (statusEl) {
+        statusEl.textContent = input
+            ? `Pages Matching "${input}": ${visibleCount}`
+            : `Total Pages Found: ${items.length}`;
+    }
+
+    const aiInput = document.getElementById('ai-input');
+    if (aiInput) aiInput.value = inputEl.value;
 }
 
 function updateConnectionStatus() {
-  const el = document.getElementById('status-indicator');
-  const banner = document.getElementById('offline-message');
-  const online = navigator.onLine;
-  if (el) el.textContent = online ? '🟢 Online' : '🔴 Offline';
-  if (banner) banner.style.display = online ? 'none' : 'block';
+    const el = document.getElementById('status-indicator');
+    const banner = document.getElementById('offline-message');
+    const online = navigator.onLine;
+    if (el) {
+        el.textContent = online ? '🟢 Online' : '🔴 Offline';
+        el.style.color = online ? '#4caf50' : '#f44336';
+    }
+    if (banner) {
+        banner.style.display = online ? 'none' : 'block';
+    }
 }
 
-function resetHashAndScroll(hash = "#main") {
-  history.replaceState(null, null, ' ');
-  location.hash = hash;
-  setTimeout(() => {
-    window.scrollTo(0, 0);
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
-    const main = document.getElementById("main-content-wrapper");
-    if (main) main.scrollTop = 0;
-  }, 50);
+function resetHashAndScroll(hash = '#main') {
+    setHashSilently(hash);
+    setTimeout(() => {
+        window.scrollTo(0, 0);
+        document.body.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+        const main = document.getElementById('main-content-wrapper');
+        if (main) main.scrollTop = 0;
+    }, 50);
 }
 
-function createButtonElementFindView(title, hash, isStatic) {
-      const li = document.createElement('li');
-      li.className = 'titleInput-find'; 
-      li.setAttribute('data-static', isStatic); 
+function createButtonElementFindView(title, navHash, isNavOnly) {
+    const li = document.createElement('li');
+    li.className = 'titleInput-find';
+    li.setAttribute('data-static', String(Boolean(isNavOnly)));
 
-      const button = document.createElement('button');
-      button.textContent = title;
-      
-      // CSP-SAFE: Use data attributes for linking
-      button.setAttribute('data-nav-target', hash);
-      button.setAttribute('data-page-target', title);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    if (isNavOnly) {
+        button.setAttribute('data-nav-target', navHash);
+    } else {
+        button.setAttribute('data-page-target', title);
+    }
 
-      li.appendChild(button);
-      return li;
-  }
+    li.appendChild(button);
+    return li;
+}
 
 async function handleLinkClick(e) {
-    e.preventDefault();
-    const target = e.target.closest('[data-page-link], [data-page-target], [data-nav-target], [data-create-page]');
+    const target = e.target && typeof e.target.closest === 'function'
+        ? e.target.closest('[data-page-link], [data-page-target], [data-nav-target], [data-create-page]')
+        : null;
     if (!target) return;
 
+    e.preventDefault();
     if (target.hasAttribute('data-page-link')) {
         await showPage(target.getAttribute('data-page-link'));
     } else if (target.hasAttribute('data-page-target')) {
         await showPage(target.getAttribute('data-page-target'));
     } else if (target.hasAttribute('data-nav-target')) {
         const hash = target.getAttribute('data-nav-target');
-        if (hash === "recent") await showRecent();
-        else if (hash === "settings") await showSettings();
-        else if (hash === "about") await showAbout();
+        if (hash === 'recent') await showRecent();
+        else if (hash === 'settings') await showSettings();
+        else if (hash === 'about') await showAbout();
+        else if (hash === 'main') await showPage('Main_Page');
     } else if (target.hasAttribute('data-create-page')) {
         await createPage(target.getAttribute('data-create-page'));
     }
-    
-    // Clear search inputs after navigation
-    document.getElementById('ai-input').value = ''; 
-    document.getElementById('filterInput-find').value = '';
+
+    const aiInput = document.getElementById('ai-input');
+    const findInput = document.getElementById('filterInput-find');
+    if (aiInput) aiInput.value = '';
+    if (findInput) findInput.value = '';
 }
 
-// --- START PR 1 FIX: Robust runImport() function (KEPT AS IS) ---
+function sanitizeImportedPages(rawPages) {
+    const clean = Object.create(null);
+    if (!rawPages || typeof rawPages !== 'object' || Array.isArray(rawPages)) {
+        return clean;
+    }
+    for (const key of Object.keys(rawPages)) {
+        const trimmed = String(key || '').trim();
+        if (!trimmed || PROTECTED_KEYWORDS.includes(trimmed.toLowerCase())) continue;
+        const page = rawPages[key];
+        if (!page || typeof page !== 'object' || Array.isArray(page)) continue;
+        const rawContent = typeof page.content === 'string' ? page.content.replace(/\u00e2\u20ac\u2011/g, '-') : '';
+        clean[trimmed] = {
+            title: trimmed,
+            content: rawContent,
+            createdBy: typeof page.createdBy === 'string' ? page.createdBy : 'Imported',
+            lastEdited: page.lastEdited && !Number.isNaN(Date.parse(page.lastEdited))
+                ? page.lastEdited
+                : new Date().toISOString()
+        };
+    }
+    return clean;
+}
+
+async function mergeImportedPayload(importedData) {
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) {
+        throw new Error('Storage is encrypted. Log in first before importing.');
+    }
+    if (!importedData || typeof importedData !== 'object' || Array.isArray(importedData)) {
+        throw new Error('Backup JSON must be an object.');
+    }
+
+    delete importedData.users;
+    delete importedData.currentUser;
+    delete importedData.pinHash;
+
+    const currentPages = await loadData(STORAGE_KEYS.pages, {});
+    const mergedPages = Object.create(null);
+    Object.assign(mergedPages, currentPages);
+
+    const safeImportedPages = sanitizeImportedPages(importedData.pages);
+    const importedCount = Object.keys(safeImportedPages).length;
+    Object.assign(mergedPages, safeImportedPages);
+
+    if (importedCount > 0) {
+        const savedPages = await saveData(STORAGE_KEYS.pages, mergedPages);
+        if (!savedPages) throw new Error('Failed to save imported pages (storage full or locked).');
+    }
+
+    if (Array.isArray(importedData.changes)) {
+        const currentChanges = await loadData(STORAGE_KEYS.changes, []);
+        const validChanges = importedData.changes.filter((c) => c && typeof c === 'object' && typeof c.title === 'string');
+        const combined = [...validChanges, ...(Array.isArray(currentChanges) ? currentChanges : [])];
+        if (combined.length > MAX_CHANGES_LOG) combined.length = MAX_CHANGES_LOG;
+        await saveData(STORAGE_KEYS.changes, combined);
+    }
+
+    return importedCount;
+}
 
 async function runImport() {
-    const input = document.getElementById('importDataInput').value;
+    const inputEl = document.getElementById('importDataInput');
     const statusMsg = document.getElementById('importStatus');
-    statusMsg.innerText = 'Processing...';
+    const input = inputEl ? inputEl.value.trim() : '';
+    if (!statusMsg) return;
 
+    statusMsg.textContent = 'Processing...';
     if (!input) {
-        statusMsg.innerText = 'Please paste the code first.';
+        statusMsg.textContent = 'Please paste the backup JSON first.';
         return;
     }
 
     try {
-        // 1. Parse the JSON
-        let importedData = JSON.parse(input);
-
-        // 2. SANITIZATION: Strip out sensitive data before merging
-        // This is VITAL to prevent overwriting the current session (currentUser) 
-        // and deleting the Admin user's pinHash, which would break login.
-        delete importedData.users;
-        delete importedData.currentUser;
-        // Also ensure no stray pinHash keys at the root level are imported
-        delete importedData.pinHash; 
-
-        // 3. Fix the specific encoding glitch in page content
-        if (importedData.pages) {
-            for (const key in importedData.pages) {
-                let page = importedData.pages[key];
-                if (page.content) {
-                    // Replaces the broken 'â€‘' with a standard hyphen '-'
-                    page.content = page.content.replace(/â€‘/g, "-");
-                }
-            }
+        const importedData = JSON.parse(input);
+        const count = await mergeImportedPayload(importedData);
+        statusMsg.textContent = `Import successful (${count} page${count === 1 ? '' : 's'} merged). Refreshing view...`;
+        await updatePageListSidebar();
+        if (typeof generatePageButtonsFindView === 'function') {
+            await generatePageButtonsFindView();
         }
-
-        // 4. MERGE DATA (Pages)
-        // Load existing pages and merge the imported ones on top (overwriting conflicts)
-        const currentPages = await loadData(STORAGE_KEYS.pages, {});
-        const newPages = { ...currentPages, ...importedData.pages };
-        await saveData(STORAGE_KEYS.pages, newPages);
-
-        // 5. MERGE DATA (Changes/History - optional, but good for completeness)
-        if (importedData.changes) {
-            const currentChanges = await loadData(STORAGE_KEYS.changes, []);
-            // Concatenate the imported changes with the current history
-            await saveData(STORAGE_KEYS.changes, [...importedData.changes, ...currentChanges]);
-        }
-        
-        // 6. Final success state
-        statusMsg.innerText = "Import successful! Reloading to apply changes...";
-        
-        // Reload the page to refresh the navigation and current view
-        setTimeout(() => {
-            location.reload();
-        }, 1000);
-
+        setTimeout(() => showPage('Main_Page'), 800);
     } catch (e) {
-        // Handle malformed JSON errors gracefully
         console.error('Import Error:', e);
-        statusMsg.innerText = `❌ Error importing data: ${e.message}. Check your JSON syntax.`;
+        statusMsg.textContent = `Error importing data: ${e.message}`;
     }
 }
 
-// --- END PR 1 FIX ---
-
-// --- UPDATED EXPORT FIX: Display JSON directly in the import textarea to copy ---
-
 async function exportData(isContentOnly) {
-    // 1. Load the full application state
-    const appState = {
-        pages: await loadData(STORAGE_KEYS.pages, {}),
-        users: await loadData(STORAGE_KEYS.users, []),
-        currentUser: getCurrentUser(), // Get the active user object
-        changes: await loadData(STORAGE_KEYS.changes, []),
-        knowledge: await loadData(STORAGE_KEYS.knowledge, {}),
-    };
+    const textareaField = document.getElementById('importDataInput');
+    const statusMsg = document.getElementById('importStatus');
 
-    let exportData = { ...appState };
-
-    if (isContentOnly) {
-        // 2. SANITIZE: Keep only content and public history
-        delete exportData.users;
-        delete exportData.currentUser;
+    if (!encryptionKey && (isKeyEncrypted(STORAGE_KEYS.pages) || isKeyEncrypted(STORAGE_KEYS.users))) {
+        const msg = 'Storage is encrypted and locked. Log in with your PIN before exporting.';
+        if (statusMsg) statusMsg.textContent = msg;
+        speak(msg);
+        return;
     }
 
-    // 3. Create the JSON string
-    const jsonString = JSON.stringify(exportData, null, 2);
-    
-    // 4. Output directly into the textarea element for easy copying
-    const textareaField = document.getElementById('importDataInput');
+    const exportObj = {
+        pages: await loadData(STORAGE_KEYS.pages, {}),
+        changes: await loadData(STORAGE_KEYS.changes, []),
+        knowledge: await loadData(STORAGE_KEYS.knowledge, {})
+    };
+    if (!isContentOnly) {
+        exportObj.users = await loadData(STORAGE_KEYS.users, []);
+        exportObj.currentUser = getCurrentUser();
+    }
+
+    const jsonString = JSON.stringify(exportObj, null, 2);
     if (textareaField) {
         textareaField.value = jsonString;
         textareaField.focus();
         textareaField.select();
     }
-    
-    speak("Exported data to the text box for copying.");
-}
-
-// ==========================================================
-// 🚀 INITIALIZATION & EVENT BINDING (CSP-SAFE)
-// ==========================================================
-
-// Request persistent storage to prevent browser 'eviction'
-
-if (navigator.storage && navigator.storage.persist) {
-  navigator.storage.persist().then(granted => {
-    if (granted) {
-      console.log("✅ Sovereign Data Status: Persistent (Browser will not auto-delete).");
-    } else {
-      console.log("⚠️ Sovereign Data Status: Best-effort (Browser might delete if space is critical).");
+    if (statusMsg) {
+        statusMsg.textContent = isContentOnly
+            ? 'Content-only backup ready in the text box.'
+            : 'Full backup ready in the text box (keep private).';
     }
-  });
+    speak('Exported data to the text box for copying.');
 }
 
-// ====== SPLASH SCREEN & SEARCH INITIALIZATION (CSP-SAFE) ======
+// Persistent storage hint
+if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().then((granted) => {
+        console.log(granted
+            ? '✅ Sovereign Data Status: Persistent.'
+            : '⚠️ Sovereign Data Status: Best-effort.');
+    }).catch(() => {});
+}
 
-	// --- Theme Toggle Logic --- feb 28 1030 pm
+// Splash screen initialization (auto-dismisses when deep-linking to another hash)
+(function initSovereignSplash() {
+    const HUMAN_KEY = 'mev_human_verified';
 
-// ====== SOVEREIGN CONTROLLER: THEME & DATA (CSP-SAFE) ======
+    function exitSplash(target) {
+        try { localStorage.setItem(HUMAN_KEY, 'true'); } catch (_) {}
+        const splash = document.getElementById('mev-splash-screen');
+        if (splash) splash.style.display = 'none';
+        if (typeof window.showPage === 'function') {
+            window.showPage(target);
+        }
+    }
 
-// 4. Handle File Processing for Import
+    function createSplashButton(title, pageName) {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.textContent = title.replace(/_/g, ' ');
+        button.className = 'mev-button';
+        button.type = 'button';
+        button.addEventListener('click', () => exitSplash(pageName));
+        li.appendChild(button);
+        return li;
+    }
 
-// 5. Apply Theme State on Startup
+    async function setupSplash() {
+        const splash = document.getElementById('mev-splash-screen');
+        const listEl = document.getElementById('page-list-splash');
+        const inputEl = document.getElementById('filterInput-splash');
+        const formEl = document.getElementById('splash-form');
+        if (!splash || !listEl) return;
 
-// ====== RECOVERY PERIMETER CONTROLLER (HARDENED) ======
+        // If user arrived with an explicit deep-link hash (not empty or #search), hide splash automatically
+        const rawHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+        if (rawHash && rawHash !== 'search') {
+            splash.style.display = 'none';
+            return;
+        }
 
-// Ensure your existing Debounce and DOMPurify logic remains below or above this!
+        listEl.innerHTML = '';
+        const pages = await loadData(STORAGE_KEYS.pages, {});
+        const fragment = document.createDocumentFragment();
+        fragment.appendChild(createSplashButton('Main_Page', 'Main_Page'));
 
- // three js video game mobile browser touch screen
+        Object.keys(pages)
+            .filter((t) => t !== 'Main_Page')
+            .sort()
+            .forEach((title) => fragment.appendChild(createSplashButton(title, title)));
+
+        listEl.appendChild(fragment);
+
+        formEl?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const firstVisible = listEl.querySelector('li:not([style*="display: none"]) button');
+            if (firstVisible) firstVisible.click();
+        });
+
+        inputEl?.addEventListener('input', function () {
+            const filter = this.value.toLowerCase();
+            listEl.querySelectorAll('li').forEach((li) => {
+                li.style.display = li.textContent.toLowerCase().includes(filter) ? 'block' : 'none';
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupSplash);
+    } else {
+        setupSplash();
+    }
+})();
 
 // Dynamic View Switching Module for XML, RSS, and JSON streams
+function isSafeStreamLink(url) {
+    const val = String(url || '').trim();
+    return /^https?:\/\//i.test(val) || val.startsWith('#') || val.startsWith('./') || val.startsWith('/');
+}
+
 function switchSovereignView(targetPanel) {
-    // Force kill splash if it exists
+    const activePanel = document.getElementById(targetPanel);
+    if (!activePanel) {
+        console.warn(`Stream panel "#${targetPanel}" is not present in this build.`);
+        return false;
+    }
+
     const splash = document.getElementById('mev-splash-screen');
     if (splash) splash.style.display = 'none';
 
-    // Toggle visibility of main wrapper
     const mainWrapper = document.getElementById('main-content-wrapper');
     if (mainWrapper) mainWrapper.style.display = 'none';
-    // Hide standard template elements safely
-    document.querySelectorAll('.view-panel').forEach(panel => {
+
+    document.querySelectorAll('.view-panel').forEach((panel) => {
         panel.style.display = 'none';
     });
-    
-    const activePanel = document.getElementById(targetPanel);
-    if (!activePanel) return;
-    
     activePanel.style.display = 'block';
 
-    // Synchronize storage cache data streams on demand
     if (typeof window.SovereignDataStreams !== 'undefined') {
         if (targetPanel === 'xml') {
             const xmlDisplay = document.getElementById('xml-display');
@@ -796,21 +851,39 @@ function switchSovereignView(targetPanel) {
         } else if (targetPanel === 'rss') {
             const container = document.getElementById('recent-feed-container');
             if (container) {
+                container.innerHTML = '';
                 const rawRss = window.SovereignDataStreams.generateRSS();
                 const parser = new DOMParser();
                 const xmlDoc = parser.parseFromString(rawRss, 'text/xml');
                 const items = xmlDoc.getElementsByTagName('item');
-                let htmlFeed = '';
-                for (let i = 0; i < items.length; i++) {
-                    const title = items[i].getElementsByTagName('title')[0]?.textContent || 'Untitled Update';
-                    const link = items[i].getElementsByTagName('link')[0]?.textContent || '#';
-                    const desc = items[i].getElementsByTagName('description')[0]?.textContent || '';
-                    htmlFeed += `<div class="feed-item"><h4><a href="${link}">${title}</a></h4><p>${desc}</p></div>`;
+                if (items.length === 0) {
+                    const emptyP = document.createElement('p');
+                    emptyP.textContent = 'Empty RSS pipeline.';
+                    container.appendChild(emptyP);
+                } else {
+                    for (let i = 0; i < items.length; i++) {
+                        const title = items[i].getElementsByTagName('title')[0]?.textContent || 'Untitled Update';
+                        const rawLink = items[i].getElementsByTagName('link')[0]?.textContent || '#';
+                        const desc = items[i].getElementsByTagName('description')[0]?.textContent || '';
+
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'feed-item';
+                        const h4 = document.createElement('h4');
+                        const a = document.createElement('a');
+                        a.href = isSafeStreamLink(rawLink) ? rawLink.trim() : '#';
+                        a.textContent = title;
+                        h4.appendChild(a);
+                        const p = document.createElement('p');
+                        p.textContent = desc;
+                        itemDiv.appendChild(h4);
+                        itemDiv.appendChild(p);
+                        container.appendChild(itemDiv);
+                    }
                 }
-                container.innerHTML = htmlFeed || '<p>Empty RSS pipeline.</p>';
             }
         }
     }
+    return true;
 }
 
 if (typeof window !== 'undefined') {

@@ -1,73 +1,32 @@
 /**
- * JehovahsaysNetworth v1.6.6 — Unified Offline Service Worker (sw.js)
- * Single root-scope worker covering main wiki, Three.js scenes, and survival_pack/.
- * Uses Promise.allSettled so one missing optional file never breaks offline install.
+ * JehovahsaysNetworth Local Wiki v1.6.7 — Offline Service Worker (sw.js)
+ * Precaches only assets present in this standalone localStorage wiki build.
  */
-const CACHE_NAME = 'jsn-unified-offline-v1.6.6';
+const CACHE_NAME = 'jsn-local-wiki-v1.6.7';
 
 const ASSETS_TO_CACHE = [
-  // Root App & Core Pages
   './',
   './index.html',
-  './search.html',
-  './map.html',
-  './streets.html',
-  './play.html',
-  './gource.html',
-  './zoom.html',
   './css.html',
   './less.html',
-  './styles.css',
   './styles.min.css',
   './manifest.json',
   './dompurify.js',
-
-  // Modular Core JS
-  './js/config_vars.js',
+  './js/legacy_check.js',
   './js/config_vars.min.js',
-  './js/storage_core.js',
   './js/storage_core.min.js',
-  './js/core_functions.js',
   './js/core_functions.min.js',
-  './js/event_listeners.js',
   './js/event_listeners.min.js',
-
-  // Icons
+  './favicon.ico',
   './icon-152.webp',
   './icon-192.webp',
-  './apple-touch-icon.webp',
   './apple-touch-icon-180x180.webp',
-
-  // Standalone Games & Pages
-  './cars.html',
-  './eggs.html',
-  './police.html',
-  './suspect.html',
-  './zombies.html',
-  './favicon.ico',
-
-  // Three.js Runtime & Imported Addons
-  './examples/build/three.core.js',
-  './examples/build/three.module.js',
-  './examples/build/three.tsl.js',
-  './examples/build/three.webgpu.js',
-  './examples/jsm/controls/OrbitControls.js',
-  './examples/jsm/loaders/GLTFLoader.js',
-  './examples/jsm/libs/lil-gui.module.min.js',
-  './examples/jsm/libs/stats.module.js',
-  './examples/models/gltf/RobotExpressive/RobotExpressive.glb',
-
-  // Offline Survival Suite (survival_pack/)
-  './survival_pack/index.html',
-  './survival_pack/survival_wiki.html',
-  './survival_pack/offline_comms.html',
-  './survival_pack/offline_map.html'
+  './apple-touch-icon.webp'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      // Prevents a single missing optional asset from aborting the entire install
       Promise.allSettled(ASSETS_TO_CACHE.map((url) => cache.add(url)))
     )
   );
@@ -76,39 +35,62 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME && key.startsWith('jsn-'))
-          .map((key) => caches.delete(key))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME && key.startsWith('jsn-'))
+            .map((key) => caches.delete(key))
+        )
       )
-    )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const { request } = event;
+  if (request.method !== 'GET') return;
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.match(event.request).then((cached) => {
-        if (cached) return cached;
+  let reqUrl;
+  try {
+    reqUrl = new URL(request.url);
+  } catch (_) {
+    return;
+  }
+  if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
+  if (reqUrl.origin !== self.location.origin) return;
 
-        return fetch(event.request)
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        fetch(request)
           .then((response) => {
             if (response && response.status === 200 && response.type === 'basic') {
-              cache.put(event.request, response.clone());
+              cache.put(request, response.clone());
             }
             return response;
           })
-          .catch(() => {
-            // Safe offline fallback depending on where the visitor navigated
-            if (event.request.url.includes('/survival_pack/')) {
-              return cache.match('./survival_pack/index.html');
+          .catch(() =>
+            cache.match(request, { ignoreSearch: true })
+              .then((cached) => cached || cache.match('./index.html'))
+          )
+      )
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              cache.put(request, response.clone());
             }
-            return cache.match('./index.html');
-          });
+            return response;
+          })
+          .catch(() => Response.error());
       })
     )
   );

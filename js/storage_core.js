@@ -1,6 +1,6 @@
 /**
  * MEV Sovereign Module: storage_core.js
- * Brace Integrity Guaranteed
+ * Persistence, encryption guards, auth, settings, theme, and page CRUD.
  */
 
 const PROTECTED_KEYWORDS = ['__proto__', 'constructor', 'prototype'];
@@ -13,11 +13,7 @@ function isBreachActive() {
         const raw = localStorage.getItem('mev_breach_detected');
         if (!raw) return false;
         const ts = Number(raw);
-        if (!Number.isFinite(ts) || ts <= 0) {
-            localStorage.removeItem('mev_breach_detected');
-            return false;
-        }
-        if (Date.now() - ts > BREACH_TTL_MS) {
+        if (!Number.isFinite(ts) || ts <= 0 || Date.now() - ts > BREACH_TTL_MS) {
             localStorage.removeItem('mev_breach_detected');
             return false;
         }
@@ -25,6 +21,29 @@ function isBreachActive() {
     } catch (_) {
         return false;
     }
+}
+
+function isKeyEncrypted(key) {
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        return Boolean(parsed && typeof parsed === 'object' && parsed.__encrypted === true);
+    } catch (_) {
+        return false;
+    }
+}
+
+function getLocalStorageBytes() {
+    let totalBytes = 0;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i) || '';
+            const value = localStorage.getItem(key) || '';
+            totalBytes += (key.length + value.length) * 2; // UTF-16 code units
+        }
+    } catch (_) {}
+    return totalBytes;
 }
 
 function handleProtectedKeyword(source, keyword) {
@@ -63,26 +82,86 @@ function handleProtectedKeyword(source, keyword) {
         return;
     }
 
-    console.warn("Protected keyword detected. Redirecting to verification page.");
+    console.warn('Protected keyword detected. Redirecting to verification page.');
     try {
         localStorage.setItem('mev_breach_detected', String(Date.now()));
     } catch (_) {}
     location.href = './css.html#search';
 }
 
-(function initSubconscious() {
-    // Auto-expire stale or legacy breach flags on page init
-    isBreachActive();
+function migrateLegacyThemeKey() {
+    try {
+        const legacy = localStorage.getItem('mev_theme');
+        if (legacy !== null) {
+            if (localStorage.getItem(STORAGE_KEYS.lessMode) === null) {
+                localStorage.setItem(STORAGE_KEYS.lessMode, legacy === 'less' ? 'enabled' : 'disabled');
+            }
+            localStorage.removeItem('mev_theme');
+        }
+    } catch (_) {}
+}
 
-    // Apply "Less" mode if enabled
-    if (localStorage.getItem('wiki_theme_less') === 'enabled') {
-        document.body.classList.add('less-mode');
+function applyLessModeFromStorage() {
+    migrateLegacyThemeKey();
+    if (!document.body) return;
+    let enabled = false;
+    try {
+        enabled = localStorage.getItem(STORAGE_KEYS.lessMode) === 'enabled';
+    } catch (_) {}
+    document.body.classList.toggle('less-mode', enabled);
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+        btn.textContent = enabled ? 'Standard UI' : 'Toggle "Less" Theme';
     }
-    
-    // Update the status indicator in the footer
+}
+
+function toggleLessMode() {
+    if (!document.body) return;
+    const isLess = document.body.classList.toggle('less-mode');
+    try {
+        localStorage.setItem(STORAGE_KEYS.lessMode, isLess ? 'enabled' : 'disabled');
+    } catch (_) {}
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+        btn.textContent = isLess ? 'Standard UI' : 'Toggle "Less" Theme';
+    }
+}
+
+function applyThemeFromStorage() {
+    if (!document.body) return;
+    let mode = null;
+    try {
+        mode = localStorage.getItem(STORAGE_KEYS.theme);
+        if (mode === null) {
+            mode = 'dark';
+            localStorage.setItem(STORAGE_KEYS.theme, mode);
+        }
+    } catch (_) {
+        mode = 'dark';
+    }
+    document.body.classList.toggle('dark', mode === 'dark');
+    applyLessModeFromStorage();
+}
+
+function toggleTheme() {
+    if (!document.body) return;
+    const isDark = document.body.classList.toggle('dark');
+    try {
+        localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    } catch (_) {}
+    const btn = document.getElementById('toggle-theme-btn');
+    if (btn) {
+        btn.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    }
+}
+
+(function initSubconscious() {
+    isBreachActive();
+    applyLessModeFromStorage();
+
     const indicator = document.getElementById('status-indicator');
     if (indicator) {
-        indicator.innerText = navigator.onLine ? '🟢 Online' : '🔴 Offline';
+        indicator.textContent = navigator.onLine ? '🟢 Online' : '🔴 Offline';
         indicator.style.color = navigator.onLine ? '#4caf50' : '#f44336';
     }
 })();
@@ -92,47 +171,45 @@ document.addEventListener('click', (e) => {
         ? e.target.closest('#restore-perimeter-btn')
         : null;
     if (btn) {
-        localStorage.removeItem('mev_breach_detected');
-        localStorage.setItem('mev_human_verified', 'true');
+        try {
+            localStorage.removeItem('mev_breach_detected');
+            localStorage.setItem('mev_human_verified', 'true');
+        } catch (_) {}
         window.location.href = './index.html#search';
     }
 });
 
 async function saveData(key, data) {
     try {
-        const rawJson = JSON.stringify(data);
-        let valueToStore;
-
-        if (encryptionKey) {
-            const encrypted = await encryptData(rawJson);
-            valueToStore = JSON.stringify({
-                __encrypted: true,
-                data: encrypted
-            });
-            // console.log(`✅ Data for ${key} saved (Encrypted).`);
-        } else {
-            valueToStore = rawJson;
+        if (!encryptionKey && isKeyEncrypted(key)) {
+            console.warn(`🔒 Refusing to overwrite encrypted key "${key}" while locked.`);
+            return false;
         }
+        const rawJson = JSON.stringify(data);
+        const valueToStore = encryptionKey
+            ? JSON.stringify({
+                __encrypted: true,
+                data: await encryptData(rawJson)
+            })
+            : rawJson;
 
         localStorage.setItem(key, valueToStore);
         updateStorageBar();
 
-        // --- ADD THESE LINES TO FIX THE RESULTS/SIDEBAR ---
-        if (key === STORAGE_KEYS.pages) {
-            updatePageListSidebar(); // Refreshes the sidebar list
+        if (key === STORAGE_KEYS.pages && typeof updatePageListSidebar === 'function') {
+            updatePageListSidebar();
         }
-        
-        if (key === STORAGE_KEYS.changes) {
-            // Only refresh the results view if the user is currently looking at it
-            if (window.location.hash === "#recent") {
-                showRecent(); // Refreshes the Recent Changes display
-            }
+        if (key === STORAGE_KEYS.changes && window.location.hash === '#recent' && typeof showRecent === 'function') {
+            showRecent();
         }
-        // --------------------------------------------------
-
-    } catch(e) {
+        return true;
+    } catch (e) {
         console.error(`❌ Failed to save data for ${key}:`, e);
-        speak("Error saving data. Check console for details.");
+        const isQuota = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+        if (typeof speak === 'function') {
+            speak(isQuota ? 'Storage is full. Export a backup or delete pages.' : 'Error saving data. Check console for details.');
+        }
+        return false;
     }
 }
 
@@ -142,833 +219,776 @@ async function loadData(key, defaultVal) {
         if (!v) return defaultVal;
 
         const storedPayload = JSON.parse(v);
-
-        if (storedPayload && storedPayload.__encrypted) {
+        if (storedPayload && typeof storedPayload === 'object' && storedPayload.__encrypted) {
             if (!encryptionKey) {
                 console.warn(`🔒 Data for ${key} is encrypted. Decryption key missing.`);
                 return defaultVal;
             }
             const decryptedJson = await decryptData(storedPayload.data);
             return JSON.parse(decryptedJson);
-
-        } else {
-            return JSON.parse(v);
         }
-
+        return storedPayload;
     } catch (e) {
         console.error(`❌ Failed to load or decrypt data for ${key}:`, e);
-        speak(`Warning: Data for ${key} is inaccessible or corrupt.`);
+        if (typeof speak === 'function') {
+            speak(`Warning: Data for ${key} is inaccessible or corrupt.`);
+        }
         return defaultVal;
     }
 }
 
 function getCurrentUser() {
-  try {
-    const user = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser) || 'null');
-    if (user && user.crypto) {
-        window.userCrypto = user.crypto;
-    } else {
+    try {
+        const user = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser) || 'null');
+        window.userCrypto = user && user.crypto ? user.crypto : null;
+        return user;
+    } catch (_) {
         window.userCrypto = null;
+        return null;
     }
-    return user;
-  } catch {
-    return null;
-  }
 }
 
 async function showSettings() {
-  setMainView(true);
-  console.log("Navigating to Settings");
-  closeSidebar();
-  const c = document.getElementById('page-container');
-  if (!c) return;
-  const section = document.createElement('section');
-  section.className = 'page';
-  section.innerHTML = '<h2>Settings</h2>';
-  
-  // Theme Toggle
-  const themeToggle = document.createElement('button'); 
-  themeToggle.textContent = '🌗 Toggle Dark Mode'; 
-  themeToggle.id = 'toggle-theme-btn';
-  themeToggle.className = 'edit-btn';
-  themeToggle.style.marginRight = '10px'; 
-  section.appendChild(themeToggle);
+    setMainView(true);
+    closeSidebar();
+    const c = document.getElementById('page-container');
+    if (!c) return;
 
-  // NEW: Navigation Link to Import/Export Page (Replaces old file import/export buttons)
-  const importExportLink = document.createElement('a'); 
-  importExportLink.href = '#Import_Data';
-  importExportLink.textContent = '📦 Manage Data (Import/Export)';
-  importExportLink.className = 'edit-btn'; // Use a button-like style
-  // Bind the navigation logic
-  importExportLink.onclick = () => { showPage('Import_Data'); return false; }; 
-  // Ensure it looks like a block button
-  importExportLink.style.cssText = 'background-color: var(--color-accent); color: white; display: block; text-align: center; margin-top: 10px; padding: 10px 20px; border-radius: 8px; font-weight: bold;';
-  section.appendChild(importExportLink);
-  // --- END MODIFICATION ---
+    const section = document.createElement('section');
+    section.className = 'page';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Settings';
+    section.appendChild(heading);
 
-  
-  // Storage Stats
-  const storageStats = document.createElement('pre'); 
-  storageStats.style.marginTop = '20px';
-  storageStats.id = 'storage-stats';
-  section.appendChild(storageStats);
+    const isDark = document.body.classList.contains('dark');
+    const themeToggle = document.createElement('button');
+    themeToggle.type = 'button';
+    themeToggle.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    themeToggle.id = 'toggle-theme-btn';
+    themeToggle.className = 'edit-btn';
+    section.appendChild(themeToggle);
 
-  // ADDED: Data Security Warning
-  const warning = document.createElement('div');
-  const isEncrypted = encryptionKey !== null;
-  warning.style.cssText = `padding: 15px; background: ${isEncrypted ? '#d4edda' : '#ffe0b2'}; border: 1px solid ${isEncrypted ? '#155724' : '#ff9800'}; border-radius: 4px; margin-top: 20px; color: ${isEncrypted ? '#155724' : '#000'};`;
-  warning.innerHTML = `
-      <h3>🚨 Data Security Warning</h3>
-      <p>All localhost data is saved directly in your browser **Local Storage**. This data is **${isEncrypted ? '🔐 ENCRYPTED' : 'NOT encrypted'}**.</p>
-      <p>${isEncrypted ? 'Your data is secured using AES-GCM (256-bit) derived from your PIN. If you forget your PIN, the data is permanently lost.' : 'The data may be readable by browser extensions. Log in with a PIN to enable strong encryption.'}</p>
-      <p>Use the **Manage Data (Import/Export)** feature regularly.</p>
-  `;
-  section.appendChild(warning);
+    const lessToggle = document.createElement('button');
+    lessToggle.type = 'button';
+    lessToggle.textContent = document.body.classList.contains('less-mode')
+        ? 'Exit "Less" Theme'
+        : 'Enable "Less" Theme';
+    lessToggle.id = 'settings-less-toggle-btn';
+    lessToggle.className = 'edit-btn';
+    section.appendChild(lessToggle);
 
-  // Clear Memory Button
-  const clearBtn = document.createElement('button'); 
-  clearBtn.textContent = '🧠 Clear Memory'; 
-  clearBtn.className = 'delete-btn';
-  clearBtn.id = 'clear-ai-memory-btn';
-  section.appendChild(clearBtn);
+    const importExportLink = document.createElement('a');
+    importExportLink.href = '#Import_Data';
+    importExportLink.textContent = 'Manage Data (Import/Export)';
+    importExportLink.className = 'edit-btn';
+    importExportLink.setAttribute('data-page-link', 'Import_Data');
+    importExportLink.style.cssText = 'display: block; text-align: center; margin-top: 12px; text-decoration: none;';
+    section.appendChild(importExportLink);
 
-  function updateStats() { 
-      let totalBytes = 0; 
-      for (let i = 0; i < localStorage.length; i++) { 
-          const key = localStorage.key(i); 
-          const value = localStorage.getItem(key) || ''; 
-          totalBytes += (key.length + value.length) * 2; 
-      } 
-      const statsEl = document.getElementById('storage-stats');
-      if (statsEl) {
-        statsEl.textContent = `--- Local Storage Usage ---\nTotal Used: ${Math.round(totalBytes/1024)} KB\nTypical Quota: ~5120 KB (5MB)`; 
-      }
-  }
+    const storageStats = document.createElement('pre');
+    storageStats.style.marginTop = '20px';
+    storageStats.id = 'storage-stats';
+    section.appendChild(storageStats);
 
-  c.innerHTML = '';
-  c.appendChild(section);
-  
-  updateStats();
+    const pagesEncrypted = isKeyEncrypted(STORAGE_KEYS.pages);
+    const isUnlocked = encryptionKey !== null;
+    const warning = document.createElement('div');
+    let bg = '#ffe0b2';
+    let border = '#ff9800';
+    let fg = '#222222';
+    let statusSummary = 'NOT encrypted';
+    let statusDetail = 'The data may be readable by browser extensions. Log in with a PIN to enable strong encryption.';
 
-  location.hash = "#settings";
+    if (isUnlocked) {
+        bg = '#d4edda';
+        border = '#155724';
+        fg = '#155724';
+        statusSummary = 'ENCRYPTED (Unlocked)';
+        statusDetail = 'Your data is secured using AES-GCM (256-bit) derived from your PIN. If you forget your PIN, the data is permanently lost.';
+    } else if (pagesEncrypted) {
+        bg = '#fff3cd';
+        border = '#ffc107';
+        fg = '#332701';
+        statusSummary = 'ENCRYPTED (Locked)';
+        statusDetail = 'Log in with your username and PIN to decrypt and edit your stored pages.';
+    }
+
+    warning.className = 'security-notice';
+    warning.style.cssText = `padding: 15px; background: ${bg}; border: 1px solid ${border}; border-radius: 4px; margin-top: 20px; color: ${fg};`;
+    warning.innerHTML = `
+      <h3>Data Security Status</h3>
+      <p>All localhost data is saved directly in your browser <strong>Local Storage</strong>. Current status: <strong>${statusSummary}</strong>.</p>
+      <p>${statusDetail}</p>
+      <p>Use <strong>Manage Data (Import/Export)</strong> regularly to keep backups.</p>
+    `;
+    section.appendChild(warning);
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.textContent = 'Clear Memory';
+    clearBtn.className = 'delete-btn';
+    clearBtn.id = 'clear-ai-memory-btn';
+    section.appendChild(clearBtn);
+
+    c.innerHTML = '';
+    c.appendChild(section);
+
+    const totalBytes = getLocalStorageBytes();
+    const quotaKB = Math.round(LOCAL_STORAGE_QUOTA_BYTES / 1024);
+    const usedKB = (totalBytes / 1024).toFixed(1);
+    const pct = Math.min((totalBytes / LOCAL_STORAGE_QUOTA_BYTES) * 100, 100).toFixed(1);
+    storageStats.textContent = `--- Local Storage Usage ---\nTotal Used: ${usedKB} KB (${pct}%)\nTypical Quota: ~${quotaKB} KB (5 MB)`;
+
+    setHashSilently('#settings');
 }
 
 function updateStorageBar() {
     const bar = document.getElementById('storage-bar-inner');
     if (!bar) return;
-    if (navigator.storage && navigator.storage.estimate) {
-      navigator.storage.estimate().then(est => {
-        const usage = est.usage || 0;
-        const quota = est.quota || 1;
-        const percent = Math.min((usage / quota) * 100, 100).toFixed(1);
-        bar.style.width = percent + '%';
-        bar.title = `Used: ${(usage / 1024).toFixed(1)} KB / ${(quota / 1024).toFixed(1)} KB`;
-      });
-    } else {
-      let totalBytes = 0;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        const value = localStorage.getItem(key) || '';
-        totalBytes += (key.length + value.length) * 2;
-      }
-      bar.style.width = '100%';
-      bar.title = `Approx. ${(totalBytes / 1024).toFixed(1)} KB used`;
-    }
-}
-
-function applyThemeFromStorage() {
-    let mode = localStorage.getItem(STORAGE_KEYS.theme);
-    if (mode === null) {
-      mode = 'dark';
-      localStorage.setItem(STORAGE_KEYS.theme, mode); 
-    }
-    document.body.classList.toggle('dark', mode === 'dark');
-}
-
-function toggleTheme() {
-    const isDark = document.body.classList.toggle('dark');
-    localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    const totalBytes = getLocalStorageBytes();
+    const pct = Math.min((totalBytes / LOCAL_STORAGE_QUOTA_BYTES) * 100, 100);
+    bar.style.width = pct.toFixed(1) + '%';
+    bar.style.backgroundColor = pct > 85 ? '#cc3333' : pct > 65 ? '#e6a700' : '';
+    const usedKB = (totalBytes / 1024).toFixed(1);
+    const quotaKB = Math.round(LOCAL_STORAGE_QUOTA_BYTES / 1024);
+    bar.title = `LocalStorage Used: ${usedKB} KB / ~${quotaKB} KB (${pct.toFixed(1)}%)`;
 }
 
 function restoreSidebarState() {
     const sidebar = document.getElementById('sidebar');
-    if (sidebar) {
-      const storedState = localStorage.getItem(STORAGE_KEYS.sidebar);
-      if (storedState === 'closed') {
-        sidebar.style.display = 'none';
-      } else {
+    if (!sidebar) return;
+    try {
+        const storedState = localStorage.getItem(STORAGE_KEYS.sidebar);
+        sidebar.style.display = storedState === 'closed' ? 'none' : 'block';
+    } catch (_) {
         sidebar.style.display = 'block';
-      }
     }
 }
 
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
-    const isOpen = sidebar.style.display === 'block';
-    if (isOpen) {
-      sidebar.style.display = 'none';
-      localStorage.setItem(STORAGE_KEYS.sidebar, 'closed');
+    const isHidden = window.getComputedStyle(sidebar).display === 'none';
+    if (isHidden) {
+        sidebar.style.display = 'block';
+        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'open'); } catch (_) {}
     } else {
-      sidebar.style.display = 'block';
-      localStorage.setItem(STORAGE_KEYS.sidebar, 'open');
+        sidebar.style.display = 'none';
+        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
     }
 }
 
 function closeSidebar() {
     const sidebar = document.getElementById('sidebar');
-    if (sidebar && sidebar.style.display === 'block') { 
-      sidebar.style.display = 'none';
-      localStorage.setItem(STORAGE_KEYS.sidebar, 'closed');
+    if (sidebar && window.getComputedStyle(sidebar).display !== 'none') {
+        sidebar.style.display = 'none';
+        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
     }
 }
 
 function setupAuth() {
-  const s = {
-    modal: 'auth-modal', 
-    username: 'auth-username', 
-    pin: 'auth-pin', 
-    title: 'auth-modal-title', 
-    createLink: 'create-account-link',
-    loginLink: 'login-link', 
-    logoutLink: 'logout-link', 
-    userStatus: 'user-status',
-    submitBtn: 'submit-auth', 
-    cancelBtn: 'cancel-auth'
-  };
+    const s = {
+        modal: 'auth-modal',
+        username: 'auth-username',
+        pin: 'auth-pin',
+        title: 'auth-modal-title',
+        createLink: 'create-account-link',
+        loginLink: 'login-link',
+        logoutLink: 'logout-link',
+        userStatus: 'user-status',
+        submitBtn: 'submit-auth',
+        cancelBtn: 'cancel-auth'
+    };
 
-  async function getAllUsers() { 
-    return await loadData(STORAGE_KEYS.users, []); 
-  }
-  
-  async function saveAllUsers(users) { 
-    await saveData(STORAGE_KEYS.users, users); 
-  }
-  
-  function updateUserStatus() {
-    const user = getCurrentUser();
-    const el = document.getElementById(s.userStatus);
-    if (el) {
-      el.textContent = user ? `Logged in as ${user.name}` : 'Not logged in';
-    }
-  }
-
-  function updateAuthUI() {
-    const user = getCurrentUser();
-    document.getElementById(s.createLink)?.classList.toggle('hidden', !!user);
-    document.getElementById(s.loginLink)?.classList.toggle('hidden', !!user);
-    document.getElementById(s.logoutLink)?.classList.toggle('hidden', !user);
-    
-    const profileLink = document.getElementById('profile-link');
-    if (profileLink) {
-      profileLink.classList.toggle('hidden', !user);
-    }
-  }
-
-  function showModal(isLogin = false) {
-    const modal = document.getElementById(s.modal);
-    const usernameInput = document.getElementById(s.username);
-    const pinInput = document.getElementById(s.pin);
-    const titleEl = document.getElementById(s.title);
-    
-    if (titleEl) {
-      titleEl.textContent = isLogin ? "Log In" : "Create Account";
-    }
-    if (usernameInput) usernameInput.value = "";
-    if (pinInput) pinInput.value = ""; 
-    if (modal) modal.style.display = 'block';
-    
-    setTimeout(() => document.getElementById(s.username)?.focus(), 50);
-  }
-
-  function closeModal() {
-    const modal = document.getElementById(s.modal);
-    if (modal) modal.style.display = 'none';
-  }
-  
-  async function submitAuth() { 
-    const input = document.getElementById(s.username);
-    const pinInput = document.getElementById(s.pin);
-    const name = input ? input.value.trim() : '';
-    const pin = pinInput ? pinInput.value.trim() : '';
-
-    if (!name || !pin) { 
-      console.error("Please enter both username and PIN."); 
-      speak("Please enter both username and PIN."); 
-      return; 
-    }
-    
-    const enteredPinHash = await hashPin(pin);
-    if (!enteredPinHash) { 
-      console.error("Hashing failed."); 
-      speak("Error: Pin hashing failed."); 
-      return; 
+    async function getAllUsers() {
+        return await loadData(STORAGE_KEYS.users, []);
     }
 
-    const users = await getAllUsers();
-    let selectedUser = null;
-    
-    // Programmatic verification loop
-    for (let i = 0; i < users.length; i++) {
-      if (users[i] && users[i].name && users[i].name.toLowerCase() === name.toLowerCase()) {
-        selectedUser = users[i];
-        break;
-      }
+    async function saveAllUsers(users) {
+        return await saveData(STORAGE_KEYS.users, users);
     }
-    
-    // Localized Secondary Vault Synchronization 
-    if (!selectedUser) {
-      const structuralBackup = localStorage.getItem('mev_wiki_user_' + name.toLowerCase());
-      if (structuralBackup) {
-        try {
-          selectedUser = JSON.parse(structuralBackup);
-          users.push(selectedUser);
-          await saveAllUsers(users);
-          console.log('📦 Profile synchronization restored from localized secondary storage.');
-        } catch (err) {
-          console.error('Failed to parse synchronized backup registry:', err);
+
+    function updateUserStatus() {
+        const user = getCurrentUser();
+        const el = document.getElementById(s.userStatus);
+        if (!el) return;
+        if (!user) {
+            el.textContent = 'Not logged in';
+        } else if (!encryptionKey && (isKeyEncrypted(STORAGE_KEYS.pages) || isKeyEncrypted(STORAGE_KEYS.users))) {
+            el.textContent = `Locked (${user.name} — Log In to unlock)`;
+        } else {
+            el.textContent = `Logged in as ${user.name}`;
         }
-      }
-    }
-    
-    const titleContext = document.getElementById('auth-modal-title');
-    const isExplicitCreateAction = titleContext && titleContext.textContent === 'Create Account';
-    
-    if (!selectedUser && !isExplicitCreateAction) {
-      console.error('❌ Checkpoint: Login attempt on an unrecognized local state profile.');
-      speak('Account not found. Please verify your username entry.');
-      return;
     }
 
-    let saltArrayBuffer;
-    let isNewUser = false;
+    function updateAuthUI() {
+        const user = getCurrentUser();
+        const locked = Boolean(user && !encryptionKey && (isKeyEncrypted(STORAGE_KEYS.pages) || isKeyEncrypted(STORAGE_KEYS.users)));
+        document.getElementById(s.createLink)?.classList.toggle('hidden', Boolean(user && !locked));
+        document.getElementById(s.loginLink)?.classList.toggle('hidden', Boolean(user && !locked));
+        document.getElementById(s.logoutLink)?.classList.toggle('hidden', !user);
+        document.getElementById('profile-link')?.classList.toggle('hidden', !user);
+    }
 
-    if (!selectedUser) {
-      // --- UNIFIED PROFILE CREATION ---
-      isNewUser = true;
-      const salt = crypto.getRandomValues(new Uint8Array(CRYPTO_CONFIG.saltLength));
-      saltArrayBuffer = salt.buffer;
-      const saltB64 = arrayBufferToBase64(saltArrayBuffer);
-      
-      selectedUser = { 
-        name: name, 
-        joined: new Date().toISOString(), 
-        edits: [],
-        pinHash: enteredPinHash, 
-        crypto: { salt: saltB64 } 
-      }; 
-      users.push(selectedUser);
-    } else {
-      // --- UNIFIED PROFILE LOGIN ---
-      if (!selectedUser.pinHash || selectedUser.pinHash !== enteredPinHash) {
-        console.error("❌ Invalid PIN."); 
-        speak("Invalid PIN."); 
-        return; 
-      }
-      if (!selectedUser.crypto || !selectedUser.crypto.salt) {
-        console.error("❌ User found but missing crypto parameters."); 
-        speak("User data is incomplete.");
-        return;
-      }
-      saltArrayBuffer = base64ToArrayBuffer(selectedUser.crypto.salt);
+    function showModal(isLogin = false) {
+        const modal = document.getElementById(s.modal);
+        const usernameInput = document.getElementById(s.username);
+        const pinInput = document.getElementById(s.pin);
+        const titleEl = document.getElementById(s.title);
+
+        if (titleEl) {
+            titleEl.textContent = isLogin ? 'Log In' : 'Create Account';
+        }
+        if (usernameInput) usernameInput.value = '';
+        if (pinInput) pinInput.value = '';
+        if (modal) {
+            modal.style.display = 'block';
+            modal.setAttribute('aria-hidden', 'false');
+        }
+        setTimeout(() => document.getElementById(s.username)?.focus(), 50);
     }
-    
-    // --- PROGRAMMATIC ENCRYPTION KEY DERIVATION ---
-    try {
-      const key = await deriveKey(pin, saltArrayBuffer);
-      encryptionKey = key; 
-      console.log("✅ Encryption key derived and set for session.");
-    } catch(e) {
-      console.error("❌ Key derivation failed:", e);
-      speak("Critical error during key derivation. Cannot log in.");
-      encryptionKey = null;
-      return;
+
+    function closeModal() {
+        const modal = document.getElementById(s.modal);
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
     }
-    
-    // --- PERSISTENCE STATE SYNCHRONIZATION ---
-    if (isNewUser) {
-      await saveAllUsers(users); 
-      localStorage.setItem('mev_wiki_user_' + name.toLowerCase(), JSON.stringify(selectedUser));
-      console.log(`✅ Account created and encrypted storage initiated for ${name}`);
-      speak(`Account created and encrypted storage initiated for ${name}.`);
+
+    async function submitAuth() {
+        const input = document.getElementById(s.username);
+        const pinInput = document.getElementById(s.pin);
+        const name = input ? input.value.trim() : '';
+        const pin = pinInput ? pinInput.value.trim() : '';
+
+        if (!name || !pin) {
+            console.error('Please enter both username and PIN.');
+            speak('Please enter both username and PIN.');
+            return;
+        }
+
+        const enteredPinHash = await hashPin(pin);
+        if (!enteredPinHash) {
+            console.error('Hashing failed (Web Crypto unavailable).');
+            speak('Error: Pin hashing failed.');
+            return;
+        }
+
+        const titleContext = document.getElementById(s.title);
+        const isExplicitCreateAction = Boolean(titleContext && titleContext.textContent === 'Create Account');
+        const backupKey = 'mev_wiki_user_' + name.toLowerCase();
+
+        // Read existing users safely (may be empty if encrypted and locked).
+        let users = await getAllUsers();
+        let selectedUser = Array.isArray(users)
+            ? users.find((u) => u && u.name && u.name.toLowerCase() === name.toLowerCase()) || null
+            : null;
+
+        // Read-only secondary vault lookup (NEVER write wiki_users before PIN verification & decryption)
+        let fromBackup = false;
+        if (!selectedUser) {
+            try {
+                const rawBackup = localStorage.getItem(backupKey);
+                if (rawBackup) {
+                    const parsedBackup = JSON.parse(rawBackup);
+                    if (parsedBackup && parsedBackup.name && parsedBackup.crypto && parsedBackup.crypto.salt) {
+                        selectedUser = parsedBackup;
+                        fromBackup = true;
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to parse secondary user backup:', err);
+            }
+        }
+
+        if (isExplicitCreateAction && selectedUser) {
+            console.error('Account already exists for this username.');
+            speak('Account already exists. Please log in instead.');
+            return;
+        }
+
+        if (!selectedUser && !isExplicitCreateAction) {
+            console.error('Account not found for login attempt.');
+            speak('Account not found. Please verify your username entry.');
+            return;
+        }
+
+        let saltArrayBuffer;
+        let isNewUser = false;
+
+        if (!selectedUser) {
+            if (!encryptionKey && (isKeyEncrypted(STORAGE_KEYS.users) || isKeyEncrypted(STORAGE_KEYS.pages))) {
+                console.error('Existing storage is encrypted. Log in with the existing PIN first.');
+                speak('Existing storage is locked. Log in with your existing PIN first.');
+                return;
+            }
+            isNewUser = true;
+            const salt = crypto.getRandomValues(new Uint8Array(CRYPTO_CONFIG.saltLength));
+            saltArrayBuffer = salt.buffer;
+            const saltB64 = arrayBufferToBase64(saltArrayBuffer);
+            selectedUser = {
+                name,
+                joined: new Date().toISOString(),
+                edits: [],
+                pinHash: enteredPinHash,
+                crypto: { salt: saltB64 }
+            };
+        } else {
+            if (!selectedUser.pinHash || selectedUser.pinHash !== enteredPinHash) {
+                console.error('❌ Invalid PIN.');
+                speak('Invalid PIN.');
+                return;
+            }
+            if (!selectedUser.crypto || !selectedUser.crypto.salt) {
+                console.error('❌ User found but missing crypto parameters.');
+                speak('User data is incomplete.');
+                return;
+            }
+            saltArrayBuffer = base64ToArrayBuffer(selectedUser.crypto.salt);
+        }
+
+        let derivedKey;
+        try {
+            derivedKey = await deriveKey(pin, saltArrayBuffer);
+        } catch (e) {
+            console.error('❌ Key derivation failed:', e);
+            speak('Critical error during key derivation. Cannot log in.');
+            return;
+        }
+
+        // Verify derived key can actually decrypt existing encrypted storage before committing session
+        const previousKey = encryptionKey;
+        encryptionKey = derivedKey;
+        if (!isNewUser && isKeyEncrypted(STORAGE_KEYS.users)) {
+            const unlockedUsers = await getAllUsers();
+            if (!Array.isArray(unlockedUsers) || unlockedUsers.length === 0) {
+                encryptionKey = previousKey;
+                console.error('❌ Unable to decrypt user vault with derived key.');
+                speak('Could not unlock encrypted data. Verify your PIN.');
+                return;
+            }
+            users = unlockedUsers;
+            const existingDecrypted = users.find((u) => u && u.name && u.name.toLowerCase() === name.toLowerCase());
+            if (existingDecrypted) {
+                selectedUser = existingDecrypted;
+                fromBackup = false;
+            }
+        }
+
+        if (isNewUser || fromBackup) {
+            const updatedUsers = Array.isArray(users) ? [...users] : [];
+            if (!updatedUsers.some((u) => u && u.name && u.name.toLowerCase() === name.toLowerCase())) {
+                updatedUsers.push(selectedUser);
+            }
+            const ok = await saveAllUsers(updatedUsers);
+            if (!ok) {
+                encryptionKey = previousKey;
+                return;
+            }
+            try {
+                localStorage.setItem(backupKey, JSON.stringify(selectedUser));
+            } catch (_) {}
+        }
+
+        // Store session metadata without duplicating pinHash inside wiki_current_user
+        const sessionUser = {
+            name: selectedUser.name,
+            joined: selectedUser.joined,
+            edits: Array.isArray(selectedUser.edits) ? selectedUser.edits : [],
+            crypto: selectedUser.crypto
+        };
+        try {
+            localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
+        } catch (_) {}
+
+        if (isNewUser) {
+            // Re-save existing unencrypted pages under encryption on new account creation
+            const existingPages = await loadData(STORAGE_KEYS.pages, {});
+            if (Object.keys(existingPages).length > 0 && !isKeyEncrypted(STORAGE_KEYS.pages)) {
+                await saveData(STORAGE_KEYS.pages, existingPages);
+            }
+            speak(`Account created and encrypted storage initiated for ${name}.`);
+        } else {
+            speak(`Logged in as ${selectedUser.name}.`);
+        }
+
+        closeModal();
+        updateAuthUI();
+        updateUserStatus();
+        updateStorageBar();
+        await updatePageListSidebar();
+        await generatePageButtonsFindView();
+        await showPage('Main_Page');
     }
-    
-    localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(selectedUser));
-    closeModal();
-    updateAuthUI();
+
+    function logout() {
+        encryptionKey = null;
+        window.userCrypto = null;
+        try {
+            localStorage.removeItem(STORAGE_KEYS.currentUser);
+        } catch (_) {}
+        updateAuthUI();
+        updateUserStatus();
+        updateStorageBar();
+        updatePageListSidebar();
+        showAbout();
+    }
+
+    document.getElementById(s.createLink)?.addEventListener('click', (e) => { e.preventDefault(); showModal(false); });
+    document.getElementById(s.loginLink)?.addEventListener('click', (e) => { e.preventDefault(); showModal(true); });
+    document.getElementById(s.logoutLink)?.addEventListener('click', (e) => { e.preventDefault(); logout(); });
+    document.getElementById(s.submitBtn)?.addEventListener('click', (e) => { e.preventDefault(); submitAuth(); });
+    document.getElementById(s.cancelBtn)?.addEventListener('click', (e) => { e.preventDefault(); closeModal(); });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.getElementById(s.modal)?.style.display === 'block') {
+            closeModal();
+        }
+    });
+
     updateUserStatus();
-    updateStorageBar();
-    await showPage("Main_Page");
-  }
-  
-  function logout() {
-    encryptionKey = null; 
-    window.userCrypto = null;
-    localStorage.removeItem(STORAGE_KEYS.currentUser);
-    console.log("Logged out. Encryption key cleared from memory.");
     updateAuthUI();
-    updateUserStatus();
-    updateStorageBar();
-    showAbout();
-  }
-  
-  // CSP-Safe Navigation Event Mappings
-  document.getElementById(s.createLink)?.addEventListener('click', e => { e.preventDefault(); showModal(false); });
-  document.getElementById(s.loginLink)?.addEventListener('click', e => { e.preventDefault(); showModal(true); });
-  document.getElementById(s.logoutLink)?.addEventListener('click', e => { e.preventDefault(); logout(); });
-  document.getElementById(s.submitBtn)?.addEventListener('click', e => { e.preventDefault(); submitAuth(); }); 
-  document.getElementById(s.cancelBtn)?.addEventListener('click', e => { e.preventDefault(); closeModal(); });
-  
-  document.addEventListener('keydown', e => { 
-    if (e.key === 'Escape' && document.getElementById(s.modal)?.style.display === 'block') {
-      closeModal(); 
-    }
-  });
 
-  updateUserStatus();
-  updateAuthUI();
-  
-  return { logout: logout };
+    return { logout, updateUserStatus, updateAuthUI };
 }
 
 async function createPage(titleFromSearch = null) {
-  setMainView(true);
-  const title = titleFromSearch || prompt("Enter new page title:");
-  if (!title || title.trim() === '') return;
+    setMainView(true);
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) {
+        speak('Storage is encrypted. Log in first to create pages.');
+        return;
+    }
 
-  // 🛡️ 1. SECURITY: Initial Perimeter Check
-  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
-  const cleanTitle = title.toString().trim();
-  const lowerTitle = cleanTitle.toLowerCase();
+    const title = titleFromSearch || prompt('Enter new page title:');
+    if (!title || title.trim() === '') return;
 
-  if (protectedKeywords.includes(lowerTitle)) {
-      handleProtectedKeyword('createPage', lowerTitle);
-      return;
-  }
-  
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const user = getCurrentUser();
-  
-  // 2. CHECK FOR EXISTING DATA
-  if (Object.prototype.hasOwnProperty.call(pages, cleanTitle)) { 
-      speak(`Page ${cleanTitle} already exists.`); 
-      window.location.hash = encodeURIComponent(cleanTitle);
-      showPage(cleanTitle); 
-      return; 
-  }
-  
-  // 🛡️ 3. SOVEREIGN ASSIGNMENT (Double-Lock Hardening)
-  // We check the key again here to clear CodeQL alerts for line 845 area
-  if (!protectedKeywords.includes(lowerTitle)) {
-      pages[cleanTitle] = { 
-          title: cleanTitle, 
-          content: `== ${cleanTitle} ==\n\nThis is your new page.`, 
-          lastEdited: new Date().toISOString(), 
-          createdBy: user ? user.name : 'Guest' 
-      };
-  } else {
-      // Emergency return if perimeter was somehow bypassed
-      return;
-  }
-  
-  // 4. PERSISTENCE
-  await saveData(STORAGE_KEYS.pages, pages); 
+    const cleanTitle = title.toString().trim();
+    const lowerTitle = cleanTitle.toLowerCase();
 
-  // 5. LOG CHANGES
-  const newChangeEntry = { 
-    type: 'create', 
-    title: cleanTitle, 
-    time: new Date().toISOString(), 
-    user: user ? user.name : 'Guest' 
-  };
-  
-  const changes = await loadData(STORAGE_KEYS.changes, []); 
-  changes.unshift(newChangeEntry);
-  await saveData(STORAGE_KEYS.changes, changes);
+    if (PROTECTED_KEYWORDS.includes(lowerTitle)) {
+        handleProtectedKeyword('createPage', lowerTitle);
+        return;
+    }
 
-  // 6. UI REFRESH
-  await updatePageListSidebar(); 
-  window.location.hash = encodeURIComponent(cleanTitle);
-  await showPage(cleanTitle);
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    const user = getCurrentUser();
+
+    if (Object.prototype.hasOwnProperty.call(pages, cleanTitle)) {
+        speak(`Page ${cleanTitle} already exists.`);
+        await showPage(cleanTitle);
+        return;
+    }
+
+    const safePages = Object.create(null);
+    Object.assign(safePages, pages);
+    safePages[cleanTitle] = {
+        title: cleanTitle,
+        content: `== ${cleanTitle} ==\n\nThis is your new page.`,
+        lastEdited: new Date().toISOString(),
+        createdBy: user ? user.name : 'Guest'
+    };
+
+    const saved = await saveData(STORAGE_KEYS.pages, safePages);
+    if (!saved) return;
+
+    const newChangeEntry = {
+        type: 'create',
+        title: cleanTitle,
+        time: new Date().toISOString(),
+        user: user ? user.name : 'Guest'
+    };
+
+    const existingChanges = await loadData(STORAGE_KEYS.changes, []);
+    const changes = Array.isArray(existingChanges) ? existingChanges : [];
+    changes.unshift(newChangeEntry);
+    if (changes.length > MAX_CHANGES_LOG) changes.length = MAX_CHANGES_LOG;
+    await saveData(STORAGE_KEYS.changes, changes);
+
+    await updatePageListSidebar();
+    if (typeof generatePageButtonsFindView === 'function') {
+        await generatePageButtonsFindView();
+    }
+    await showPage(cleanTitle);
 }
 
 async function deletePage(title) {
-  console.log("Deleting page:", title);
-  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
-  const pageKey = (title ?? '').toString().trim();
-  const lowerKey = pageKey.toLowerCase();
+    const pageKey = (title ?? '').toString().trim();
+    const lowerKey = pageKey.toLowerCase();
+    if (!pageKey) return;
 
-  if (!pageKey) return;
-  if (protectedKeywords.includes(lowerKey)) {
-      handleProtectedKeyword('deletePage', lowerKey);
-      return;
-  }
+    if (PROTECTED_KEYWORDS.includes(lowerKey)) {
+        handleProtectedKeyword('deletePage', lowerKey);
+        return;
+    }
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) {
+        speak('Storage is encrypted. Log in first to delete pages.');
+        return;
+    }
 
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const changes = await loadData(STORAGE_KEYS.changes, []); 
-  const user = getCurrentUser();
-  
-  if (!window.confirm(`Are you sure you want to delete the page "${pageKey}"? This cannot be undone.`)) { return; }
-  
-  if (!Object.prototype.hasOwnProperty.call(pages, pageKey)) {
-      speak(`Page ${pageKey} not found.`);
-      return;
-  }
-  
-  const safePages = Object.create(null);
-  Object.assign(safePages, pages);
-  delete safePages[pageKey];
-  await saveData(STORAGE_KEYS.pages, safePages);
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    const user = getCurrentUser();
 
-  const newChangeEntry = { 
-      type:'delete', 
-      title, 
-      time:new Date().toISOString(), 
-      user:user ? user.name : 'Guest' 
-  };
-  
-  changes.unshift(newChangeEntry);
-  await saveData(STORAGE_KEYS.changes, changes);
+    if (!window.confirm(`Are you sure you want to delete the page "${pageKey}"? This cannot be undone.`)) {
+        return;
+    }
 
-  if (user) {
-      let users = await loadData(STORAGE_KEYS.users, []);
-      const userIndex = users.findIndex(u => u.name === user.name);
+    if (!Object.prototype.hasOwnProperty.call(pages, pageKey)) {
+        speak(`Page ${pageKey} not found.`);
+        return;
+    }
 
-      if (userIndex !== -1) {
-          let userToUpdate = users[userIndex];
-          if (!userToUpdate.edits) userToUpdate.edits = [];
-          userToUpdate.edits.unshift(newChangeEntry); 
-          await saveData(STORAGE_KEYS.users, users);
-          localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(userToUpdate));
-      }
-  }
-  
-  await updatePageListSidebar(); 
-  if (typeof generatePageButtonsFindView === 'function') {
-      await generatePageButtonsFindView();
-  }
-  
-  console.log(`✅ Page "${title}" deleted.`);
-  speak(`Page ${title} deleted.`);
-  await showRecent();
+    const safePages = Object.create(null);
+    Object.assign(safePages, pages);
+    delete safePages[pageKey];
+    const saved = await saveData(STORAGE_KEYS.pages, safePages);
+    if (!saved) return;
+
+    const newChangeEntry = {
+        type: 'delete',
+        title: pageKey,
+        time: new Date().toISOString(),
+        user: user ? user.name : 'Guest'
+    };
+
+    const existingChanges = await loadData(STORAGE_KEYS.changes, []);
+    const changes = Array.isArray(existingChanges) ? existingChanges : [];
+    changes.unshift(newChangeEntry);
+    if (changes.length > MAX_CHANGES_LOG) changes.length = MAX_CHANGES_LOG;
+    await saveData(STORAGE_KEYS.changes, changes);
+
+    if (user) {
+        await recordUserEdit(user.name, newChangeEntry);
+    }
+
+    await updatePageListSidebar();
+    if (typeof generatePageButtonsFindView === 'function') {
+        await generatePageButtonsFindView();
+    }
+
+    console.log(`✅ Page "${pageKey}" deleted.`);
+    speak(`Page ${pageKey} deleted.`);
+    await showRecent();
 }
 
-
 async function savePage(title) {
-  console.log("Saving page:", title);
-  
-  // 🛡️ 1. SECURITY: Initial Perimeter Check
-  const protectedKeywords = ['__proto__', 'constructor', 'prototype'];
-  
-  // Sanitize input to block hidden bypasses
-  const cleanTitle = title.toString().toLowerCase().trim();
-  
-  if (protectedKeywords.includes(cleanTitle)) {
-      handleProtectedKeyword('savePage', cleanTitle);
-      return;
-  }
+    const pageKey = (title ?? '').toString().trim();
+    const lowerKey = pageKey.toLowerCase();
+    if (!pageKey) return;
 
-  // 2. DATA PREPARATION
-  const pages = await loadData(STORAGE_KEYS.pages, {}); 
-  const user = getCurrentUser();
-  const editor = document.querySelector('.editor');
-  if (!editor) { console.error("Editor not found."); return; }
-  
-  const rawContent = editor.value;
-
-  // 🛡️ 3. SOVEREIGN ASSIGNMENT (Null-Prototype Copy & Fresh Object - Resolves Alerts #66-#68)
-  const pageKey = title.toString().trim();
-  if (protectedKeywords.includes(pageKey.toLowerCase())) {
-      return;
-  }
-
-  const safePages = Object.create(null);
-  Object.assign(safePages, pages);
-  safePages[pageKey] = {
-      content: rawContent,
-      lastEdited: new Date().toISOString(),
-      createdBy: user ? user.name : 'Guest'
-  };
-  
-  // 4. PERSISTENCE
-  await saveData(STORAGE_KEYS.pages, safePages); 
-
-  // 5. UPDATE CONTRIBUTION HISTORY
-  const newChangeEntry = { 
-    type: 'edit', 
-    title, 
-    time: new Date().toISOString(), 
-    user: user ? user.name : 'Guest' 
-  };
-  
-  if (user) {
-    let users = await loadData(STORAGE_KEYS.users, []);
-    const userIndex = users.findIndex(u => u.name === user.name);
-    if (userIndex !== -1) {
-        let userToUpdate = users[userIndex];
-        if (!userToUpdate.edits) userToUpdate.edits = [];
-        userToUpdate.edits.unshift(newChangeEntry);
-        await saveData(STORAGE_KEYS.users, users);
-        localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(userToUpdate));
+    if (PROTECTED_KEYWORDS.includes(lowerKey)) {
+        handleProtectedKeyword('savePage', lowerKey);
+        return;
     }
-  }
+    if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) {
+        speak('Storage is encrypted. Log in first to save changes.');
+        return;
+    }
 
-  // 6. UPDATE RECENT CHANGES
-  const changes = await loadData(STORAGE_KEYS.changes, []); 
-  changes.unshift(newChangeEntry);
-  await saveData(STORAGE_KEYS.changes, changes); 
-  
-  console.log("✅ Page saved.");
-  speak(`Page ${title} saved.`);
-  
-  // 7. UI REFRESH
-  await updatePageListSidebar(); 
-  if (typeof generatePageButtonsFindView === 'function') {
-      await generatePageButtonsFindView(); 
-  }
+    const editor = document.querySelector('.editor');
+    if (!editor) {
+        console.error('Editor not found.');
+        return;
+    }
 
-  // 8. NAVIGATION
-  setTimeout(async () => {
-      window.location.hash = encodeURIComponent(title);
-      await showPage(title);
-  }, 100);
+    const pages = await loadData(STORAGE_KEYS.pages, {});
+    const existingPage = Object.prototype.hasOwnProperty.call(pages, pageKey) ? pages[pageKey] : null;
+    const user = getCurrentUser();
+    const rawContent = editor.value;
+    const editorName = user ? user.name : 'Guest';
+
+    const safePages = Object.create(null);
+    Object.assign(safePages, pages);
+    safePages[pageKey] = {
+        title: pageKey,
+        content: rawContent,
+        lastEdited: new Date().toISOString(),
+        createdBy: (existingPage && existingPage.createdBy) ? existingPage.createdBy : editorName,
+        lastEditedBy: editorName
+    };
+
+    const saved = await saveData(STORAGE_KEYS.pages, safePages);
+    if (!saved) return;
+
+    const newChangeEntry = {
+        type: 'edit',
+        title: pageKey,
+        time: new Date().toISOString(),
+        user: editorName
+    };
+
+    if (user) {
+        await recordUserEdit(user.name, newChangeEntry);
+    }
+
+    const existingChanges = await loadData(STORAGE_KEYS.changes, []);
+    const changes = Array.isArray(existingChanges) ? existingChanges : [];
+    changes.unshift(newChangeEntry);
+    if (changes.length > MAX_CHANGES_LOG) changes.length = MAX_CHANGES_LOG;
+    await saveData(STORAGE_KEYS.changes, changes);
+
+    console.log(`✅ Page "${pageKey}" saved.`);
+    speak(`Page ${pageKey} saved.`);
+
+    await updatePageListSidebar();
+    if (typeof generatePageButtonsFindView === 'function') {
+        await generatePageButtonsFindView();
+    }
+    await showPage(pageKey);
+}
+
+async function recordUserEdit(username, entry) {
+    const users = await loadData(STORAGE_KEYS.users, []);
+    if (!Array.isArray(users)) return;
+    const userIndex = users.findIndex((u) => u && u.name === username);
+    if (userIndex === -1) return;
+
+    const userToUpdate = users[userIndex];
+    if (!Array.isArray(userToUpdate.edits)) userToUpdate.edits = [];
+    userToUpdate.edits.unshift(entry);
+    if (userToUpdate.edits.length > MAX_CHANGES_LOG) userToUpdate.edits.length = MAX_CHANGES_LOG;
+    await saveData(STORAGE_KEYS.users, users);
+
+    try {
+        const sessionUser = {
+            name: userToUpdate.name,
+            joined: userToUpdate.joined,
+            edits: userToUpdate.edits,
+            crypto: userToUpdate.crypto
+        };
+        localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
+    } catch (_) {}
 }
 
 async function handleSettingsAction(e) {
-  const target = e.target;
-  if (target.id === 'toggle-theme-btn') {
-      toggleTheme();
-  // --- START MODIFICATION: REMOVE OLD IMPORT/EXPORT LOGIC ---
-  } else if (target.id === 'clear-ai-memory-btn') {
-      localStorage.removeItem(STORAGE_KEYS.knowledge); 
-      await saveData(STORAGE_KEYS.knowledge, {});
-      console.log(' memory cleared.'); 
-      speak(" memory cleared.");
-      // Re-run showSettings to update the stats and warning section
-      await showSettings(); 
-  }
-  // --- END MODIFICATION ---
+    const target = e.target;
+    if (!target) return;
+    if (target.id === 'toggle-theme-btn') {
+        toggleTheme();
+    } else if (target.id === 'settings-less-toggle-btn') {
+        toggleLessMode();
+        target.textContent = document.body.classList.contains('less-mode')
+            ? 'Exit "Less" Theme'
+            : 'Enable "Less" Theme';
+    } else if (target.id === 'clear-ai-memory-btn') {
+        if (!window.confirm('Clear stored local knowledge/memory?')) return;
+        const ok = await saveData(STORAGE_KEYS.knowledge, {});
+        if (ok) {
+            speak('Memory cleared.');
+            await showSettings();
+        }
+    }
 }
 
-(function initSovereignSplash() {
-    const HUMAN_KEY = 'mev_human_verified';
-
-    // Helper to hide splash and navigate
-    function exitSplash(hash) {
-        localStorage.setItem(HUMAN_KEY, 'true');
-        const splash = document.getElementById('mev-splash-screen');
-        if (splash) splash.style.display = 'none';
-        
-        // Ensure proper hash formatting
-        const targetHash = hash.startsWith('#') ? hash : `#${hash}`;
-        window.location.hash = targetHash;
-        
-        if (typeof window.showPage === 'function') {
-            window.showPage(decodeURIComponent(targetHash.substring(1)));
-        }
-    }
-
-    function createSplashButton(title, hash) {
-        const li = document.createElement('li');
-        const button = document.createElement('button');
-        button.textContent = title.replace(/_/g, ' ');
-        button.className = 'mev-button';
-        button.type = 'button'; // Prevents button from submitting forms
-        
-        button.addEventListener('click', () => exitSplash(hash));
-        
-        li.appendChild(button);
-        return li;
-    }
-
-    async function setupSplash() {
-        const listEl = document.getElementById('page-list-splash');
-        const inputEl = document.getElementById('filterInput-splash');
-        const formEl = document.getElementById('splash-form');
-        if (!listEl) return;
-
-        // 1. Clear and Load Data
-        listEl.innerHTML = '';
-        const pages = await loadData(STORAGE_KEYS.pages, {});
-        const fragment = document.createDocumentFragment();
-
-        // 2. Add Static & Dynamic Links to a Fragment (Performance Boost)
-        const staticLinks = [{ title: "Main_Page", hash: "Main_Page" }];
-        const titles = Object.keys(pages).filter(t => t !== "Main_Page").sort();
-
-        staticLinks.forEach(link => fragment.appendChild(createSplashButton(link.title, link.hash)));
-        titles.forEach(title => fragment.appendChild(createSplashButton(title, title)));
-
-        listEl.appendChild(fragment);
-
-        // 3. Fix the "Enter Key" Refresh (Form Submission)
-        formEl?.addEventListener('submit', (e) => {
-            e.preventDefault(); // Stop the page refresh
-            const firstVisible = listEl.querySelector('li:not([style*="display: none"]) button');
-            if (firstVisible) {
-                firstVisible.click(); // Open the first result found
-            }
-        });
-
-        // 4. Search Filter Logic
-        inputEl?.addEventListener('input', function() {
-            const filter = this.value.toLowerCase();
-            const items = listEl.querySelectorAll('li');
-            
-            items.forEach(li => {
-                const text = li.textContent.toLowerCase();
-                li.style.display = text.includes(filter) ? "block" : "none";
-            });
-        });
-    }
-
-    // Initialize
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', setupSplash);
-    } else {
-        setupSplash();
-    }
-})();
-
 if (themeBtn) {
-    // Check for saved preference
-    if (localStorage.getItem('mev_theme') === 'less') {
-        document.body.classList.add('less-mode');
-        themeBtn.textContent = 'Standard UI';
-    }
-
-    themeBtn.addEventListener('click', () => {
-        const isLess = document.body.classList.toggle('less-mode');
-        
-        if (isLess) {
-            localStorage.setItem('mev_theme', 'less');
-            themeBtn.textContent = 'Standard UI';
-        } else {
-            localStorage.setItem('mev_theme', 'standard');
-            themeBtn.textContent = 'Toggle "Less" Theme';
-        }
-    });
+    applyLessModeFromStorage();
+    themeBtn.addEventListener('click', toggleLessMode);
 }
 
 document.addEventListener('click', async (e) => {
-    // 1. Handle "Less" Theme Toggle
-    if (e.target && e.target.id === 'toggle-theme-btn') {
-        const isLess = document.body.classList.toggle('less-mode');
-        localStorage.setItem('wiki_theme_less', isLess ? 'enabled' : 'disabled');
-        e.target.textContent = isLess ? '🌖 Switch to Full Theme' : '🌗 Toggle Less Theme';
-    }
+    const target = e.target;
+    if (!target) return;
 
-    // 2. Handle Import Data Button Trigger
-    if (e.target && e.target.id === 'import-trigger-btn') {
+    if (target.id === 'import-trigger-btn') {
         document.getElementById('import-file-input')?.click();
-    }
-
-    // 2b. Handle Import/Export Page Buttons (CSP-safe)
-    if (e.target && e.target.id === 'run-import-btn') {
+    } else if (target.id === 'run-import-btn') {
         if (typeof runImport === 'function') runImport();
-    }
-    if (e.target && e.target.id === 'export-content-btn') {
+    } else if (target.id === 'export-content-btn') {
         if (typeof exportData === 'function') exportData(true);
-    }
-    if (e.target && e.target.id === 'export-full-btn') {
+    } else if (target.id === 'export-full-btn') {
         if (typeof exportData === 'function') exportData(false);
-    }
-
-    // 3. Handle Export Data Button
-    if (e.target && e.target.id === 'export-data-btn') {
+    } else if (target.id === 'export-data-btn') {
+        if (!encryptionKey && isKeyEncrypted(STORAGE_KEYS.pages)) {
+            speak('Storage is encrypted. Log in first before exporting.');
+            return;
+        }
         const pages = await loadData(STORAGE_KEYS.pages, {});
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({pages}));
+        const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ pages }));
         const downloadAnchor = document.createElement('a');
-        downloadAnchor.setAttribute("href", dataStr);
-        downloadAnchor.setAttribute("download", "mev_sovereign_backup.json");
+        downloadAnchor.setAttribute('href', dataStr);
+        downloadAnchor.setAttribute('download', 'mev_sovereign_backup.json');
         document.body.appendChild(downloadAnchor);
         downloadAnchor.click();
         downloadAnchor.remove();
     }
 });
 
-(function initThemeState() {
-    if (localStorage.getItem('wiki_theme_less') === 'enabled') {
-        document.body.classList.add('less-mode');
-    }
-})();
+// Sovereign Local Storage Data Serialization Modules (XML-escaped)
+function escapeXML(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+}
 
-// Duplicate #restore-perimeter-btn listener consolidated at top of file.
-
-// Sovereign Local Storage Data Serialization Modules
 const SovereignDataStreams = {
-  // Generates fresh raw XML documentation from active variables
-  generateXML: function() {
-    try {
-      let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<sovereign_database>\n';
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        const val = localStorage.getItem(key) || '';
-        const safeKey = key.replace(/[^a-zA-Z0-9_]/g, 'node_');
-        const safeVal = val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        xml += `  <variable id="${safeKey}">${safeVal}</variable>\n`;
-      }
-      xml += '</sovereign_database>';
-      return xml;
-    } catch(err) {
-      return `<error>${err.message}</error>`;
-    }
-  },
-
-  // Formats cached updates or post elements into valid RSS channel tags for the feed readers
-  generateRSS: function() {
-    try {
-      const rawFeed = localStorage.getItem('mev_rss_cache') || localStorage.getItem('recent_posts') || '';
-      if (rawFeed.trim().startsWith('<?xml') || rawFeed.trim().startsWith('<rss')) {
-        return rawFeed; // Returns intact structured xml data stream if already formatted
-      }
-      // Fallback: build an on-the-fly channel matrix directly out of text keys or parameters
-      let rss = '<?xml version="2.0" encoding="UTF-8" ?>\n<rss version="2.0">\n<channel>\n';
-      rss += '  <title>Sovereign Feed Stream</title>\n  <link>#recent</link>\n';
-      rss += '  <description>Self-Hosted RSS Feed</description>\n';
-      
-      // Look for individual structured feed payloads if stored independently
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key.startsWith('post_') || key.startsWith('feed_')) {
-          try {
-            const item = JSON.parse(localStorage.getItem(key));
-            rss += '  <item>\n';
-            rss += `    <title>${item.title || 'Untitled Update'}</title>\n`;
-            rss += `    <link>${item.link || '#'}</link>\n`;
-            rss += `    <description>${item.description || ''}</description>\n`;
-            rss += '  </item>\n';
-          } catch(e) {}
-        }
-      }
-      rss += '</channel>\n</rss>';
-      return rss;
-    } catch(err) {
-      return '<?xml version="1.0"?><error>RSS generation failure</error>';
-    }
-  },
-
-  // Aggregates full localStorage database variables cleanly into a pure JSON schema object
-  generateJSON: function() {
-    try {
-      const dbMatrix = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        const val = localStorage.getItem(key);
+    generateXML: function () {
         try {
-          dbMatrix[key] = JSON.parse(val);
-        } catch(e) {
-          dbMatrix[key] = val;
+            let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<sovereign_database>\n';
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i) || '';
+                const val = localStorage.getItem(key) || '';
+                const safeKey = escapeXML(key.replace(/[^a-zA-Z0-9_-]/g, '_'));
+                xml += `  <variable id="${safeKey}">${escapeXML(val)}</variable>\n`;
+            }
+            xml += '</sovereign_database>';
+            return xml;
+        } catch (err) {
+            return `<error>${escapeXML(err.message)}</error>`;
         }
-      }
-      return JSON.stringify(dbMatrix, null, 2);
-    } catch(err) {
-      return JSON.stringify({ error: err.message });
+    },
+
+    generateRSS: function () {
+        try {
+            const rawFeed = localStorage.getItem('mev_rss_cache') || localStorage.getItem('recent_posts') || '';
+            if (rawFeed.trim().startsWith('<?xml') || rawFeed.trim().startsWith('<rss')) {
+                return rawFeed;
+            }
+            let rss = '<?xml version="1.0" encoding="UTF-8" ?>\n<rss version="2.0">\n<channel>\n';
+            rss += '  <title>Sovereign Feed Stream</title>\n  <link>#recent</link>\n';
+            rss += '  <description>Self-Hosted RSS Feed</description>\n';
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i) || '';
+                if (key.startsWith('post_') || key.startsWith('feed_')) {
+                    try {
+                        const item = JSON.parse(localStorage.getItem(key) || '{}');
+                        rss += '  <item>\n';
+                        rss += `    <title>${escapeXML(item.title || 'Untitled Update')}</title>\n`;
+                        rss += `    <link>${escapeXML(item.link || '#')}</link>\n`;
+                        rss += `    <description>${escapeXML(item.description || '')}</description>\n`;
+                        rss += '  </item>\n';
+                    } catch (_) {}
+                }
+            }
+            rss += '</channel>\n</rss>';
+            return rss;
+        } catch (_) {
+            return '<?xml version="1.0"?><error>RSS generation failure</error>';
+        }
+    },
+
+    generateJSON: function () {
+        try {
+            const dbMatrix = Object.create(null);
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i) || '';
+                if (PROTECTED_KEYWORDS.includes(key.toLowerCase())) continue;
+                const val = localStorage.getItem(key);
+                try {
+                    dbMatrix[key] = JSON.parse(val);
+                } catch (_) {
+                    dbMatrix[key] = val;
+                }
+            }
+            return JSON.stringify(dbMatrix, null, 2);
+        } catch (err) {
+            return JSON.stringify({ error: err.message });
+        }
     }
-  }
 };
 
-// Export internally to keep scripts self-contained or make globally available to readers
 if (typeof window !== 'undefined') {
-  window.SovereignDataStreams = SovereignDataStreams;
+    window.SovereignDataStreams = SovereignDataStreams;
 }
