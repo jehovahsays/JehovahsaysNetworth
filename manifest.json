@@ -2,7 +2,7 @@
   "name": "localhost knowledge base",
   "short_name": "MEV-S",
   "description": "Sovereign AI Internal Subconscious (Localhost Edition)",
-  "version": "1.6.7",
+  "version": "1.6.9",
   "start_url": "index.html#search",
   "display": "standalone",
   "scope": "./",

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Survival Hub - JehovahsaysNetworth v1.6.9</title>
+<style>
+  :root { --bg: #0b0f14; --panel: #131a22; --text: #e6edf3; --accent: #3fb950; --border: #263241; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+  h1 { color: var(--accent); margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+  a.tile { display: block; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-decoration: none; color: var(--text); }
+  a.tile h2 { margin: 0 0 8px 0; font-size: 1.15rem; color: var(--accent); }
+  a.tile p { margin: 0; font-size: 0.9rem; color: #8b949e; }
+  .badge { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 999px; background: #1c2733; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+  <h1>JehovahsaysNetworth v1.6.9 — Offline Survival Pack</h1>
+  <p>Zero-dependency client-side emergency modules cached for Airplane Mode and off-grid operation.</p>
+  <div class="badge" id="swStatus">Registering offline Service Worker...</div>
+
+  <div class="grid">
+    <a class="tile" href="survival_wiki.html">
+      <h2>1. Offline Survival Wiki</h2>
+      <p>Searchable water purification, wet-weather fire, bleeding/tourniquet, hypothermia, and NOAA radio guides with speech synthesis.</p>
+    </a>
+    <a class="tile" href="offline_comms.html">
+      <h2>2. Peer-to-Peer Squad Comms</h2>
+      <p>Zero-internet LAN WebRTC chat, Web Bluetooth scanner, 1000Hz Morse acoustic SOS, and full-screen strobe beacon.</p>
+    </a>
+    <a class="tile" href="offline_map.html">
+      <h2>3. Passive GPS &amp; Compass</h2>
+      <p>Single-tap battery-safe GPS coordinate logger (Decimal + DMS), magnetic compass heading, and Haversine waypoint bearing.</p>
+    </a>
+    <a class="tile" href="../index.html">
+      <h2>4. Return to Main Root</h2>
+      <p>Back to JehovahsaysNetworth main wiki, search engine, and Three.js environment.</p>
+    </a>
+  </div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../sw.js', { scope: '../' })
+    .then(() => { document.getElementById('swStatus').textContent = 'Offline Cache Ready: All survival pages locked for Airplane Mode.'; })
+    .catch(err => { document.getElementById('swStatus').textContent = 'Service Worker Note: ' + err.message; });
+}
+</script>
+</body>
+</html>

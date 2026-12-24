@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Missions &amp; Weather Survival Resource - JehovahsaysNetworth</title>
+<meta name="description" content="Offline-first weather survival rules, NWS alert response guide, and launchable side missions resource for JehovahsaysNetworth.">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' blob:; object-src 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Referrer-Policy" content="no-referrer">
+<meta http-equiv="Permissions-Policy" content="microphone=(), camera=(), geolocation=()">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.webp" type="image/webp" sizes="192x192">
+<link rel="apple-touch-icon" href="./icon-192.webp">
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #131a22;
+    --panel-alt: #18212c;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3fb950;
+    --sky: #38bdf8;
+    --amber: #facc15;
+    --orange: #fb923c;
+    --red: #f87171;
+    --border: #263241;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  header.topbar h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    color: var(--accent);
+  }
+  header.topbar p {
+    margin: 4px 0 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn, a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #1d4ed8;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn:hover, a.btn:hover { filter: brightness(1.1); }
+  .btn-secondary { background: var(--panel-alt); border-color: var(--border); color: var(--text); }
+  .btn-launch { background: #15803d; }
+  .btn-warn { background: #b45309; }
+  .btn-danger { background: #991b1b; }
+  .btn-amber { background: #ca8a04; color: #0f172a; }
+  .btn:focus, a.btn:focus, input:focus, select:focus {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+  .status-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .status-panel h2 {
+    margin: 0 0 10px 0;
+    font-size: 1.05rem;
+    color: var(--sky);
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-value { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+  .alert-box {
+    background: rgba(127, 29, 29, 0.4);
+    border: 1px solid var(--red);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+  }
+  .alert-box.ok {
+    background: rgba(20, 83, 45, 0.35);
+    border-color: var(--accent);
+  }
+  .alert-list { margin: 6px 0 0 18px; padding: 0; }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .filter-input {
+    flex: 1 1 220px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
+  .filter-select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card.recommended {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h3 { margin: 0; font-size: 1rem; color: var(--text); }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #1c2733;
+    color: var(--sky);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .tag.rec { background: rgba(250, 204, 21, 0.16); color: var(--amber); border-color: var(--amber); }
+  .tag.pts { background: rgba(63, 185, 80, 0.16); color: var(--accent); border-color: var(--accent); }
+  .meta-line { font-size: 0.8rem; color: var(--muted); }
+  .card p { margin: 0; font-size: 0.88rem; color: #cbd5e1; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    min-width: 620px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--panel-alt);
+  }
+  .log-list { list-style: none; padding: 0; margin: 8px 0 0 0; }
+  .log-list li {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 0.84rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .notice-toast {
+    display: none;
+    background: rgba(20, 83, 45, 0.9);
+    border: 1px solid var(--accent);
+    color: #f0fdf4;
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .notice-toast.visible { display: block; }
+  .hidden { display: none; }
+  footer {
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Missions &amp; Weather Survival Resource</h1>
+      <p>Local-first mission catalog, NWS alert response matrix, and cached weather briefing connected to <code>index.html</code> and <code>play.html</code>.</p>
+    </div>
+    <nav class="nav-links" aria-label="Site navigation">
+      <a class="btn btn-secondary" href="./index.html">Main Index</a>
+      <a class="btn btn-launch" href="./play.html">Open play.html</a>
+      <a class="btn btn-secondary" href="./map.html">Weather Map</a>
+      <a class="btn btn-secondary" href="./survival_pack/index.html">Survival Pack</a>
+    </nav>
+  </header>
+
+  <div id="missionToast" class="notice-toast" role="status" aria-live="polite"></div>
+
+  <section class="status-panel" aria-labelledby="weatherBriefTitle">
+    <h2 id="weatherBriefTitle">Live Cached Weather &amp; Alert Briefing (No GPS Stored)</h2>
+    <div id="swStatusLine" class="meta-line" style="margin-bottom:10px;">Checking offline Service Worker cache...</div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-label">Weather Mode</div>
+        <div id="wxModeVal" class="stat-value">No Cache</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Temp / Feels Like</div>
+        <div id="wxTempVal" class="stat-value">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Wind / Geomagnetic</div>
+        <div id="wxWindVal" class="stat-value">--</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Recommended Mission</div>
+        <div id="wxRecVal" class="stat-value">School Safe Evac</div>
+      </div>
+    </div>
+
+    <div id="wxAlertBox" class="alert-box ok">
+      <strong id="wxAlertSummary">No cached NWS weather alerts found in localStorage (<code>mev_weather_cache</code>).</strong>
+      <ul id="wxAlertList" class="alert-list"></ul>
+    </div>
+
+    <div class="controls-bar">
+      <button id="launchRecommendedBtn" type="button" class="btn btn-amber">Launch Matched Mission in play.html</button>
+      <button id="speakBriefingBtn" type="button" class="btn btn-secondary">Read Briefing Aloud (Voice)</button>
+      <button id="stopSpeechBtn" type="button" class="btn btn-secondary">Stop Voice</button>
+      <button id="refreshCacheBtn" type="button" class="btn btn-secondary">Refresh Weather Cache</button>
+    </div>
+  </section>
+
+  <section class="status-panel" aria-labelledby="missionsBoardTitle">
+    <h2 id="missionsBoardTitle">Side Missions Catalog (Callable by index.html &amp; play.html)</h2>
+    <p class="meta-line" style="margin:0 0 8px 0;">Clicking <strong>Queue &amp; Launch</strong> saves <code>mev_pending_mission</code> in <code>localStorage</code> and opens <code>./play.html?mission=&lt;id&gt;</code>. No coordinates or external links are stored.</p>
+    <div class="controls-bar">
+      <input id="missionSearchInput" class="filter-input" type="search" placeholder="Search missions, weather triggers, shelters, or fleet bonuses..." aria-label="Search side missions">
+      <select id="deptFilterSelect" class="filter-select" aria-label="Filter by bonus department">
+        <option value="ALL">All Departments</option>
+        <option value="EMS">EMS Bonus</option>
+        <option value="FIRE">FIRE Bonus</option>
+        <option value="MILITARY">MILITARY Bonus</option>
+        <option value="SCHOOL">SCHOOL Bonus</option>
+      </select>
+    </div>
+    <div id="missionsGrid" class="grid"></div>
+  </section>
+
+  <section class="status-panel" aria-labelledby="hazardMatrixTitle">
+    <h2 id="hazardMatrixTitle">Elemental Weather &amp; Alert Reactions Reference</h2>
+    <p class="meta-line" style="margin:0 0 8px 0;">Exact thresholds and shelter rules paired with <code>play_weather_survival_patch.js</code> inside <code>play.html</code>.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Condition / NWS Alert</th>
+            <th>Player Meter &amp; HP Effect</th>
+            <th>Safe Shelter / Protection</th>
+            <th>Matched Side Mission</th>
+          </tr>
+        </thead>
+        <tbody id="hazardTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="status-panel" aria-labelledby="logTitle">
+    <h2 id="logTitle">Completed Mission Log (Local Browser Storage)</h2>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-label">Missions Completed</div>
+        <div id="logCountVal" class="stat-value">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Mission Points</div>
+        <div id="logPointsVal" class="stat-value">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Queued Mission</div>
+        <div id="pendingMissionVal" class="stat-value">None</div>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <button id="clearPendingBtn" type="button" class="btn btn-secondary">Clear Queued Mission</button>
+      <button id="clearLogBtn" type="button" class="btn btn-danger">Clear Mission Log</button>
+    </div>
+    <ul id="missionLogList" class="log-list"></ul>
+  </section>
+
+  <section class="status-panel" aria-labelledby="keysTitle">
+    <h2 id="keysTitle">Quick In-Game Controls &amp; Test Shortcuts</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Control / Action</th>
+            <th>Behavior in play.html</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Key G</strong> (or Alert Offer Button)</td>
+            <td>Accepts the active weather-matched side mission immediately and places a beacon and minimap blip.</td>
+          </tr>
+          <tr>
+            <td><strong>Key H</strong> (or Warm Flare button in Dispatch)</td>
+            <td>Deploys a 90-second Warming Flare ring at your position to restore warmth in freezing/blizzard weather.</td>
+          </tr>
+          <tr>
+            <td><strong>Weather Panel Quick Temp Tests</strong></td>
+            <td>Manual buttons for <code>12°F</code>, <code>30°F</code>, <code>72°F</code>, <code>104°F</code> plus <code>Blizzard</code>, <code>Storm Surge</code>, <code>Heatwave</code>, and <code>Smoke / Air</code> patterns.</td>
+          </tr>
+          <tr>
+            <td><strong>Doorway / Porch Shelter Buffer</strong></td>
+            <td>Because wall AABBs block walking through solid boxes, standing within <code>6.2m</code> of a building entry (or <code>9.5m</code> of hospital/fire/police) registers as sheltered.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>JehovahsaysNetworth — Local-First Missions Resource</span>
+    <span id="offlineBadge">Status: Checking...</span>
+  </footer>
+</div>
+<script src="./missions.js" defer></script>
+</body>
+</html>

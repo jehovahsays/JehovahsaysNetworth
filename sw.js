@@ -1,8 +1,9 @@
 /**
- * JehovahsaysNetworth Local Wiki v1.6.7 — Offline Service Worker (sw.js)
- * Precaches only assets present in this standalone localStorage wiki build.
+ * JehovahsaysNetworth Unified Offline v1.6.9 — Service Worker (sw.js)
+ * Precaches core wiki, icons, and primary game/survival HTML & JS assets.
+ * Heavy optional Three.js WASM decoders under examples/jsm/libs/ load and cache on demand.
  */
-const CACHE_NAME = 'jsn-local-wiki-v1.6.7';
+const CACHE_NAME = 'jsn-unified-offline-v1.6.9';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -21,7 +22,23 @@ const ASSETS_TO_CACHE = [
   './icon-152.webp',
   './icon-192.webp',
   './apple-touch-icon-180x180.webp',
-  './apple-touch-icon.webp'
+  './apple-touch-icon.webp',
+  './play.html',
+  './missions.html',
+  './missions.js',
+  './play_weather_survival_patch.js',
+  './map.html',
+  './cars.html',
+  './eggs.html',
+  './police.html',
+  './streets.html',
+  './suspect.html',
+  './zombies.html',
+  './zoom.html',
+  './survival_pack/index.html',
+  './survival_pack/offline_comms.html',
+  './survival_pack/offline_map.html',
+  './survival_pack/survival_wiki.html'
 ];
 
 self.addEventListener('install', (event) => {

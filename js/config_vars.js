@@ -3,7 +3,7 @@
  * Shared configuration, storage keys, crypto settings, and globals.
  */
 
-const MEV_VERSION = '1.6.7';
+const MEV_VERSION = '1.6.9';
 const MAX_CHANGES_LOG = 200;
 const LOCAL_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024; // ~5 MB typical browser quota
 

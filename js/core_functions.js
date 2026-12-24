@@ -216,7 +216,7 @@ async function showAbout() {
     closeSidebar();
     const c = document.getElementById('page-container');
     if (!c) return;
-    const version = typeof MEV_VERSION !== 'undefined' ? MEV_VERSION : '1.6.7';
+    const version = typeof MEV_VERSION !== 'undefined' ? MEV_VERSION : '1.6.9';
     c.innerHTML = `<section class="page"><h2>About</h2>
     <p><strong>localhost</strong> is an offline-first encyclopedia powered by your browser. It uses browser localStorage to save your data. No tracking, no server needed.</p>
     <h3>Features</h3>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline GPS & Compass - JehovahsaysNetworth v1.6.9</title>
+<style>
+  :root { --bg: #0b0f14; --panel: #131a22; --text: #e6edf3; --accent: #3fb950; --warn: #d29922; --border: #263241; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+  h1 { font-size: 1.25rem; margin: 0; color: var(--accent); }
+  nav a { color: var(--text); text-decoration: none; background: var(--panel); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; margin-right: 6px; }
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  button { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); background: #238636; color: #fff; font-weight: 600; cursor: pointer; margin-right: 6px; margin-bottom: 6px; }
+  button.alt { background: #21262d; }
+  input { padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: #090d12; color: var(--text); margin-bottom: 8px; width: 100%; }
+  .readout { font-family: monospace; font-size: 0.95rem; background: #090d12; padding: 10px; border-radius: 6px; border: 1px solid var(--border); margin-top: 8px; }
+  .note { font-size: 0.82rem; color: #8b949e; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Passive GPS Black-Box &amp; Compass</h1>
+  <nav>
+    <a href="../index.html">Main Home</a>
+    <a href="survival_wiki.html">Survival Wiki</a>
+    <a href="offline_comms.html">Offline Comms</a>
+  </nav>
+</header>
+
+<div class="box">
+  <h2>1. Single-Tap GPS Fix (Zero Continuous Polling / Anti-Overheat)</h2>
+  <p class="note">Fetches one hardware GPS fix on demand and saves it to <code>localStorage</code>—never loops or drains battery.</p>
+  <button id="getGpsBtn">Log Current GPS Fix</button>
+  <button id="compassBtn" class="alt">Enable Magnetic Compass</button>
+  <button id="speakCoordsBtn" class="alt">Speak Coordinates</button>
+  <div class="readout" id="gpsReadout">No GPS fix requested yet.</div>
+  <div class="readout" id="compassReadout">Compass: Inactive</div>
+</div>
+
+<div class="box">
+  <h2>2. Offline Waypoint Distance &amp; Bearing Calculator</h2>
+  <input type="text" id="wpLabel" placeholder="Waypoint Name (e.g., Home Base / Rally Point)">
+  <div style="display:flex; gap:8px;">
+    <input type="text" id="wpLat" placeholder="Target Latitude (e.g., 33.7490)">
+    <input type="text" id="wpLon" placeholder="Target Longitude (e.g., -84.3880)">
+  </div>
+  <button id="saveWpBtn">Save Waypoint to localStorage</button>
+  <div id="wpList" style="margin-top:10px;"></div>
+</div>
+
+<script>
+(function() {
+  const GPS_HIST_KEY = 'jsn_gps_blackbox_v163';
+  const WP_KEY = 'jsn_gps_waypoints_v163';
+  let lastFix = null;
+
+  const gpsReadout = document.getElementById('gpsReadout');
+  const compassReadout = document.getElementById('compassReadout');
+  const wpListEl = document.getElementById('wpList');
+
+  function toDMS(deg, isLat) {
+    const dir = deg >= 0 ? (isLat ? 'N' : 'E') : (isLat ? 'S' : 'W');
+    const abs = Math.abs(deg);
+    const d = Math.floor(abs);
+    const mFloat = (abs - d) * 60;
+    const m = Math.floor(mFloat);
+    const s = ((mFloat - m) * 60).toFixed(1);
+    return d + '°' + m + "'" + s + '"' + dir;
+  }
+
+  function haversineMiles(lat1, lon1, lat2, lon2) {
+    const R = 3958.8; // Earth radius in miles
+    const toRad = x => x * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function bearingDeg(lat1, lon1, lat2, lon2) {
+    const toRad = x => x * Math.PI / 180;
+    const toDeg = x => x * 180 / Math.PI;
+    const dLon = toRad(lon2 - lon1);
+    const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1))*Math.sin(toRad(lat2)) - Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(dLon);
+    return Math.round((toDeg(Math.atan2(y, x)) + 360) % 360);
+  }
+
+  function renderWaypoints() {
+    wpListEl.innerHTML = '';
+    const wps = JSON.parse(localStorage.getItem(WP_KEY) || '[]');
+    if (wps.length === 0) {
+      wpListEl.innerHTML = '<div class="note">No saved offline waypoints yet.</div>';
+      return;
+    }
+    wps.forEach((wp, idx) => {
+      const div = document.createElement('div');
+      div.className = 'readout';
+      let navInfo = 'Tap "Log Current GPS Fix" for distance & bearing';
+      if (lastFix) {
+        const dist = haversineMiles(lastFix.lat, lastFix.lon, wp.lat, wp.lon).toFixed(2);
+        const brg = bearingDeg(lastFix.lat, lastFix.lon, wp.lat, wp.lon);
+        navInfo = dist + ' miles | Bearing: ' + brg + '°';
+      }
+      div.textContent = wp.label + ' (' + wp.lat.toFixed(5) + ', ' + wp.lon.toFixed(5) + ') -> ' + navInfo;
+      wpListEl.appendChild(div);
+    });
+  }
+
+  try {
+    const hist = JSON.parse(localStorage.getItem(GPS_HIST_KEY) || '[]');
+    if (hist.length > 0) {
+      lastFix = hist[hist.length - 1];
+      gpsReadout.textContent = 'Last Cached Fix (' + lastFix.time + '): ' + lastFix.lat.toFixed(6) + ', ' + lastFix.lon.toFixed(6) +
+        ' | DMS: ' + toDMS(lastFix.lat, true) + ' ' + toDMS(lastFix.lon, false);
+    }
+  } catch (e) {}
+
+  document.getElementById('getGpsBtn').addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+      gpsReadout.textContent = 'Geolocation API not supported.';
+      return;
+    }
+    gpsReadout.textContent = 'Acquiring single passive GPS fix...';
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const fix = {
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          acc: Math.round(pos.coords.accuracy),
+          time: new Date().toLocaleString()
+        };
+        lastFix = fix;
+        const hist = JSON.parse(localStorage.getItem(GPS_HIST_KEY) || '[]');
+        hist.push(fix);
+        if (hist.length > 50) hist.shift();
+        localStorage.setItem(GPS_HIST_KEY, JSON.stringify(hist));
+
+        gpsReadout.textContent = 'Fix (' + fix.time + '): ' + fix.lat.toFixed(6) + ', ' + fix.lon.toFixed(6) +
+          ' (±' + fix.acc + 'm) | DMS: ' + toDMS(fix.lat, true) + ' ' + toDMS(fix.lon, false);
+        renderWaypoints();
+      },
+      err => {
+        gpsReadout.textContent = 'GPS Error: ' + err.message;
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  });
+
+  document.getElementById('compassBtn').addEventListener('click', async () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const perm = await DeviceOrientationEvent.requestPermission();
+      if (perm !== 'granted') {
+        compassReadout.textContent = 'Compass permission denied.';
+        return;
+      }
+    }
+    window.addEventListener('deviceorientation', ev => {
+      const heading = ev.webkitCompassHeading !== undefined ? ev.webkitCompassHeading : (ev.alpha !== null ? (360 - ev.alpha) : null);
+      if (heading !== null) {
+        compassReadout.textContent = 'Magnetic Heading: ' + Math.round(heading) + '°';
+      }
+    }, true);
+    compassReadout.textContent = 'Compass listener active—rotate device level.';
+  });
+
+  document.getElementById('speakCoordsBtn').addEventListener('click', () => {
+    if (!lastFix || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const msg = 'Latitude ' + lastFix.lat.toFixed(4) + ', Longitude ' + lastFix.lon.toFixed(4);
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(msg));
+  });
+
+  document.getElementById('saveWpBtn').addEventListener('click', () => {
+    const label = document.getElementById('wpLabel').value.trim() || 'Waypoint';
+    const lat = parseFloat(document.getElementById('wpLat').value);
+    const lon = parseFloat(document.getElementById('wpLon').value);
+    if (isNaN(lat) || isNaN(lon)) return;
+    const wps = JSON.parse(localStorage.getItem(WP_KEY) || '[]');
+    wps.push({ label, lat, lon });
+    localStorage.setItem(WP_KEY, JSON.stringify(wps));
+    renderWaypoints();
+  });
+
+  renderWaypoints();
+})();
+</script>
+</body>
+</html>

@@ -537,3 +537,52 @@ body.less-mode .banner {
     padding: 8px 10px;
   }
 }
+
+/* v1.6.9 Accessible Game & Survival Launcher Bar (WCAG-AA 5.80:1) */
+.game-launcher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px 0;
+  min-height: 36px;
+}
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background-color: #0062cc;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  border: 1px solid #004999;
+  white-space: nowrap;
+}
+.play-btn:hover,
+.play-btn:focus-visible {
+  background-color: #004999;
+  color: #ffffff;
+  text-decoration: none;
+}
+.play-btn:focus-visible {
+  outline: 2px solid #ffcc00;
+  outline-offset: 2px;
+}
+.play-btn.play-btn-secondary {
+  background-color: #374151;
+  border-color: #1f2937;
+}
+.play-btn.play-btn-secondary:hover,
+.play-btn.play-btn-secondary:focus-visible {
+  background-color: #1f2937;
+}
+.game-launcher-bar.splash-launcher-bar {
+  justify-content: center;
+  max-width: 480px;
+  margin: 0 auto 16px auto;
+}
