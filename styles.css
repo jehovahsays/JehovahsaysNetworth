@@ -23,8 +23,10 @@ html, body {
   overflow-y: auto;
   overflow-x: hidden;
   height: 100%;
+  min-height: calc(100vh - 160px);
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 #page-container {
