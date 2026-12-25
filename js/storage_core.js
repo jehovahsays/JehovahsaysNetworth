@@ -3,6 +3,65 @@
  * Persistence, encryption guards, auth, settings, theme, and page CRUD.
  */
 
+const _mevMemoryFallback = new Map();
+function _mevCanUseLocalStorage() {
+    try {
+        if (typeof window !== 'undefined' && window.__MEV_STORAGE_BLOCKED === true) return false;
+        const ls = typeof window !== 'undefined' ? window.localStorage : localStorage;
+        if (!ls) return false;
+        const probe = '__mev_ls_probe__';
+        ls.setItem(probe, '1');
+        ls.removeItem(probe);
+        return true;
+    } catch (_) {
+        if (typeof window !== 'undefined') window.__MEV_STORAGE_BLOCKED = true;
+        return false;
+    }
+}
+const _mevStorage = {
+    getItem(key) {
+        if (_mevCanUseLocalStorage()) {
+            try { return window.localStorage.getItem(key); } catch (_) { window.__MEV_STORAGE_BLOCKED = true; }
+        }
+        return _mevMemoryFallback.has(key) ? _mevMemoryFallback.get(key) : null;
+    },
+    setItem(key, val) {
+        const strVal = String(val);
+        if (_mevCanUseLocalStorage()) {
+            try {
+                window.localStorage.setItem(key, strVal);
+                return;
+            } catch (e) {
+                if (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+                    _mevMemoryFallback.set(key, strVal);
+                    throw e;
+                }
+                window.__MEV_STORAGE_BLOCKED = true;
+            }
+        }
+        _mevMemoryFallback.set(key, strVal);
+    },
+    removeItem(key) {
+        if (_mevCanUseLocalStorage()) {
+            try { window.localStorage.removeItem(key); } catch (_) { window.__MEV_STORAGE_BLOCKED = true; }
+        }
+        _mevMemoryFallback.delete(key);
+    },
+    get length() {
+        if (_mevCanUseLocalStorage()) {
+            try { return window.localStorage.length; } catch (_) { window.__MEV_STORAGE_BLOCKED = true; }
+        }
+        return _mevMemoryFallback.size;
+    },
+    key(index) {
+        if (_mevCanUseLocalStorage()) {
+            try { return window.localStorage.key(index); } catch (_) { window.__MEV_STORAGE_BLOCKED = true; }
+        }
+        const keys = Array.from(_mevMemoryFallback.keys());
+        return index >= 0 && index < keys.length ? keys[index] : null;
+    }
+};
+
 const PROTECTED_KEYWORDS = ['__proto__', 'constructor', 'prototype'];
 const BREACH_TTL_MS = 5 * 60 * 1000;
 const PERIMETER_LOG_KEY = 'mev_perimeter_log';
@@ -10,11 +69,11 @@ const PERIMETER_LOG_MAX = 20;
 
 function isBreachActive() {
     try {
-        const raw = localStorage.getItem('mev_breach_detected');
+        const raw = _mevStorage.getItem('mev_breach_detected');
         if (!raw) return false;
         const ts = Number(raw);
         if (!Number.isFinite(ts) || ts <= 0 || Date.now() - ts > BREACH_TTL_MS) {
-            localStorage.removeItem('mev_breach_detected');
+            _mevStorage.removeItem('mev_breach_detected');
             return false;
         }
         return true;
@@ -25,7 +84,7 @@ function isBreachActive() {
 
 function isKeyEncrypted(key) {
     try {
-        const raw = localStorage.getItem(key);
+        const raw = _mevStorage.getItem(key);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         return Boolean(parsed && typeof parsed === 'object' && parsed.__encrypted === true);
@@ -37,9 +96,9 @@ function isKeyEncrypted(key) {
 function getLocalStorageBytes() {
     let totalBytes = 0;
     try {
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i) || '';
-            const value = localStorage.getItem(key) || '';
+        for (let i = 0; i < _mevStorage.length; i++) {
+            const key = _mevStorage.key(i) || '';
+            const value = _mevStorage.getItem(key) || '';
             totalBytes += (key.length + value.length) * 2; // UTF-16 code units
         }
     } catch (_) {}
@@ -53,13 +112,13 @@ function handleProtectedKeyword(source, keyword) {
         /bot|crawl|spider|slurp|googlebot|bingbot|duckduckbot|headlesschrome|playwright|puppeteer|selenium|lighthouse|github/i.test(navigator.userAgent || '');
 
     try {
-        const existing = JSON.parse(localStorage.getItem(PERIMETER_LOG_KEY) || '[]');
+        const existing = JSON.parse(_mevStorage.getItem(PERIMETER_LOG_KEY) || '[]');
         const log = Array.isArray(existing) ? existing : [];
         log.push({ source: safeSource, keyword: safeKeyword, likelyBot, ts: Date.now() });
         if (log.length > PERIMETER_LOG_MAX) {
             log.splice(0, log.length - PERIMETER_LOG_MAX);
         }
-        localStorage.setItem(PERIMETER_LOG_KEY, JSON.stringify(log));
+        _mevStorage.setItem(PERIMETER_LOG_KEY, JSON.stringify(log));
     } catch (_) {
         // Ignore storage errors (e.g. private browsing quota)
     }
@@ -84,19 +143,19 @@ function handleProtectedKeyword(source, keyword) {
 
     console.warn('Protected keyword detected. Redirecting to verification page.');
     try {
-        localStorage.setItem('mev_breach_detected', String(Date.now()));
+        _mevStorage.setItem('mev_breach_detected', String(Date.now()));
     } catch (_) {}
     location.href = './css.html#search';
 }
 
 function migrateLegacyThemeKey() {
     try {
-        const legacy = localStorage.getItem('mev_theme');
+        const legacy = _mevStorage.getItem('mev_theme');
         if (legacy !== null) {
-            if (localStorage.getItem(STORAGE_KEYS.lessMode) === null) {
-                localStorage.setItem(STORAGE_KEYS.lessMode, legacy === 'less' ? 'enabled' : 'disabled');
+            if (_mevStorage.getItem(STORAGE_KEYS.lessMode) === null) {
+                _mevStorage.setItem(STORAGE_KEYS.lessMode, legacy === 'less' ? 'enabled' : 'disabled');
             }
-            localStorage.removeItem('mev_theme');
+            _mevStorage.removeItem('mev_theme');
         }
     } catch (_) {}
 }
@@ -106,7 +165,7 @@ function applyLessModeFromStorage() {
     if (!document.body) return;
     let enabled = false;
     try {
-        enabled = localStorage.getItem(STORAGE_KEYS.lessMode) === 'enabled';
+        enabled = _mevStorage.getItem(STORAGE_KEYS.lessMode) === 'enabled';
     } catch (_) {}
     document.body.classList.toggle('less-mode', enabled);
     const btn = document.getElementById('theme-toggle-btn');
@@ -119,7 +178,7 @@ function toggleLessMode() {
     if (!document.body) return;
     const isLess = document.body.classList.toggle('less-mode');
     try {
-        localStorage.setItem(STORAGE_KEYS.lessMode, isLess ? 'enabled' : 'disabled');
+        _mevStorage.setItem(STORAGE_KEYS.lessMode, isLess ? 'enabled' : 'disabled');
     } catch (_) {}
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) {
@@ -131,10 +190,10 @@ function applyThemeFromStorage() {
     if (!document.body) return;
     let mode = null;
     try {
-        mode = localStorage.getItem(STORAGE_KEYS.theme);
+        mode = _mevStorage.getItem(STORAGE_KEYS.theme);
         if (mode === null) {
             mode = 'dark';
-            localStorage.setItem(STORAGE_KEYS.theme, mode);
+            _mevStorage.setItem(STORAGE_KEYS.theme, mode);
         }
     } catch (_) {
         mode = 'dark';
@@ -147,7 +206,7 @@ function toggleTheme() {
     if (!document.body) return;
     const isDark = document.body.classList.toggle('dark');
     try {
-        localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+        _mevStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
     } catch (_) {}
     const btn = document.getElementById('toggle-theme-btn');
     if (btn) {
@@ -172,8 +231,8 @@ document.addEventListener('click', (e) => {
         : null;
     if (btn) {
         try {
-            localStorage.removeItem('mev_breach_detected');
-            localStorage.setItem('mev_human_verified', 'true');
+            _mevStorage.removeItem('mev_breach_detected');
+            _mevStorage.setItem('mev_human_verified', 'true');
         } catch (_) {}
         window.location.href = './index.html#search';
     }
@@ -193,7 +252,7 @@ async function saveData(key, data) {
             })
             : rawJson;
 
-        localStorage.setItem(key, valueToStore);
+        _mevStorage.setItem(key, valueToStore);
         updateStorageBar();
 
         if (key === STORAGE_KEYS.pages && typeof updatePageListSidebar === 'function') {
@@ -215,7 +274,7 @@ async function saveData(key, data) {
 
 async function loadData(key, defaultVal) {
     try {
-        const v = localStorage.getItem(key);
+        const v = _mevStorage.getItem(key);
         if (!v) return defaultVal;
 
         const storedPayload = JSON.parse(v);
@@ -239,7 +298,7 @@ async function loadData(key, defaultVal) {
 
 function getCurrentUser() {
     try {
-        const user = JSON.parse(localStorage.getItem(STORAGE_KEYS.currentUser) || 'null');
+        const user = JSON.parse(_mevStorage.getItem(STORAGE_KEYS.currentUser) || 'null');
         window.userCrypto = user && user.crypto ? user.crypto : null;
         return user;
     } catch (_) {
@@ -358,7 +417,7 @@ function restoreSidebarState() {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     try {
-        const storedState = localStorage.getItem(STORAGE_KEYS.sidebar);
+        const storedState = _mevStorage.getItem(STORAGE_KEYS.sidebar);
         sidebar.style.display = storedState === 'closed' ? 'none' : 'block';
     } catch (_) {
         sidebar.style.display = 'block';
@@ -371,10 +430,10 @@ function toggleSidebar() {
     const isHidden = window.getComputedStyle(sidebar).display === 'none';
     if (isHidden) {
         sidebar.style.display = 'block';
-        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'open'); } catch (_) {}
+        try { _mevStorage.setItem(STORAGE_KEYS.sidebar, 'open'); } catch (_) {}
     } else {
         sidebar.style.display = 'none';
-        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
+        try { _mevStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
     }
 }
 
@@ -382,7 +441,7 @@ function closeSidebar() {
     const sidebar = document.getElementById('sidebar');
     if (sidebar && window.getComputedStyle(sidebar).display !== 'none') {
         sidebar.style.display = 'none';
-        try { localStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
+        try { _mevStorage.setItem(STORAGE_KEYS.sidebar, 'closed'); } catch (_) {}
     }
 }
 
@@ -489,7 +548,7 @@ function setupAuth() {
         let fromBackup = false;
         if (!selectedUser) {
             try {
-                const rawBackup = localStorage.getItem(backupKey);
+                const rawBackup = _mevStorage.getItem(backupKey);
                 if (rawBackup) {
                     const parsedBackup = JSON.parse(rawBackup);
                     if (parsedBackup && parsedBackup.name && parsedBackup.crypto && parsedBackup.crypto.salt) {
@@ -587,7 +646,7 @@ function setupAuth() {
                 return;
             }
             try {
-                localStorage.setItem(backupKey, JSON.stringify(selectedUser));
+                _mevStorage.setItem(backupKey, JSON.stringify(selectedUser));
             } catch (_) {}
         }
 
@@ -599,7 +658,7 @@ function setupAuth() {
             crypto: selectedUser.crypto
         };
         try {
-            localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
+            _mevStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
         } catch (_) {}
 
         if (isNewUser) {
@@ -626,7 +685,7 @@ function setupAuth() {
         encryptionKey = null;
         window.userCrypto = null;
         try {
-            localStorage.removeItem(STORAGE_KEYS.currentUser);
+            _mevStorage.removeItem(STORAGE_KEYS.currentUser);
         } catch (_) {}
         updateAuthUI();
         updateUserStatus();
@@ -856,7 +915,7 @@ async function recordUserEdit(username, entry) {
             edits: userToUpdate.edits,
             crypto: userToUpdate.crypto
         };
-        localStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
+        _mevStorage.setItem(STORAGE_KEYS.currentUser, JSON.stringify(sessionUser));
     } catch (_) {}
 }
 
@@ -927,9 +986,9 @@ const SovereignDataStreams = {
     generateXML: function () {
         try {
             let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<sovereign_database>\n';
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i) || '';
-                const val = localStorage.getItem(key) || '';
+            for (let i = 0; i < _mevStorage.length; i++) {
+                const key = _mevStorage.key(i) || '';
+                const val = _mevStorage.getItem(key) || '';
                 const safeKey = escapeXML(key.replace(/[^a-zA-Z0-9_-]/g, '_'));
                 xml += `  <variable id="${safeKey}">${escapeXML(val)}</variable>\n`;
             }
@@ -942,18 +1001,18 @@ const SovereignDataStreams = {
 
     generateRSS: function () {
         try {
-            const rawFeed = localStorage.getItem('mev_rss_cache') || localStorage.getItem('recent_posts') || '';
+            const rawFeed = _mevStorage.getItem('mev_rss_cache') || _mevStorage.getItem('recent_posts') || '';
             if (rawFeed.trim().startsWith('<?xml') || rawFeed.trim().startsWith('<rss')) {
                 return rawFeed;
             }
             let rss = '<?xml version="1.0" encoding="UTF-8" ?>\n<rss version="2.0">\n<channel>\n';
             rss += '  <title>Sovereign Feed Stream</title>\n  <link>#recent</link>\n';
             rss += '  <description>Self-Hosted RSS Feed</description>\n';
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i) || '';
+            for (let i = 0; i < _mevStorage.length; i++) {
+                const key = _mevStorage.key(i) || '';
                 if (key.startsWith('post_') || key.startsWith('feed_')) {
                     try {
-                        const item = JSON.parse(localStorage.getItem(key) || '{}');
+                        const item = JSON.parse(_mevStorage.getItem(key) || '{}');
                         rss += '  <item>\n';
                         rss += `    <title>${escapeXML(item.title || 'Untitled Update')}</title>\n`;
                         rss += `    <link>${escapeXML(item.link || '#')}</link>\n`;
@@ -972,10 +1031,10 @@ const SovereignDataStreams = {
     generateJSON: function () {
         try {
             const dbMatrix = Object.create(null);
-            for (let i = 0; i < localStorage.length; i++) {
-                const key = localStorage.key(i) || '';
+            for (let i = 0; i < _mevStorage.length; i++) {
+                const key = _mevStorage.key(i) || '';
                 if (PROTECTED_KEYWORDS.includes(key.toLowerCase())) continue;
-                const val = localStorage.getItem(key);
+                const val = _mevStorage.getItem(key);
                 try {
                     dbMatrix[key] = JSON.parse(val);
                 } catch (_) {

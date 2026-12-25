@@ -538,7 +538,7 @@ body.less-mode .banner {
   }
 }
 
-/* v1.6.9 Accessible Game & Survival Launcher Bar (WCAG-AA 5.80:1) */
+/* v1.7.0 Accessible Game & Survival Launcher Bar (WCAG-AA 5.80:1) */
 .game-launcher-bar {
   display: flex;
   flex-wrap: wrap;

@@ -1,9 +1,9 @@
 /**
- * JehovahsaysNetworth Unified Offline v1.6.9 — Service Worker (sw.js)
+ * JehovahsaysNetworth Unified Offline v1.7.0 — Service Worker (sw.js)
  * Precaches core wiki, icons, and primary game/survival HTML & JS assets.
  * Heavy optional Three.js WASM decoders under examples/jsm/libs/ load and cache on demand.
  */
-const CACHE_NAME = 'jsn-unified-offline-v1.6.9';
+const CACHE_NAME = 'jsn-unified-offline-v1.7.0';
 
 const ASSETS_TO_CACHE = [
   './',
